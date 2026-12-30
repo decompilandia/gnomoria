@@ -1,0 +1,38 @@
+namespace GameLibrary;
+
+public enum BlueprintID
+{
+	Rod,
+	Gear,
+	Spring,
+	Plate,
+	Axle,
+	MechanismBase,
+	Gearbox,
+	Lever,
+	PressurePlate,
+	MechanicalWall,
+	Hatch,
+	Pump,
+	TrapBase,
+	SpikeTrap,
+	BladeTrap,
+	Handcrank,
+	WindmillBlade,
+	Windmill,
+	Cylinder,
+	SteamEngine,
+	Crossbow,
+	CrossbowBolt,
+	Quiver,
+	Pistol,
+	MusketRound,
+	AmmoPouch,
+	Blunderbuss,
+	ArtificialArm,
+	ArtificialHand,
+	ArtificialLeg,
+	ArtificialFoot,
+	Automaton,
+	Count
+}

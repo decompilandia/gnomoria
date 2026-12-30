@@ -1,0 +1,36 @@
+namespace GameLibrary;
+
+public enum WorkshopID
+{
+	Stonecutter,
+	Woodcutter,
+	Forge,
+	Gemcutter,
+	Loom,
+	Furnace,
+	Kiln,
+	Distillery,
+	Butcher,
+	Stonemason,
+	Stonecarver,
+	Carpenter,
+	Woodcarver,
+	Blacksmith,
+	Metalworker,
+	MachineShop,
+	Jeweler,
+	Tailor,
+	Leatherworker,
+	Kitchen,
+	Weaponsmith,
+	Armorer,
+	TinkerBench,
+	Engineer,
+	MarketStall,
+	TrainingGrounds,
+	CrudeWorkbench,
+	Bonecarver,
+	Smelter,
+	Prospector,
+	Count
+}
