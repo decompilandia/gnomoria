@@ -1,6 +1,7 @@
 // PartialTint reconstruido do bytecode ps_2_0 original (XNB).
-// Mascara = r^2 * (1-g)^2 * b^2 * a^2  (pixel magenta opaco = area tintavel)
-// Saida = lerp(tex * color, float4(color.rgb, tex.a), mascara)
+// Magenta opaco (255,0,255,255) = cor-chave transparente (alfa 0).
+// Demais pixels: tex * input.Color (tint por material); alfa 0 vira opaco
+// com rgb da textura (comportamento exato do bytecode original).
 #if OPENGL
 	#define SV_POSITION POSITION
 	#define VS_SHADERMODEL vs_3_0
@@ -27,10 +28,15 @@ struct VertexShaderOutput
 float4 MainPS(VertexShaderOutput input) : COLOR
 {
 	float4 tex = tex2D(SpriteTextureSampler, input.TextureCoordinates);
-	float mask = tex.r * (1.0 - tex.g) * tex.b * tex.a;
-	mask *= mask;
-	float4 tinted = float4(input.Color.rgb, tex.a);
-	return lerp(tex * input.Color, tinted, mask);
+	if (tex.r == 1.0 && tex.g == 0.0 && tex.b == 1.0 && tex.a == 1.0)
+	{
+		return float4(0.0, 0.0, 0.0, 0.0);
+	}
+	if (tex.a == 0.0)
+	{
+		return float4(tex.rgb, 1.0);
+	}
+	return tex * input.Color;
 }
 
 technique Technique1
