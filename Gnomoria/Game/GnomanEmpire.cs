@@ -80,6 +80,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	private bool mAutoSaveDone;
 
+	private bool mFirstFrameReported;
+
 	private SteamManager mSteamManager;
 
 	private static GnomanEmpire mInstance;
@@ -260,19 +262,31 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	protected override void Initialize()
 	{
-		mSettings = new GameSettings();
-		mSettings.ApplyDisplayChanges();
-		mInputManager = new InputManager();
-		mSettings.ApplyControlChanges();
-		mGuiManager = new GuiManager();
-		mGuiManager.CreateMainMenu();
-		mGameDefs = new GameDefs();
-		mCamera = new Camera();
-		mWorld = new World();
-		mWorld.CreateWorld();
-		mSampleTime = 0.0;
-		mNumberOfFrames = 0f;
-		base.Initialize();
+		try
+		{
+			GameDiagnostics.ReportStage("inicializando...");
+			mSettings = new GameSettings();
+			mSettings.ApplyDisplayChanges();
+			GameDiagnostics.ReportStage("carregando interface...");
+			mInputManager = new InputManager();
+			mSettings.ApplyControlChanges();
+			mGuiManager = new GuiManager();
+			mGuiManager.CreateMainMenu();
+			GameDiagnostics.ReportStage("gerando mundo...");
+			mGameDefs = new GameDefs();
+			mCamera = new Camera();
+			mWorld = new World();
+			mWorld.CreateWorld();
+			mSampleTime = 0.0;
+			mNumberOfFrames = 0f;
+			GameDiagnostics.ReportStage("carregando recursos...");
+			base.Initialize();
+		}
+		catch (Exception ex)
+		{
+			GameDiagnostics.ReportError(ex);
+			throw;
+		}
 	}
 
 	protected override void OnExiting(object sender, Microsoft.Xna.Framework.ExitingEventArgs args)
@@ -283,15 +297,26 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	protected override void LoadContent()
 	{
-		spriteBatch = new SpriteBatch(base.GraphicsDevice);
-		mPartialTint = base.Content.Load<Effect>("PartialTint");
-		mEntityManager = new GameEntityManager();
-		mGameDefs.ReadDefs(); mAudioManager.LoadContent(); mSettings.ApplyAudioChanges();
-		mAudioManager.PlaySong("title"); CreateWorldOptions createWorldOptions = new CreateWorldOptions();
-		createWorldOptions.SizeX = 32;
-		createWorldOptions.SizeY = 32;
-		createWorldOptions.SizeZ = 32;
-		PreviewMap(createWorldOptions); }
+		try
+		{
+			GameDiagnostics.ReportStage("carregando conteudo...");
+			spriteBatch = new SpriteBatch(base.GraphicsDevice);
+			mPartialTint = base.Content.Load<Effect>("PartialTint");
+			mEntityManager = new GameEntityManager();
+			GameDiagnostics.ReportStage("lendo definicoes...");
+			mGameDefs.ReadDefs(); mAudioManager.LoadContent(); mSettings.ApplyAudioChanges();
+			mAudioManager.PlaySong("title"); CreateWorldOptions createWorldOptions = new CreateWorldOptions();
+			createWorldOptions.SizeX = 32;
+			createWorldOptions.SizeY = 32;
+			createWorldOptions.SizeZ = 32;
+			PreviewMap(createWorldOptions);
+		}
+		catch (Exception ex)
+		{
+			GameDiagnostics.ReportError(ex);
+			throw;
+		}
+	}
 
 	protected override void UnloadContent()
 	{
@@ -502,6 +527,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		catch (Exception ex)
 		{
 			Console.WriteLine(ex.Message);
+			GameDiagnostics.ReportError(ex);
 			base.GraphicsDevice.SetRenderTarget(null);
 			base.GraphicsDevice.Clear(Color.Black);
 			base.Draw(gameTime);
@@ -516,15 +542,26 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				mWorld.Draw(spriteBatch);
 				spriteBatch.End();
 			}
-			catch
+			catch (Exception ex)
 			{
-				int num = 0;
-				num++;
-				spriteBatch.End();
+				GameDiagnostics.ReportError(ex);
+				Console.WriteLine(ex.Message);
+				try
+				{
+					spriteBatch.End();
+				}
+				catch
+				{
+				}
 			}
 		}
 		base.Draw(gameTime);
 		mGuiManager.EndDraw();
+		if (!mFirstFrameReported)
+		{
+			mFirstFrameReported = true;
+			GameDiagnostics.ReportStage("primeiro frame");
+		}
 	}
 
 	public void MoveToMainMenu()

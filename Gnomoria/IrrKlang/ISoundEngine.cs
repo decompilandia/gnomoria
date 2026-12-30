@@ -37,12 +37,12 @@ public class ISoundEngine
 
 	public ISound Play2D(string path, bool loop, bool pause)
 	{
+		if (!File.Exists(path))
+		{
+			return null;
+		}
 		if (path.EndsWith(".ogg"))
 		{
-			if (!File.Exists(path))
-			{
-				return null;
-			}
 			if (playingSong != null)
 			{
 				playingSong.Dispose();

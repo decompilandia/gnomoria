@@ -3,7 +3,11 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-android</TargetFramework>
     <RootNamespace>Gnomoria.Android</RootNamespace>
-    <AssemblyName>Gnomoria.Android</AssemblyName>
+    <!-- XNB type readers em Content/UI/Default.skin referenciam o assembly
+         "Gnomoria" (nome usado no build desktop). Se o assembly Android tiver
+         outro nome, ContentTypeReaderManager nao resolve SkinReader/CursorReader
+         e o Skin falha ao carregar (tela preta). -->
+    <AssemblyName>Gnomoria</AssemblyName>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
