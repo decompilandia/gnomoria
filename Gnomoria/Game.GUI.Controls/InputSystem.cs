@@ -202,11 +202,22 @@ public class InputSystem : Disposable
 	{
 		_ = manager.UseGuide;
 		bool flag = 0 == 0;
+#if ANDROID
+		MouseState state = XnaInput.MouseHelper.AndroidState;
+#else
 		MouseState state = CheckOSMouseButtonSwap(Mouse.GetState());
+#endif
 		KeyboardState state2 = Keyboard.GetState(PlayerIndex.One);
 		if ((inputMethods & InputMethods.Mouse) == InputMethods.Mouse)
 		{
+#if ANDROID
+			while (XnaInput.MouseHelper.TryDequeueAndroidState(out MouseState touchState))
+			{
+				UpdateMouse(touchState, gameTime);
+			}
+#else
 			UpdateMouse(state, gameTime);
+#endif
 		}
 		if ((inputMethods & InputMethods.Keyboard) == InputMethods.Keyboard)
 		{

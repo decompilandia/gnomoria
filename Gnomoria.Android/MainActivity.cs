@@ -13,6 +13,27 @@ using Microsoft.Xna.Framework.Content;
 
 namespace Gnomoria.Android
 {
+	public static class AndroidDisplay
+	{
+		public static int Width { get; private set; }
+
+		public static int Height { get; private set; }
+
+		public static void Capture(Activity activity)
+		{
+			DisplayMetrics metrics = activity.Resources.DisplayMetrics;
+			int width = Math.Max(metrics.WidthPixels, metrics.HeightPixels);
+			int height = Math.Min(metrics.WidthPixels, metrics.HeightPixels);
+			if (width <= 0 || height <= 0)
+			{
+				return;
+			}
+			Width = width;
+			Height = height;
+			GameDiagnostics.ReportStage($"display={Width}x{Height}");
+		}
+	}
+
 	[Activity(
 		Label = "Gnomoria",
 		Exported = false,
@@ -152,6 +173,7 @@ namespace Gnomoria.Android
 			}
 			try
 			{
+				AndroidDisplay.Capture(this);
 				ShowStatus("Gnomoria: criando instancia...");
 				RegisterContentTypeReaders();
 				_game = GnomanEmpire.Instance;

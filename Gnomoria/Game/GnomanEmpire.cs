@@ -82,6 +82,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	private bool mFirstFrameReported;
 
+	private Texture2D mDiagnosticsBackground;
+
+	private double mDiagnosticsUntil;
+
 	private SteamManager mSteamManager;
 
 	private static GnomanEmpire mInstance;
@@ -267,6 +271,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			GameDiagnostics.ReportStage("inicializando...");
 			mSettings = new GameSettings();
 			mSettings.ApplyDisplayChanges();
+			ReportDisplayDiagnostics();
 			GameDiagnostics.ReportStage("carregando interface...");
 			mInputManager = new InputManager();
 			mSettings.ApplyControlChanges();
@@ -565,11 +570,45 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		}
 		base.Draw(gameTime);
 		mGuiManager.EndDraw();
+		DrawDisplayDiagnostics(gameTime);
 		if (!mFirstFrameReported)
 		{
 			mFirstFrameReported = true;
 			GameDiagnostics.ReportStage("primeiro frame");
 		}
+	}
+
+	private void ReportDisplayDiagnostics()
+	{
+#if ANDROID
+		DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+		PresentationParameters presentation = base.GraphicsDevice.PresentationParameters;
+		mSettings.ScreenWidth = presentation.BackBufferWidth;
+		mSettings.ScreenHeight = presentation.BackBufferHeight;
+		XnaInput.MouseHelper.ConfigureTouchMapping(base.GraphicsDevice);
+		mDiagnosticsUntil = 12.0;
+		mDiagnosticsBackground = new Texture2D(base.GraphicsDevice, 1, 1);
+		mDiagnosticsBackground.SetData(new Color[1] { new Color(0, 0, 0, 190) });
+		GameDiagnostics.ReportStage($"display={display.Width}x{display.Height} backbuffer={presentation.BackBufferWidth}x{presentation.BackBufferHeight}");
+#endif
+	}
+
+	private void DrawDisplayDiagnostics(GameTime gameTime)
+	{
+#if ANDROID
+		if (gameTime.TotalGameTime.TotalSeconds > mDiagnosticsUntil || mGuiManager.Manager.Skin.Fonts.Count == 0)
+		{
+			return;
+		}
+		PresentationParameters presentation = base.GraphicsDevice.PresentationParameters;
+		string text = $"DISPLAY {GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width}x{GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height}  BACKBUFFER {presentation.BackBufferWidth}x{presentation.BackBufferHeight}";
+		SpriteFont font = mGuiManager.Manager.Skin.Fonts[0].Resource;
+		Vector2 size = font.MeasureString(text);
+		spriteBatch.Begin();
+		spriteBatch.Draw(mDiagnosticsBackground, new Rectangle(4, 4, (int)size.X + 16, (int)size.Y + 12), Color.White);
+		spriteBatch.DrawString(font, text, new Vector2(12f, 10f), Color.White);
+		spriteBatch.End();
+#endif
 	}
 
 	public void MoveToMainMenu()
@@ -1096,6 +1135,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private void Graphics_DeviceReset(object sender, EventArgs e)
 	{
 		mDeviceIsResetting = false;
+		ReportDisplayDiagnostics();
 	}
 
 	public static double MappedNormalDistribution(int min, int max, float mean, float deviation)

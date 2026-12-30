@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using Game;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 #if ANDROID
 using Microsoft.Xna.Framework.Input.Touch;
@@ -27,6 +31,44 @@ public class MouseHelper
 	private int _touchY;
 
 	private bool _touchDown;
+
+	private int _trackedTouchId = -1;
+
+	private static MouseState _androidState;
+
+	private static readonly Queue<MouseState> _androidStates = new Queue<MouseState>();
+
+	private static int _displayWidth;
+
+	private static int _displayHeight;
+
+	public static MouseState AndroidState => _androidState;
+
+	public static bool TryDequeueAndroidState(out MouseState state)
+	{
+		if (_androidStates.Count == 0)
+		{
+			state = default(MouseState);
+			return false;
+		}
+		state = _androidStates.Dequeue();
+		return true;
+	}
+
+	public static void ConfigureTouchMapping(GraphicsDevice graphicsDevice)
+	{
+		_displayWidth = Gnomoria.Android.AndroidDisplay.Width;
+		_displayHeight = Gnomoria.Android.AndroidDisplay.Height;
+		if (_displayWidth <= 0 || _displayHeight <= 0)
+		{
+			Rectangle clientBounds = GnomanEmpire.Instance.Window.ClientBounds;
+			_displayWidth = clientBounds.Width;
+			_displayHeight = clientBounds.Height;
+		}
+		TouchPanel.DisplayWidth = _displayWidth;
+		TouchPanel.DisplayHeight = _displayHeight;
+		TouchPanel.DisplayOrientation = graphicsDevice.PresentationParameters.DisplayOrientation;
+	}
 #endif
 
 	public MouseState PreviousState => _previousState;
@@ -48,18 +90,78 @@ public class MouseHelper
 	private void UpdateFromTouch()
 	{
 		TouchCollection touches = TouchPanel.GetState();
-		if (touches.Count > 0)
+		TouchLocation? activeTouch = null;
+		foreach (TouchLocation touch in touches)
 		{
-			TouchLocation touch = touches[0];
-			_touchX = (int)touch.Position.X;
-			_touchY = (int)touch.Position.Y;
-			_touchDown = touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved;
+			if (touch.Id == _trackedTouchId)
+			{
+				activeTouch = touch;
+				break;
+			}
+			if (_trackedTouchId == -1 && touch.State == TouchLocationState.Pressed)
+			{
+				activeTouch = touch;
+				_trackedTouchId = touch.Id;
+				break;
+			}
+		}
+		if (activeTouch.HasValue)
+		{
+			TouchLocation touch = activeTouch.Value;
+			bool released = touch.State == TouchLocationState.Released || touch.State == TouchLocationState.Invalid;
+			MapTouchPosition(touch.Position);
+			if (released && _previousState.LeftButton == ButtonState.Released)
+			{
+				CompleteTapAfterRelease();
+				return;
+			}
+			_touchDown = !released && (touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved);
+			if (released)
+			{
+				_trackedTouchId = -1;
+			}
 		}
 		else
 		{
 			_touchDown = false;
+			_trackedTouchId = -1;
 		}
+		PublishState();
+	}
+
+	private void CompleteTapAfterRelease()
+	{
+		_touchDown = true;
+		PublishState();
+		_touchDown = false;
+		PublishState();
+		_trackedTouchId = -1;
+	}
+
+	private void PublishState()
+	{
 		_state = MakeState();
+		if (_state != _androidState)
+		{
+			_androidStates.Enqueue(_state);
+		}
+		_androidState = _state;
+	}
+
+	private void MapTouchPosition(Vector2 position)
+	{
+		PresentationParameters presentation = GnomanEmpire.Instance.GraphicsDevice.PresentationParameters;
+		_touchX = ScaleToBackBuffer(position.X, _displayWidth, presentation.BackBufferWidth);
+		_touchY = ScaleToBackBuffer(position.Y, _displayHeight, presentation.BackBufferHeight);
+	}
+
+	private static int ScaleToBackBuffer(float position, int displaySize, int backBufferSize)
+	{
+		if (displaySize <= 0 || backBufferSize <= 0)
+		{
+			return 0;
+		}
+		return (int)MathHelper.Clamp(position * backBufferSize / displaySize, 0f, backBufferSize - 1);
 	}
 
 	private MouseState MakeState()

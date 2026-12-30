@@ -566,6 +566,22 @@ public class GameSettings
 	public void ApplyDisplayChanges()
 	{
 		GraphicsDeviceManager graphics = GnomanEmpire.Instance.Graphics;
+#if ANDROID
+		// CurrentDisplayMode pode ainda conter a orientacao antiga durante OnCreate.
+		// A Activity captura os pixels reais da janela em landscape antes de Run().
+		if (Gnomoria.Android.AndroidDisplay.Width > 0 && Gnomoria.Android.AndroidDisplay.Height > 0)
+		{
+			mScreenWidth = Gnomoria.Android.AndroidDisplay.Width;
+			mScreenHeight = Gnomoria.Android.AndroidDisplay.Height;
+		}
+		else
+		{
+			Rectangle clientBounds = GnomanEmpire.Instance.Window.ClientBounds;
+			mScreenWidth = clientBounds.Width;
+			mScreenHeight = clientBounds.Height;
+		}
+		graphics.IsFullScreen = true;
+#else
 		switch (mFullScreen)
 		{
 		case FullScreenMode.Windowed:
@@ -589,6 +605,7 @@ public class GameSettings
 			break;
 		}
 		}
+#endif
 		graphics.PreferredBackBufferWidth = mScreenWidth;
 		graphics.PreferredBackBufferHeight = mScreenHeight;
 		graphics.SynchronizeWithVerticalRetrace = mVSync;
