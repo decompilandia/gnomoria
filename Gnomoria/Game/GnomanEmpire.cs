@@ -273,7 +273,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	protected override void LoadContent()
 	{
 		spriteBatch = new SpriteBatch(base.GraphicsDevice);
-		mPartialTint = null; // shader XNA ps_2_0 incompativel com MonoGame; recompilar depois
+		mPartialTint = base.Content.Load<Effect>("PartialTint");
 		mEntityManager = new GameEntityManager();
 		mGameDefs.ReadDefs(); mAudioManager.LoadContent(); mSettings.ApplyAudioChanges();
 		mAudioManager.PlaySong("title"); CreateWorldOptions createWorldOptions = new CreateWorldOptions();
