@@ -264,7 +264,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		base.Initialize();
 	}
 
-	protected override void OnExiting(object sender, EventArgs args)
+	protected override void OnExiting(object sender, Microsoft.Xna.Framework.ExitingEventArgs args)
 	{
 		base.OnExiting(sender, args);
 		mSteamManager.Shutdown();
@@ -639,10 +639,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				return false;
 			}
 		}
-		PermissionSet permissionSet = new PermissionSet(PermissionState.None);
-		FileIOPermission perm = new FileIOPermission(FileIOPermissionAccess.Write, directory);
-		permissionSet.AddPermission(perm);
-		return permissionSet.IsSubsetOf(AppDomain.CurrentDomain.PermissionSet);
+		return true; // CAS removido no .NET moderno
 	}
 
 	public Task SaveGame(bool fallenKingdom = false)

@@ -50,12 +50,6 @@ public class MainMenuWindow : Panel
 		Button button4 = CreateButton(manager, "Options");
 		button4.Click += OnOptions;
 		mControlPanel.Add(button4);
-		if (GnomanEmpire.Instance.SteamManager.Initialized)
-		{
-			Button button5 = CreateButton(manager, "Steam Workshop");
-			button5.Click += OnSteamWorkshop;
-			mControlPanel.Add(button5);
-		}
 		Button button6 = CreateButton(manager, "Exit");
 		button6.Click += OnExit;
 		mControlPanel.Add(button6);
@@ -151,10 +145,6 @@ public class MainMenuWindow : Panel
 		GnomanEmpire.Instance.GuiManager.MenuStack.PushWindow(new OptionsMenu(GnomanEmpire.Instance.GuiManager.Manager));
 	}
 
-	private void OnSteamWorkshop(object sender, Game.GUI.Controls.EventArgs eventArgs)
-	{
-		GnomanEmpire.Instance.GuiManager.MenuStack.PushWindow(new SteamWorkshopMenu(GnomanEmpire.Instance.GuiManager.Manager));
-	}
 
 	private void OnExit(object sender, Game.GUI.Controls.EventArgs eventArgs)
 	{

@@ -21,7 +21,13 @@ public class CursorReader : ContentTypeReader<Cursor>
 			int hot_y;
 			using (MemoryStream memoryStream = new MemoryStream(buffer))
 			{
-				Texture2D.TextureDataFromStreamEXT(memoryStream, out width, out height, out pixels);
+				using (Texture2D tex = Texture2D.FromStream(GnomanEmpire.Instance.GraphicsDevice, memoryStream))
+				{
+					width = tex.Width;
+					height = tex.Height;
+					pixels = new byte[width * height * 4];
+					tex.GetData(pixels);
+				}
 				if (pixels == null)
 				{
 					System.Console.WriteLine("Problem reading cursor " + input.AssetName);
