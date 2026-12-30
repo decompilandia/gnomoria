@@ -342,8 +342,19 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		}
 	}
 
+	private bool mAutoStarted;
+
 	private void UpdateMainMenu(float dt)
 	{
+		// Teste headless: GNOMORIA_AUTOSTART=1 gera mundo padrao sem clique.
+		if (!mAutoStarted && Environment.GetEnvironmentVariable("GNOMORIA_AUTOSTART") == "1" && (mTask == null || mTask.IsCompleted))
+		{
+			mAutoStarted = true;
+			CreateWorldOptions options = new CreateWorldOptions();
+			options.KingdomName = "Teste";
+			Console.WriteLine("[autostart] StartNewGame seed=" + options.Seed);
+			StartNewGame(options);
+		}
 	}
 
 	private void UpdatePlaying(float dt)
