@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using Android.App;
 using Android.Content.PM;
 using Android.Graphics;
@@ -16,8 +15,7 @@ namespace Gnomoria.Android
 {
 	[Activity(
 		Label = "Gnomoria",
-		MainLauncher = true,
-		Exported = true,
+		Exported = false,
 		AlwaysRetainTaskState = true,
 		LaunchMode = LaunchMode.SingleInstance,
 		ScreenOrientation = ScreenOrientation.Landscape,
@@ -33,9 +31,7 @@ namespace Gnomoria.Android
 
 		private TextView _status;
 
-		private string _stageMessage = "Gnomoria: preparando dados...";
-
-		private string _progressMessage = "";
+		private string _stageMessage = "Gnomoria: iniciando jogo...";
 
 		private bool _overlayHidden;
 
@@ -43,15 +39,12 @@ namespace Gnomoria.Android
 
 		private string _lastError;
 
-		private long _lastProgressTick;
-
 		protected override void OnCreate(Bundle bundle)
 		{
 			base.OnCreate(bundle);
 			Window.AddFlags(WindowManagerFlags.KeepScreenOn);
 			AndroidEnvironment.UnhandledExceptionRaiser += OnUnhandledException;
 			AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
-			RegisterContentTypeReaders();
 
 			_root = new FrameLayout(this);
 			_root.SetBackgroundColor(Color.Black);
@@ -76,54 +69,14 @@ namespace Gnomoria.Android
 						HideOverlay();
 						return;
 					}
-					_stageMessage = message;
-					RenderStatus();
+					ShowStatus(message);
 				});
 			};
 			GameDiagnostics.Error = OnGameError;
 
-			ShowStatus("Gnomoria: preparando dados...");
-
-			// Copiar Content (168MB) na thread principal estoura o ANR.
-			// Nucleo (<1MB, sem Audio) e copiado aqui; Audio vai em background.
-			Thread thread = new Thread((ThreadStart)delegate
-			{
-				try
-				{
-					ContentExtractor.PrepareCore(this, OnCoreProgress);
-				}
-				catch (Exception ex)
-				{
-					Log.Error(Tag, "content prepare failed: " + ex);
-					OnGameError(ex);
-					return;
-				}
-				RunOnUiThread(StartGame);
-				Thread audioThread = new Thread((ThreadStart)delegate
-				{
-					try
-					{
-						ContentExtractor.ExtractAudio(this, OnAudioProgress);
-					}
-					catch (Exception ex)
-					{
-						// Audio e opcional: o jogo roda sem musica/SFX.
-						Log.Error(Tag, "audio extraction failed: " + ex);
-					}
-					RunOnUiThread(delegate
-					{
-						if (_progressMessage.StartsWith("extraindo audio"))
-						{
-							_progressMessage = "";
-							RenderStatus();
-						}
-					});
-				});
-				audioThread.IsBackground = true;
-				audioThread.Start();
-			});
-			thread.IsBackground = true;
-			thread.Start();
+			// MonoGame Android: criar a View, instalar conteudo e chamar Run
+			// dentro de OnCreate, antes de OnResume; nao apos um callback tardio.
+			StartGame();
 		}
 
 		private static void RegisterContentTypeReaders()
@@ -135,48 +88,14 @@ namespace Gnomoria.Android
 			ContentTypeReaderManager.AddTypeCreator("Game.GUI.Controls.LayoutReader, Gnomoria", () => new Game.GUI.Controls.LayoutReader());
 		}
 
-		private void OnCoreProgress(int done, int total, string path)
-		{
-			long now = System.Environment.TickCount64;
-			if (done != total && now - _lastProgressTick < 100)
-			{
-				return;
-			}
-			_lastProgressTick = now;
-			_progressMessage = "extraindo dados " + done + "/" + total + "\n" + path;
-			RunOnUiThread(RenderStatus);
-		}
-
-		private void OnAudioProgress(int done, int total, string path)
-		{
-			long now = System.Environment.TickCount64;
-			if (done != total && now - _lastProgressTick < 250)
-			{
-				return;
-			}
-			_lastProgressTick = now;
-			_progressMessage = "extraindo audio " + done + "/" + total + "\n" + path;
-			RunOnUiThread(RenderStatus);
-		}
-
 		private void ShowStatus(string message)
 		{
 			_stageMessage = message;
-			RenderStatus();
-		}
-
-		private void RenderStatus()
-		{
 			if (_errorShown)
 			{
 				return;
 			}
-			string text = _stageMessage;
-			if (!string.IsNullOrEmpty(_progressMessage))
-			{
-				text = text + "\n" + _progressMessage;
-			}
-			_status.Text = text;
+			_status.Text = message;
 			if (!_overlayHidden)
 			{
 				_status.Visibility = ViewStates.Visible;
@@ -205,7 +124,7 @@ namespace Gnomoria.Android
 				_overlayHidden = false;
 				_status.Visibility = ViewStates.Visible;
 				_status.Gravity = GravityFlags.Top | GravityFlags.Left;
-				_status.Text = "ERRO:\n" + text;
+				_status.Text = "ERRO em " + _stageMessage + ":\n" + text;
 			});
 		}
 
@@ -233,17 +152,21 @@ namespace Gnomoria.Android
 			}
 			try
 			{
-				_progressMessage = "";
-				ShowStatus("Gnomoria: iniciando jogo...");
+				ShowStatus("Gnomoria: criando instancia...");
+				RegisterContentTypeReaders();
 				_game = GnomanEmpire.Instance;
+				ShowStatus("Gnomoria: obtendo view...");
 				View view = (View)_game.Services.GetService(typeof(View));
 				if (view == null)
 				{
 					throw new InvalidOperationException("MonoGame game view nao encontrado nos Services");
 				}
+				ShowStatus("Gnomoria: setcontentview...");
 				view.LayoutParameters = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);
 				_root.AddView(view, 0);
 				_root.BringChildToFront(_status);
+				SetContentView(_root);
+				ShowStatus("Gnomoria: run...");
 				_game.Run();
 			}
 			catch (Exception ex)
