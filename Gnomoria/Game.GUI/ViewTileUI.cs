@@ -59,6 +59,9 @@ public class ViewTileUI : Window
 		Shadow = false;
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		BuildWindow();
+#if ANDROID
+		MobileLayout.PrepareWindow(this);
+#endif
 	}
 
 	protected internal override void Update(GameTime gameTime)
@@ -75,6 +78,9 @@ public class ViewTileUI : Window
 		}
 		mAllControls.Clear();
 		BuildWindow();
+#if ANDROID
+		MobileLayout.PrepareWindow(this);
+#endif
 	}
 
 	private bool DidObjectsChange()

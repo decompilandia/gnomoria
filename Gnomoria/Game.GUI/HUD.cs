@@ -44,6 +44,18 @@ public class HUD : Panel
 
 	private NotificationsUI mNotificationUI;
 
+#if ANDROID
+	private Label mMobileClock;
+
+	private Label mFoodLabel;
+
+	private Label mDrinkLabel;
+
+	private TrackedItemGroup mFoodGroup;
+
+	private TrackedItemGroup mDrinkGroup;
+#endif
+
 	public ActionPanel ActionPanel => mActionPanel;
 
 	public NotificationsUI Notification => mNotificationUI;
@@ -62,6 +74,9 @@ public class HUD : Panel
 		Add(mActionPanel);
 		BuildActionMenu();
 		BuildDisplayHUD();
+#if ANDROID
+		SetupMobileHud();
+#endif
 		mClickPos = new Vector2(0f, 0f);
 		mNotificationUI = new NotificationsUI(Manager);
 		Add(mNotificationUI);
@@ -303,6 +318,12 @@ public class HUD : Panel
 
 	public void Update(float dt)
 	{
+#if ANDROID
+		if (mActionPanel != null && mNotificationUI != null)
+		{
+			mNotificationUI.SetBottomLimit(mActionPanel.Top - 4);
+		}
+#endif
 		mNotificationUI.Update(dt);
 		if (GnomanEmpire.Instance.GuiManager.MouseOver || !GnomanEmpire.Instance.IsActive)
 		{
@@ -319,6 +340,7 @@ public class HUD : Panel
 			{
 				mRightClickMenu.Show(inputManager.MousePosition);
 			}
+#if !ANDROID
 			if (inputManager.IsPressed(Keys.Tab))
 			{
 				if (mTopPanel.Visible)
@@ -352,6 +374,7 @@ public class HUD : Panel
 					mNotificationUI.Visible = true;
 				}
 			}
+#endif
 			if (inputManager.IsPressed(Keys.F3))
 			{
 				mFPSDisplay.Visible = !mFPSDisplay.Visible;
@@ -461,38 +484,228 @@ public class HUD : Panel
 	}
 
 #if ANDROID
-	public void Layout()
+	private void SetupMobileHud()
 	{
-		int topWidth = 0;
-		int topHeight = 0;
-		int x = 0;
-		int y = 0;
+		mTopPanel.BackColor = new Color(0, 0, 0, 150);
+		mTopPanel.Color = Color.Transparent;
+		string[] shortNames = new string[6] { "Kng", "Stk", "Pop", "Mil", "Evt", "Help" };
 		for (int i = 0; i < mTopButtons.Count; i++)
 		{
-			Button button = mTopButtons[i];
-			if (i > 0 && i % 3 == 0)
-			{
-				x = 0;
-				y += button.Height + button.Margins.Vertical;
-			}
-			button.Left = x;
-			button.Top = y;
-			x += button.Width + button.Margins.Horizontal;
-			topWidth = Math.Max(topWidth, x - button.Margins.Right);
-			topHeight = Math.Max(topHeight, y + button.Height);
+			mTopButtons[i].Text = i < shortNames.Length ? shortNames[i] : "?";
+			mTopButtons[i].Margins = new Margins(0, 0, 0, 0);
 		}
-		mTopPanel.Width = topWidth;
-		mTopPanel.Height = topHeight + mPauseButton.Height + mPauseButton.Margins.Top + mTimeText.Height + mTimeText.Margins.Top;
-		mTopPanel.Left = (ClientWidth - mTopPanel.Width) / 2;
-		mPauseButton.Top = topHeight + mPauseButton.Margins.Top;
-		mPlayButton.Top = mPauseButton.Top;
-		mFastForwardButton.Top = mPauseButton.Top;
-		mTimeText.Top = mPauseButton.Top + mPauseButton.Height + mTimeText.Margins.Top;
-		mAlarmText.Top = mTopPanel.Top + mTopPanel.Height + mAlarmText.Margins.Top;
-		mAlarmText.Left = (ClientWidth - mAlarmText.Width) / 2;
+		mDepthText.Visible = false;
+		mFPSDisplay.Visible = false;
+		mDateText.Visible = false;
+		mYearText.Visible = false;
+		mTwilightText.Visible = false;
+		mTimeText.Visible = false;
+		foreach (Label stockTrackLabel in mStockTrackLabels)
+		{
+			stockTrackLabel.Visible = false;
+		}
+		mMobileClock = new Label(Manager);
+		mMobileClock.Init();
+		mMobileClock.Margins = new Margins(0, 0, 0, 0);
+		mMobileClock.Alignment = Alignment.MiddleLeft;
+		mMobileClock.TextColor = Color.White;
+		mMobileClock.Height = 26;
+		mTopPanel.Add(mMobileClock);
+		mFoodLabel = new Label(Manager);
+		mFoodLabel.Init();
+		mFoodLabel.Margins = new Margins(0, 0, 0, 0);
+		mFoodLabel.Alignment = Alignment.MiddleRight;
+		mFoodLabel.TextColor = new Color(190, 255, 170, 255);
+		mFoodLabel.ToolTip.Text = "Food";
+		mTopPanel.Add(mFoodLabel);
+		mDrinkLabel = new Label(Manager);
+		mDrinkLabel.Init();
+		mDrinkLabel.Margins = new Margins(0, 0, 0, 0);
+		mDrinkLabel.Alignment = Alignment.MiddleRight;
+		mDrinkLabel.TextColor = new Color(170, 220, 255, 255);
+		mDrinkLabel.ToolTip.Text = "Drink";
+		mTopPanel.Add(mDrinkLabel);
+		foreach (TrackedItemGroup group in GnomanEmpire.Instance.Region.Fortress.StockManager.TrackedItemGroups)
+		{
+			if (group.Name.Value == "Food" && mFoodGroup == null)
+			{
+				mFoodGroup = group;
+			}
+			else if (group.Name.Value == "Drink" && mDrinkGroup == null)
+			{
+				mDrinkGroup = group;
+			}
+		}
+		if (mFoodGroup != null)
+		{
+			mFoodGroup.ItemCount.Changed += delegate
+			{
+				UpdateMobileStock();
+			};
+			mFoodGroup.Name.Changed += delegate
+			{
+				UpdateMobileStock();
+			};
+		}
+		if (mDrinkGroup != null)
+		{
+			mDrinkGroup.ItemCount.Changed += delegate
+			{
+				UpdateMobileStock();
+			};
+			mDrinkGroup.Name.Changed += delegate
+			{
+				UpdateMobileStock();
+			};
+		}
+		UpdateMobileClock();
+		UpdateMobileStock();
+		Layout();
+	}
+
+	private static string ShortDate(string dayOfSeason)
+	{
+		string[] parts = dayOfSeason.Split(new char[1] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+		if (parts.Length == 0)
+		{
+			return dayOfSeason;
+		}
+		string dayText = parts[0];
+		string digits = "";
+		foreach (char c in dayText)
+		{
+			if (c >= '0' && c <= '9')
+			{
+				digits += c;
+			}
+		}
+		if (digits == "")
+		{
+			digits = dayText;
+		}
+		string season = parts[parts.Length - 1];
+		if (season.Length > 3)
+		{
+			season = season.Substring(0, 3);
+		}
+		return digits + " " + season;
+	}
+
+	private void UpdateMobileClock()
+	{
+		if (mMobileClock == null)
+		{
+			return;
+		}
+		Region region = GnomanEmpire.Instance.Region;
+		string text = ShortDate(region.DayOfSeasonString()) + " " + region.TimeString();
+		if (Manager.TargetWidth >= 360)
+		{
+			string year = region.YearString();
+			int split = year.LastIndexOf(' ');
+			text = text + " Y" + (split >= 0 ? year.Substring(split + 1) : year);
+		}
+		mMobileClock.Text = text;
+	}
+
+	private void UpdateMobileStock()
+	{
+		if (mFoodLabel != null)
+		{
+			int count = mFoodGroup != null ? mFoodGroup.ItemCount.Value : 0;
+			mFoodLabel.Text = "F " + count;
+			mFoodLabel.TextColor = count == 0 ? new Color(255, 80, 60, 255) : new Color(190, 255, 170, 255);
+		}
+		if (mDrinkLabel != null)
+		{
+			int count2 = mDrinkGroup != null ? mDrinkGroup.ItemCount.Value : 0;
+			mDrinkLabel.Text = "D " + count2;
+			mDrinkLabel.TextColor = count2 == 0 ? new Color(255, 80, 60, 255) : new Color(170, 220, 255, 255);
+		}
+	}
+
+	public void Layout()
+	{
+		int width = ClientWidth;
+		int height = ClientHeight;
+		mTopPanel.Left = 0;
+		mTopPanel.Top = 0;
+		mTopPanel.Width = width;
+		mTopPanel.Height = 70;
+		var font = Manager.Skin.Controls["Label"].Layers[0].Text.Font.Resource;
+		if (mMobileClock != null)
+		{
+			int clockWidth = (int)Math.Ceiling(font.MeasureString(mMobileClock.Text).X) + 4;
+			int foodWidth = (int)Math.Ceiling(font.MeasureString(mFoodLabel.Text).X) + 4;
+			int drinkWidth = (int)Math.Ceiling(font.MeasureString(mDrinkLabel.Text).X) + 4;
+			int drinkLeft = width - 4 - drinkWidth;
+			int foodLeft = drinkLeft - 4 - foodWidth;
+			int buttonSize = 28;
+			int buttonGap = 2;
+			int controlsWidth = buttonSize * 3 + buttonGap * 2;
+			int minLeft = 4 + clockWidth + 4;
+			int maxLeft = foodLeft - 4 - controlsWidth;
+			int controlsLeft = minLeft + Math.Max(0, (maxLeft - minLeft) / 2);
+			if (controlsLeft + controlsWidth > foodLeft - 2)
+			{
+				controlsLeft = Math.Max(4, foodLeft - 2 - controlsWidth);
+				clockWidth = Math.Max(36, controlsLeft - 8);
+			}
+			mMobileClock.Left = 4;
+			mMobileClock.Top = 3;
+			mMobileClock.Width = clockWidth;
+			mMobileClock.Height = 26;
+			mFoodLabel.Left = foodLeft;
+			mFoodLabel.Top = 3;
+			mFoodLabel.Width = foodWidth;
+			mFoodLabel.Height = 26;
+			mDrinkLabel.Left = drinkLeft;
+			mDrinkLabel.Top = 3;
+			mDrinkLabel.Width = drinkWidth;
+			mDrinkLabel.Height = 26;
+			mPauseButton.Margins = new Margins(0, 0, 0, 0);
+			mPlayButton.Margins = new Margins(0, 0, 0, 0);
+			mFastForwardButton.Margins = new Margins(0, 0, 0, 0);
+			mPauseButton.Width = buttonSize;
+			mPauseButton.Height = buttonSize;
+			mPlayButton.Width = buttonSize;
+			mPlayButton.Height = buttonSize;
+			mFastForwardButton.Width = buttonSize;
+			mFastForwardButton.Height = buttonSize;
+			mPauseButton.Top = 2;
+			mPlayButton.Top = 2;
+			mFastForwardButton.Top = 2;
+			mPauseButton.Left = controlsLeft;
+			mPlayButton.Left = controlsLeft + buttonSize + buttonGap;
+			mFastForwardButton.Left = controlsLeft + (buttonSize + buttonGap) * 2;
+		}
+		int count = mTopButtons.Count;
+		if (count > 0)
+		{
+			int gap = 2;
+			int buttonWidth = Math.Max(28, (width - 8 - (count - 1) * gap) / count);
+			int total = count * buttonWidth + (count - 1) * gap;
+			int x = (width - total) / 2;
+			for (int i = 0; i < count; i++)
+			{
+				Button button = mTopButtons[i];
+				button.Left = x;
+				button.Top = 36;
+				button.Width = buttonWidth;
+				button.Height = 32;
+				button.Margins = new Margins(0, 0, 0, 0);
+				x += buttonWidth + gap;
+			}
+		}
+		mAlarmText.Left = (width - mAlarmText.Width) / 2;
+		mAlarmText.Top = 72;
 		mActionPanel.Layout();
-		mActionPanel.Left = (ClientWidth - mActionPanel.Width) / 2;
-		mActionPanel.Top = ClientHeight - mActionPanel.Height - mActionPanel.Margins.Bottom;
+		mActionPanel.Left = (width - mActionPanel.Width) / 2;
+		mActionPanel.Top = height - mActionPanel.Height;
+		if (mNotificationUI != null)
+		{
+			mNotificationUI.SetBottomLimit(mActionPanel.Top - 4);
+		}
 	}
 #endif
 
@@ -515,6 +728,9 @@ public class HUD : Panel
 
 	public void OnPauseChanged(object e, GamePropertyEventArgs<bool> args)
 	{
+#if ANDROID
+		UpdateMobileClock();
+#endif
 		mPauseButton.Glyph.Color = Color.White;
 		mPlayButton.Glyph.Color = Color.White;
 		mFastForwardButton.Glyph.Color = Color.White;
@@ -550,12 +766,18 @@ public class HUD : Panel
 		{
 			mTimeText.Text = $"({num}x) {mTimeText.Text}";
 		}
+#if ANDROID
+		UpdateMobileClock();
+#endif
 	}
 
 	public void OnDayChanged(object e, System.EventArgs args)
 	{
 		mDateText.Text = GnomanEmpire.Instance.Region.DayOfSeasonString();
 		mYearText.Text = GnomanEmpire.Instance.Region.YearString();
+#if ANDROID
+		UpdateMobileClock();
+#endif
 	}
 
 	public void OnDayStart(object e, System.EventArgs args)

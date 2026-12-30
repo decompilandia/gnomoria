@@ -58,6 +58,9 @@ public class ControlOptions : TabbedWindowPanel
 		Add(button2);
 		loweredPanel.Height = ClientHeight - loweredPanel.Margins.Vertical - button.Height - button.Margins.Top;
 		Add(loweredPanel);
+#if ANDROID
+		MobileLayout.StackSettings(loweredPanel, hideBack: false);
+#endif
 	}
 
 	public override void OnActivate()

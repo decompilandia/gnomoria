@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using Game.GUI.Controls;
@@ -14,6 +15,14 @@ public class MainMenuWindow : Panel
 
 	private Label mVersionLabel;
 
+#if ANDROID
+	private Panel mMobileBackdrop;
+
+	private ImageBox mMobileLogo;
+
+	private readonly List<Button> mMobileButtons = new List<Button>();
+#endif
+
 	public MainMenuWindow(Manager manager)
 		: base(manager)
 	{
@@ -26,16 +35,9 @@ public class MainMenuWindow : Panel
 		mControlPanel.Height = 0;
 		mControlPanel.Color = Color.Transparent;
 #if ANDROID
-		mScrollPanel = new Container(manager);
-		mScrollPanel.Init();
-		mScrollPanel.AutoScroll = true;
-		mScrollPanel.VerticalScrollBarShow = true;
-		mScrollPanel.Color = Color.Transparent;
-		mScrollPanel.Add(mControlPanel);
-		Add(mScrollPanel);
+		BuildMobile(manager);
 #else
 		Add(mControlPanel);
-#endif
 		ImageBox imageBox = new ImageBox(manager);
 		imageBox.Init();
 		imageBox.Image = Manager.Skin.Images["Logo"].Resource;
@@ -68,6 +70,7 @@ public class MainMenuWindow : Panel
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		mControlPanel.Height += 200;
 		CenterPanel();
+#endif
 		mVersionLabel = new Label(Manager);
 		mVersionLabel.Init();
 		mVersionLabel.Alignment = Alignment.MiddleRight;
@@ -84,11 +87,136 @@ public class MainMenuWindow : Panel
 		}
 		mVersionLabel.Text = stringBuilder.ToString();
 		mVersionLabel.Width = 150;
+#if ANDROID
+		LayoutMobile();
+#else
 		mVersionLabel.Left = ClientWidth - mVersionLabel.Width - mVersionLabel.Margins.Right;
 		mVersionLabel.Top = ClientHeight - mVersionLabel.Height - mVersionLabel.Margins.Bottom;
+#endif
 		Add(mVersionLabel);
 		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
 	}
+
+#if ANDROID
+	private void BuildMobile(Manager manager)
+	{
+		mMobileBackdrop = new Panel(manager);
+		mMobileBackdrop.Init();
+		mMobileBackdrop.Left = 0;
+		mMobileBackdrop.Top = 0;
+		mMobileBackdrop.Width = Manager.TargetWidth;
+		mMobileBackdrop.Height = Manager.TargetHeight;
+		mMobileBackdrop.Color = Color.Transparent;
+		mMobileBackdrop.BackColor = new Color(0, 0, 0, 120);
+		mMobileBackdrop.Passive = true;
+		Add(mMobileBackdrop);
+		mControlPanel.Init();
+		mControlPanel.Left = 0;
+		mControlPanel.Top = 0;
+		mControlPanel.Width = Manager.TargetWidth;
+		mControlPanel.Height = Manager.TargetHeight;
+		mControlPanel.Color = Color.Transparent;
+		mControlPanel.Passive = true;
+		Add(mControlPanel);
+		mMobileLogo = new ImageBox(manager);
+		mMobileLogo.Init();
+		mMobileLogo.Image = Manager.Skin.Images["Logo"].Resource;
+		mMobileLogo.SizeMode = SizeMode.Stretched;
+		mControlPanel.Add(mMobileLogo);
+		if (GnomanEmpire.Instance.ShowLoadButton())
+		{
+			Button button = CreateMobileButton(manager, "Load Game");
+			button.Click += OnLoad;
+		}
+		Button button2 = CreateMobileButton(manager, "New Game");
+		button2.Click += OnPlay;
+		if (GnomanEmpire.Instance.ShowFallenWorldButton())
+		{
+			Button button3 = CreateMobileButton(manager, "Fallen Kingdoms");
+			button3.Click += OnFallenWorld;
+		}
+		Button button4 = CreateMobileButton(manager, "Options");
+		button4.Click += OnOptions;
+		Button button6 = CreateMobileButton(manager, "Exit");
+		button6.Click += OnExit;
+		GnomanEmpire.Instance.GuiManager.Add(this);
+	}
+
+	private Button CreateMobileButton(Manager manager, string text)
+	{
+		Button button = new Button(manager);
+		button.Init();
+		button.Text = text;
+		button.Margins = new Margins(0, 0, 0, 0);
+		mControlPanel.Add(button);
+		mMobileButtons.Add(button);
+		return button;
+	}
+
+	private void LayoutMobile()
+	{
+		int width = Manager.TargetWidth;
+		int height = Manager.TargetHeight;
+		bool portrait = MobileLayout.IsPortrait(Manager);
+		if (mMobileBackdrop != null)
+		{
+			mMobileBackdrop.Width = width;
+			mMobileBackdrop.Height = height;
+		}
+		if (mControlPanel != null)
+		{
+			mControlPanel.Width = width;
+			mControlPanel.Height = height;
+		}
+		int maxLogoWidth = portrait ? width - 24 : width - 40;
+		float maxLogoHeight = portrait ? height * 0.19f : height * 0.28f;
+		int logoWidth = (int)Math.Min(maxLogoWidth, maxLogoHeight * 738f / 240f);
+		logoWidth = Math.Max(120, logoWidth);
+		int logoHeight = (int)Math.Round(logoWidth * 240f / 738f);
+		int top = portrait ? 26 : 4;
+		if (mMobileLogo != null)
+		{
+			mMobileLogo.Left = (width - logoWidth) / 2;
+			mMobileLogo.Top = top;
+			mMobileLogo.Width = logoWidth;
+			mMobileLogo.Height = logoHeight;
+		}
+		int count = mMobileButtons.Count;
+		int gap = portrait ? 10 : 4;
+		int buttonsTop = top + logoHeight + (portrait ? 24 : 8);
+		int versionReserve = (mVersionLabel != null ? mVersionLabel.Height : 26) + 14;
+		int available = height - buttonsTop - versionReserve;
+		int buttonHeight = count > 0 ? (available - gap * (count - 1)) / count : 36;
+		buttonHeight = Math.Max(26, Math.Min(portrait ? 46 : 34, buttonHeight));
+		if (count > 0 && buttonHeight * count + gap * (count - 1) > available && gap > 2)
+		{
+			gap = 2;
+		}
+		int totalHeight = count * buttonHeight + Math.Max(0, count - 1) * gap;
+		int offset = 0;
+		if (available > totalHeight && portrait)
+		{
+			offset = Math.Min((available - totalHeight) / 2, 40);
+		}
+		int buttonWidth = Math.Min(width - 32, 460);
+		int left = (width - buttonWidth) / 2;
+		int y = buttonsTop + offset;
+		for (int i = 0; i < count; i++)
+		{
+			Button button = mMobileButtons[i];
+			button.Left = left;
+			button.Top = y;
+			button.Width = buttonWidth;
+			button.Height = buttonHeight;
+			y += buttonHeight + gap;
+		}
+		if (mVersionLabel != null)
+		{
+			mVersionLabel.Left = width - mVersionLabel.Width - mVersionLabel.Margins.Right;
+			mVersionLabel.Top = height - mVersionLabel.Height - mVersionLabel.Margins.Bottom;
+		}
+	}
+#endif
 
 	protected override void Dispose(bool disposing)
 	{
@@ -115,10 +243,7 @@ public class MainMenuWindow : Panel
 	private void CenterPanel()
 	{
 #if ANDROID
-		mScrollPanel.Width = Math.Min(mControlPanel.Width, ClientWidth);
-		mScrollPanel.Height = Math.Min(mControlPanel.Height, ClientHeight);
-		mScrollPanel.Left = (ClientWidth - mScrollPanel.Width) / 2;
-		mScrollPanel.Top = (ClientHeight - mScrollPanel.Height) / 2;
+		LayoutMobile();
 #else
 		mControlPanel.Left = (Width - mControlPanel.Width) / 2;
 		mControlPanel.Top = (Height - mControlPanel.Height) / 2;
@@ -129,9 +254,13 @@ public class MainMenuWindow : Panel
 	{
 		Width = Manager.TargetWidth;
 		Height = Manager.TargetHeight;
+#if ANDROID
+		LayoutMobile();
+#else
 		mVersionLabel.Left = ClientWidth - mVersionLabel.Width - mVersionLabel.Margins.Right;
 		mVersionLabel.Top = ClientHeight - mVersionLabel.Height - mVersionLabel.Margins.Bottom;
 		CenterPanel();
+#endif
 	}
 
 	private void OnPlay(object sender, Game.GUI.Controls.EventArgs eventArgs)

@@ -57,6 +57,9 @@ public class ImportExportProfessionDialog : Panel
 		SetupTabPanel(ref panel);
 		tabPage.Add(panel);
 		panel.SetupPanel();
+#if ANDROID
+		MobileLayout.Reflow(panel);
+#endif
 		mPanels.Add(panel);
 	}
 
@@ -79,12 +82,30 @@ public class ImportExportProfessionDialog : Panel
 		panel.Height = mTabControl.ClientHeight - panel.Margins.Vertical;
 		panel.Anchor = Anchors.All;
 		panel.Color = Color.Transparent;
+#if ANDROID
+		panel.HorizontalScrollBarEnabled = false;
+#endif
 	}
 
 	private void CenterPanel()
 	{
+#if ANDROID
+		int width = Math.Min(ClientWidth - 8, 520);
+		width = Math.Max(220, width);
+		mTabControl.Width = width;
+		mTabControl.Height = Math.Max(180, ClientHeight - 12);
+		mTabControl.Left = (ClientWidth - width) / 2;
+		mTabControl.Top = 4;
+		mTabControl.RefreshMobileLayout();
+		foreach (TabbedWindowPanel panel in mPanels)
+		{
+			panel.Width = mTabControl.ClientWidth - panel.Margins.Horizontal;
+			panel.Height = mTabControl.ClientHeight - panel.Margins.Vertical;
+		}
+#else
 		mTabControl.Left = (Width - mTabControl.Width) / 2;
 		mTabControl.Top = (Height - mTabControl.Height) / 2;
+#endif
 	}
 
 	private void Graphics_DeviceReset(object sender, System.EventArgs e)
@@ -92,5 +113,11 @@ public class ImportExportProfessionDialog : Panel
 		Width = Manager.ScreenWidth;
 		Height = Manager.ScreenHeight;
 		CenterPanel();
+#if ANDROID
+		foreach (TabbedWindowPanel panel in mPanels)
+		{
+			MobileLayout.Reflow(panel);
+		}
+#endif
 	}
 }

@@ -1,3 +1,4 @@
+using System;
 using Game.GUI.Controls;
 using Microsoft.Xna.Framework;
 
@@ -29,6 +30,9 @@ public class NotificationUI : Panel
 		Passive = true;
 		CanFocus = false;
 		Width = 600;
+#if ANDROID
+		Width = Math.Max(100, Manager.TargetWidth - 12);
+#endif
 		Height = 16;
 		Margins = new Margins(2);
 		mTimer = 0f;

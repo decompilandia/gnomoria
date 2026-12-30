@@ -17,6 +17,8 @@ public class NotificationsUI : Panel
 
 	private List<NotificationUI> mActiveNotifications;
 
+	private int mMobileBottomLimit = -1;
+
 	public NotificationsUI(Manager manager)
 		: base(manager)
 	{
@@ -27,11 +29,26 @@ public class NotificationsUI : Panel
 		Anchor = Anchors.Left | Anchors.Bottom;
 		Height = 0;
 		Width = 600;
+#if ANDROID
+		Width = Math.Max(100, Manager.TargetWidth - 12);
+#endif
 		Margins = new Margins(4, 4, 4, 12);
 		Left = Margins.Left;
+#if ANDROID
+		Left = 6;
+#endif
 		Top = Manager.ScreenHeight - Margins.Bottom;
 		mActiveNotifications = new List<NotificationUI>();
 	}
+
+	public void SetBottomLimit(int limit)
+	{
+		mMobileBottomLimit = limit;
+		Width = Math.Max(100, Manager.TargetWidth - 12);
+		Left = 6;
+	}
+
+	private int BottomLimit => mMobileBottomLimit > 0 ? mMobileBottomLimit : Manager.ScreenHeight;
 
 	public void AddNotification(Notification notification)
 	{
@@ -52,7 +69,7 @@ public class NotificationsUI : Panel
 		Add(notificationUI);
 		mActiveNotifications.Add(notificationUI);
 		Height = mActiveNotifications.Count * 20;
-		Top = Manager.ScreenHeight - Height - Margins.Bottom;
+		Top = BottomLimit - Height - Margins.Bottom;
 	}
 
 	public void Update(float dt)
@@ -85,6 +102,6 @@ public class NotificationsUI : Panel
 			num++;
 		}
 		Height = mActiveNotifications.Count * 20;
-		Top = Manager.ScreenHeight - Height - Margins.Bottom;
+		Top = BottomLimit - Height - Margins.Bottom;
 	}
 }

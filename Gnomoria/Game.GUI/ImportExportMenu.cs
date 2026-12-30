@@ -68,6 +68,9 @@ public class ImportExportMenu : Panel
 		mButtonPanel.Add(button3);
 		mButtonPanel.Width = 200;
 		mButtonPanel.Height = button3.Top + button3.Height;
+#if ANDROID
+		MobileLayout.StackButtons(mButtonPanel, Math.Min(Manager.TargetWidth - 32, 260), 40, 8);
+#endif
 		Center();
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;

@@ -339,8 +339,20 @@ public class ModWindow : Panel
 
 	private void CenterPanel()
 	{
+#if ANDROID
+		int width = Math.Min(Manager.TargetWidth - 8, 420);
+		int height = Math.Max(120, Manager.TargetHeight - 12);
+		mControlPanel.Width = width;
+		mControlPanel.Height = height;
+		mControlPanel.Left = (Manager.TargetWidth - width) / 2;
+		mControlPanel.Top = 6;
+		mControlPanel.AutoScroll = true;
+		mControlPanel.HorizontalScrollBarEnabled = false;
+		MobileLayout.Reflow(mControlPanel);
+#else
 		mControlPanel.Left = (Width - mControlPanel.Width) / 2;
 		mControlPanel.Top = (Height - mControlPanel.Height) / 2;
+#endif
 	}
 
 	private void Graphics_DeviceReset(object sender, System.EventArgs e)

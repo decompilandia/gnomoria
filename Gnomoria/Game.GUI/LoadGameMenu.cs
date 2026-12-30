@@ -40,6 +40,11 @@ public class LoadGameMenu : Panel
 	{
 		mControlsPanel = new RaisedPanel(Manager);
 		mControlsPanel.Init();
+#if ANDROID
+		mControlsPanel.Width = Math.Min(Manager.TargetWidth - 8, 420);
+		mControlsPanel.AutoScroll = true;
+		mControlsPanel.HorizontalScrollBarEnabled = false;
+#endif
 		Add(mControlsPanel);
 		ListBox gameSaveList = new ListBox(Manager);
 		gameSaveList.Init();
@@ -47,6 +52,12 @@ public class LoadGameMenu : Panel
 		gameSaveList.Left = gameSaveList.Margins.Left;
 		gameSaveList.Width = 300;
 		gameSaveList.Height = 200;
+#if ANDROID
+		gameSaveList.Left = 4;
+		gameSaveList.Top = 4;
+		gameSaveList.Width = Math.Max(120, mControlsPanel.ClientWidth - 20);
+		gameSaveList.Height = Math.Min(170, Math.Max(90, Manager.TargetHeight / 3));
+#endif
 		gameSaveList.HideSelection = false;
 		List<string> fileNameList = new List<string>();
 		Dictionary<string, GameSaveHeader> saveFiles = GnomanEmpire.Instance.SaveFileHeaders(mFallenKingdom);
@@ -63,6 +74,12 @@ public class LoadGameMenu : Panel
 		loweredPanel.Left = gameSaveList.Left + gameSaveList.Width + gameSaveList.Margins.Right + loweredPanel.Margins.Left;
 		loweredPanel.Width = 300;
 		loweredPanel.Height = 200;
+#if ANDROID
+		loweredPanel.Left = 4;
+		loweredPanel.Top = gameSaveList.Top + gameSaveList.Height + 8;
+		loweredPanel.Width = Math.Max(120, mControlsPanel.ClientWidth - 20);
+		loweredPanel.Height = 110;
+#endif
 		mControlsPanel.Add(loweredPanel);
 		Label factionName = new Label(Manager);
 		factionName.Init();
@@ -195,12 +212,47 @@ public class LoadGameMenu : Panel
 		mControlsPanel.Add(button3);
 		mControlsPanel.Width = loweredPanel.Left + loweredPanel.Width + mControlsPanel.ClientMargins.Horizontal + gameSaveList.Margins.Right;
 		mControlsPanel.Height = button2.Top + button2.Height + button2.Margins.Bottom + mControlsPanel.ClientMargins.Vertical;
+#if ANDROID
+		int mobileWidth = Math.Min(Manager.TargetWidth - 8, 420);
+		mControlsPanel.Width = mobileWidth;
+		int mobileContentWidth = Math.Max(120, mControlsPanel.ClientWidth - 20);
+		int rowY = loweredPanel.Top + loweredPanel.Height + 10;
+		button.Text = "Back";
+		button.Left = 4;
+		button.Top = rowY;
+		button.Width = mobileContentWidth;
+		button.Height = 38;
+		rowY += button.Height + 8;
+		button2.Left = 4;
+		button2.Top = rowY;
+		button2.Width = mobileContentWidth;
+		button2.Height = 38;
+		rowY += button2.Height + 8;
+		button3.Left = 4;
+		button3.Top = rowY;
+		button3.Width = mobileContentWidth;
+		button3.Height = 38;
+		rowY += button3.Height + 10;
+		mControlsPanel.Height = Math.Min(rowY, Manager.TargetHeight - 12);
+		mControlsPanel.RefreshScrolling();
+#endif
 	}
 
 	private void CenterPanel()
 	{
+#if ANDROID
+		mControlsPanel.Width = Math.Min(Manager.TargetWidth - 8, 420);
+		int availableHeight = Math.Max(160, Manager.TargetHeight - 12);
+		mControlsPanel.Height = Math.Min(Math.Max(mControlsPanel.Height, 240), availableHeight);
 		mControlsPanel.Left = (Width - mControlsPanel.Width) / 2;
 		mControlsPanel.Top = (Height - mControlsPanel.Height) / 2;
+		mControlsPanel.AutoScroll = true;
+		mControlsPanel.HorizontalScrollBarEnabled = false;
+		MobileLayout.Reflow(mControlsPanel);
+#else
+		mControlsPanel.Left = (Width - mControlsPanel.Width) / 2;
+		mControlsPanel.Top = (Height - mControlsPanel.Height) / 2;
+#endif
 	}
 
 	private void Graphics_DeviceReset(object sender, System.EventArgs e)

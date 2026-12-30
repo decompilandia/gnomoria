@@ -20,6 +20,18 @@ public class ActionPanel : Panel
 
 	private ImageBox mBackground;
 
+#if ANDROID
+	private readonly List<Button> mDockButtons = new List<Button>();
+
+	private readonly List<Button> mSheetButtons = new List<Button>();
+
+	private readonly List<List<ActionButton>> mSheetHistory = new List<List<ActionButton>>();
+
+	private Panel mSheetPanel;
+
+	private bool mSheetOpen;
+#endif
+
 	public ActionPanel(Manager manager)
 		: base(manager)
 	{
@@ -140,7 +152,11 @@ public class ActionPanel : Panel
 		mFirstActions.Add(new ActionButton("Clean Floor", new Rectangle(352, 32, 32, 32), HUD.OnClearTile));
 		mFirstActions.Add(new ActionButton("Deconstruct", new Rectangle(64, 96, 32, 32), HUD.OnDeconstruct));
 		mFirstActions.Add(new ActionButton("Remove Designation", new Rectangle(96, 96, 32, 32), HUD.OnRemoveDesignation));
+#if ANDROID
+		BuildMobileDock();
+#else
 		CreateActiveActions(mFirstActions);
+#endif
 	}
 
 	private void OnBack(object sender, Game.GUI.Controls.EventArgs eventArgs)
@@ -226,33 +242,183 @@ public class ActionPanel : Panel
 	}
 
 #if ANDROID
+	private void BuildMobileDock()
+	{
+		mActiveButtons = new List<Button>();
+		mHotKeyLabels = new List<Label>();
+		mSheetPanel = new Panel(Manager);
+		mSheetPanel.Init();
+		mSheetPanel.Left = 0;
+		mSheetPanel.Top = 0;
+		mSheetPanel.Width = Manager.TargetWidth;
+		mSheetPanel.Color = Color.Transparent;
+		mSheetPanel.BackColor = new Color(12, 12, 12, 220);
+		mSheetPanel.Passive = true;
+		mSheetPanel.CanFocus = false;
+		mSheetPanel.Visible = false;
+		Add(mSheetPanel);
+		for (int i = 0; i < mFirstActions.Count; i++)
+		{
+			ActionButton action = mFirstActions[i];
+			Button button = CreateMobileActionButton(action);
+			mDockButtons.Add(button);
+			mActiveButtons.Add(button);
+		}
+		Layout();
+	}
+
+	private Button CreateMobileActionButton(ActionButton actionButton)
+	{
+		Button button = new Button(Manager);
+		button.Init();
+		button.Text = "";
+		button.Margins = new Margins(0, 0, 0, 0);
+		button.CanFocus = false;
+		button.ToolTip.Text = actionButton.ToolTip;
+		button.Glyph = new Glyph(Manager.Skin.Images["Icon.Actions"].Resource, actionButton.SourceRect);
+		button.Glyph.SizeMode = SizeMode.Centered;
+		if (actionButton.OnClick != null)
+		{
+			button.Click += delegate
+			{
+				actionButton.OnClick(button, new Game.GUI.Controls.EventArgs());
+				CloseMobileSheet();
+			};
+		}
+		else if (actionButton.ChildButtons.Count > 0)
+		{
+			button.Click += delegate
+			{
+				OpenMobileSheet(actionButton.ChildButtons);
+			};
+		}
+		Add(button);
+		return button;
+	}
+
+	private void OpenMobileSheet(List<ActionButton> actions)
+	{
+		if (mSheetHistory.Count == 0 || mSheetHistory[mSheetHistory.Count - 1] != actions)
+		{
+			mSheetHistory.Add(actions);
+		}
+		RebuildMobileSheet(actions);
+	}
+
+	private void RebuildMobileSheet(List<ActionButton> actions)
+	{
+		foreach (Button button in mSheetButtons)
+		{
+			Remove(button);
+			button.Dispose();
+		}
+		mSheetButtons.Clear();
+		foreach (ActionButton action in actions)
+		{
+			Button button = CreateMobileActionButton(action);
+			mSheetButtons.Add(button);
+		}
+		ActionButton back = new ActionButton("Back", new Rectangle(160, 96, 32, 32));
+		Button backButton = new Button(Manager);
+		backButton.Init();
+		backButton.Text = "";
+		backButton.Margins = new Margins(0, 0, 0, 0);
+		backButton.ToolTip.Text = "Back";
+		backButton.Glyph = new Glyph(Manager.Skin.Images["Icon.Actions"].Resource, back.SourceRect);
+		backButton.Glyph.SizeMode = SizeMode.Centered;
+		backButton.Click += delegate
+		{
+			if (mSheetHistory.Count > 1)
+			{
+				mSheetHistory.RemoveAt(mSheetHistory.Count - 1);
+				RebuildMobileSheet(mSheetHistory[mSheetHistory.Count - 1]);
+			}
+			else
+			{
+				CloseMobileSheet();
+			}
+		};
+		Add(backButton);
+		mSheetButtons.Add(backButton);
+		mSheetOpen = true;
+		Layout();
+	}
+
+	private void CloseMobileSheet()
+	{
+		foreach (Button button in mSheetButtons)
+		{
+			Remove(button);
+			button.Dispose();
+		}
+		mSheetButtons.Clear();
+		mSheetHistory.Clear();
+		mSheetOpen = false;
+		Layout();
+	}
+#endif
+
+#if ANDROID
 	public void Layout()
 	{
-		if (mActiveButtons == null || mBackground == null)
+		if (mBackground == null)
 		{
 			return;
 		}
-		int rows = (mActiveButtons.Count + 4) / 5;
-		Width = Math.Min(Manager.TargetWidth, 7 + Math.Min(mActiveButtons.Count, 5) * 39 + 7);
-		Height = 11 + Math.Max(1, rows) * 39 + 4;
-		mBackground.Width = Width;
-		mBackground.Height = Height;
-		for (int i = 0; i < mActiveButtons.Count; i++)
+		int width = Manager.TargetWidth;
+		bool portrait = Manager.TargetHeight >= Manager.TargetWidth;
+		int columns = portrait ? 5 : 9;
+		int size = portrait ? 46 : 44;
+		int gap = 3;
+		int pad = 4;
+		int dockRows = Math.Max(1, (mDockButtons.Count + columns - 1) / columns);
+		int dockHeight = pad * 2 + dockRows * size + (dockRows - 1) * gap;
+		int sheetRows = mSheetOpen ? Math.Max(1, (mSheetButtons.Count + columns - 1) / columns) : 0;
+		int sheetHeight = mSheetOpen ? pad * 2 + sheetRows * size + (sheetRows - 1) * gap : 0;
+		int totalHeight = dockHeight + (mSheetOpen ? sheetHeight + 2 : 0);
+		Width = width;
+		Height = totalHeight;
+		mBackground.Left = 0;
+		mBackground.Top = 0;
+		mBackground.Width = width;
+		mBackground.Height = totalHeight;
+		mBackground.Color = new Color(255, 255, 255, 225);
+		if (mSheetPanel != null)
 		{
-			Button button = mActiveButtons[i];
-			int row = i / 5;
-			int rowCount = Math.Min(5, mActiveButtons.Count - row * 5);
-			int rowWidth = rowCount * 39;
-			button.Left = (Width - rowWidth) / 2 + i % 5 * 39 + button.Margins.Left;
-			button.Top = 11 + row * 39;
-			mHotKeyLabels[i].Left = button.Left - 6;
-			mHotKeyLabels[i].Top = button.Top - 6;
-#if ANDROID
-			mHotKeyLabels[i].Visible = false;
-#endif
+			mSheetPanel.Left = 0;
+			mSheetPanel.Top = 0;
+			mSheetPanel.Width = width;
+			mSheetPanel.Height = Math.Max(1, sheetHeight);
+			mSheetPanel.Visible = mSheetOpen;
 		}
-		Left = (Manager.TargetWidth - Width) / 2;
-		Top = Manager.TargetHeight - Height - Margins.Bottom;
+		int dockY = (mSheetOpen ? sheetHeight + 2 : 0) + pad;
+		PlaceMobileButtons(mDockButtons, dockY, width, columns, size, gap);
+		if (mSheetOpen)
+		{
+			PlaceMobileButtons(mSheetButtons, pad, width, columns, size, gap);
+		}
+		Left = (width - Width) / 2;
+		Top = Manager.TargetHeight - Height;
+	}
+
+	private static void PlaceMobileButtons(List<Button> buttons, int top, int width, int columns, int size, int gap)
+	{
+		for (int rowStart = 0; rowStart < buttons.Count; rowStart += columns)
+		{
+			int rowCount = Math.Min(columns, buttons.Count - rowStart);
+			int rowWidth = rowCount * size + (rowCount - 1) * gap;
+			int startX = (width - rowWidth) / 2;
+			int row = rowStart / columns;
+			for (int c = 0; c < rowCount; c++)
+			{
+				Button button = buttons[rowStart + c];
+				button.Left = startX + c * (size + gap);
+				button.Top = top + row * (size + gap);
+				button.Width = size;
+				button.Height = size;
+				button.Visible = true;
+			}
+		}
 	}
 #endif
 

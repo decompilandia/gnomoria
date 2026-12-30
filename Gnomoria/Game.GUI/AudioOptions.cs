@@ -101,6 +101,9 @@ public class AudioOptions : TabbedWindowPanel
 		button.Top = Height - ClientMargins.Vertical - button.Height - button.Margins.Bottom;
 		button.Click += OnBack;
 		Add(button);
+#if ANDROID
+		MobileLayout.StackSettings(this, hideBack: true);
+#endif
 	}
 
 	private void OnBack(object sender, EventArgs eventArgs)

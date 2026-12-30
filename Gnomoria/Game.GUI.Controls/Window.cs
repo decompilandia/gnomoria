@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -181,6 +182,8 @@ public class Window : ModalContainer
 #if ANDROID
 		MinimumWidth = 100;
 		MinimumHeight = 75;
+		HorizontalScrollBarEnabled = false;
+		Resizable = false;
 #endif
 		SkinLayer skinLayer = btnClose.Skin.Layers["Control"];
 		btnClose.Width = skinLayer.Width - btnClose.Skin.OriginMargins.Horizontal;
@@ -188,6 +191,13 @@ public class Window : ModalContainer
 		btnClose.Left = OriginWidth - Skin.OriginMargins.Right - btnClose.Width + skinLayer.OffsetX;
 		btnClose.Top = Skin.OriginMargins.Top + skinLayer.OffsetY;
 		btnClose.Anchor = Anchors.Top | Anchors.Right;
+#if ANDROID
+		int closeSize = 32;
+		btnClose.Width = closeSize;
+		btnClose.Height = closeSize;
+		btnClose.Left = OriginWidth - Skin.OriginMargins.Right - closeSize - 2;
+		btnClose.Top = Math.Max(0, (Skin.Layers["Caption"].Height - closeSize) / 2);
+#endif
 	}
 
 	protected internal override void InitSkin()
@@ -196,6 +206,14 @@ public class Window : ModalContainer
 		Skin = new SkinControl(Manager.Skin.Controls["Window"]);
 		AdjustMargins();
 	}
+
+#if ANDROID
+	public override void ShowModal()
+	{
+		MobileLayout.PrepareWindow(this);
+		base.ShowModal();
+	}
+#endif
 
 	private void btnClose_SkinChanged(object sender, EventArgs e)
 	{

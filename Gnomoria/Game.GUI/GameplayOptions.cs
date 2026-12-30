@@ -337,6 +337,9 @@ public class GameplayOptions : TabbedWindowPanel
 		Add(button);
 		panel.Height = ClientHeight - panel.Margins.Vertical - button.Height - button.Margins.Top;
 		Add(panel);
+#if ANDROID
+		MobileLayout.StackSettings(panel, hideBack: false);
+#endif
 	}
 
 	private void OnBack(object sender, EventArgs eventArgs)

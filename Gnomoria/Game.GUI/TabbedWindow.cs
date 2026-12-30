@@ -23,6 +23,13 @@ public class TabbedWindow : Window
 		button.Anchor = Anchors.Left | Anchors.Bottom;
 		button.Left = button.Margins.Left;
 		button.Top = ClientHeight - button.Height - button.Margins.Bottom;
+#if ANDROID
+		button.Width = 120;
+		button.Height = 40;
+		button.Margins = new Margins(6, 4, 6, 6);
+		button.Left = button.Margins.Left;
+		button.Top = ClientHeight - button.Height - button.Margins.Bottom;
+#endif
 		button.Click += delegate
 		{
 			GnomanEmpire.Instance.GuiManager.HUD.PopActiveWindow();
@@ -47,6 +54,9 @@ public class TabbedWindow : Window
 		if (mTabControl.SelectedIndex < mPanels.Count)
 		{
 			mPanels[mTabControl.SelectedIndex].OnActivate();
+#if ANDROID
+			MobileLayout.Reflow(mPanels[mTabControl.SelectedIndex]);
+#endif
 		}
 	}
 
@@ -55,6 +65,9 @@ public class TabbedWindow : Window
 		if (mTabControl.SelectedIndex < mPanels.Count)
 		{
 			mPanels[mTabControl.SelectedIndex].OnActivate();
+#if ANDROID
+			MobileLayout.Reflow(mPanels[mTabControl.SelectedIndex]);
+#endif
 		}
 	}
 
@@ -63,7 +76,12 @@ public class TabbedWindow : Window
 		TabPage tabPage = mTabControl.AddPage(name);
 		SetupTabPanel(ref panel);
 		panel.SetupPanel();
+#if ANDROID
 		tabPage.Add(panel);
+		MobileLayout.Reflow(panel);
+#else
+		tabPage.Add(panel);
+#endif
 		mPanels.Add(panel);
 	}
 
@@ -86,5 +104,8 @@ public class TabbedWindow : Window
 		panel.Height = mTabControl.ClientHeight - panel.Margins.Vertical;
 		panel.Anchor = Anchors.All;
 		panel.Color = Color.Transparent;
+#if ANDROID
+		panel.HorizontalScrollBarEnabled = false;
+#endif
 	}
 }

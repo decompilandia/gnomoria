@@ -27,4 +27,11 @@ public class TabPage : Control
 		}
 		headerRect = new Rectangle(prev.Right + offset.X, prev.Top, num, prev.Height);
 	}
+
+#if ANDROID
+	protected internal void SetHeaderRect(Rectangle rect)
+	{
+		headerRect = rect;
+	}
+#endif
 }

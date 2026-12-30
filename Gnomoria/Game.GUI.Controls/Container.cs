@@ -416,6 +416,12 @@ public class Container : ClipControl
 		sbHorz.Value = x;
 	}
 
+	public void RefreshScrolling()
+	{
+		CalcScrolling();
+		ClientArea?.Invalidate();
+	}
+
 	public virtual void ScrollTo(Control control)
 	{
 		if (control != null && ClientArea != null && ClientArea.Contains(control, recursively: true))

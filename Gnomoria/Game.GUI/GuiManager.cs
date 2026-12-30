@@ -121,6 +121,12 @@ public class GuiManager
 
 	public void Add(Control control)
 	{
+#if ANDROID
+		if (control is Window window)
+		{
+			MobileLayout.PrepareWindow(window);
+		}
+#endif
 		mUIManager.Add(control);
 	}
 

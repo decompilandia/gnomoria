@@ -107,6 +107,9 @@ public class PauseMenu : Panel
 		mButtonPanel.Add(button5);
 		mButtonPanel.Width = 200;
 		mButtonPanel.Height = button5.Top + button5.Height;
+#if ANDROID
+		MobileLayout.StackButtons(mButtonPanel, Math.Min(Manager.TargetWidth - 32, 260), 40, 8);
+#endif
 		Center();
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;

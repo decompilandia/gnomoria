@@ -19,17 +19,18 @@ namespace Game.GUI;
 public class TouchOverlay : Panel
 {
 	// Logical pixels. Android UI scale is calibrated so 32 logical px == 7 mm
-	// (AndroidDisplay.UIScale = dpi * 7 / (25.4 * 32)), hence 44 logical px is
-	// >= 9.6 mm tall and 72 logical px is >= 15.7 mm wide at every DPI.
+	// (AndroidDisplay.UIScale = dpi * 7 / (25.4 * 32)); 44 logical px is ~9.6 mm.
 	private const int ButtonHeight = 44;
 
-	private const int ButtonWidth = 72;
+	private const int ButtonWidth = 48;
+
+	private const int LeftButtonWidth = 56;
 
 	private const int Gap = 6;
 
 	private const int Edge = 8;
 
-	private const byte ButtonAlpha = 200;
+	private const byte ButtonAlpha = 170;
 
 #if ANDROID
 	private const double LongPressMs = 500.0;
@@ -45,10 +46,6 @@ public class TouchOverlay : Panel
 
 	private Button mSaveButton;
 
-	private Button mSpeedButton;
-
-	private Button mPauseButton;
-
 	private Button mCancelButton;
 
 	private int mLastWidth = -1;
@@ -60,10 +57,6 @@ public class TouchOverlay : Panel
 	private bool mLastActionVisible;
 
 	private bool mLastGameOver;
-
-	private string mLastPauseText = "";
-
-	private string mLastSpeedText = "";
 
 #if ANDROID
 	private RightClickMenu mTouchContextMenu;
@@ -95,11 +88,10 @@ public class TouchOverlay : Panel
 		mZUpButton = CreateButton("Z+", OnZUp);
 		mZDownButton = CreateButton("Z-", OnZDown);
 		mSaveButton = CreateButton("Save", OnSave);
-		mSpeedButton = CreateButton("1x", OnSpeed);
-		mPauseButton = CreateButton("Pause", OnPause);
 		mCancelButton = CreateButton("Cancel", OnCancel);
+		mZUpButton.Alpha = 195;
+		mZDownButton.Alpha = 195;
 		Reposition(force: true);
-		UpdateLabels();
 	}
 
 	private Button CreateButton(string text, Game.GUI.Controls.EventHandler onClick)
@@ -186,51 +178,6 @@ public class TouchOverlay : Panel
 		}
 	}
 
-	private void OnSpeed(object sender, Game.GUI.Controls.EventArgs eventArgs)
-	{
-		World world = GnomanEmpire.Instance.World;
-		if (world == null || GnomanEmpire.Instance.IsGameOver() || GnomanEmpire.Instance.IsDemoOver())
-		{
-			return;
-		}
-		float max = Math.Max(1f, (float)GnomanEmpire.Instance.Settings.MaxTimeScale);
-		float current = world.GameSpeed.Value;
-		float next;
-		if (current < 1.5f)
-		{
-			next = 2f;
-		}
-		else if (current < 3f)
-		{
-			next = 4f;
-		}
-		else
-		{
-			next = 1f;
-		}
-		if (next > max)
-		{
-			next = 1f;
-		}
-		world.GameSpeed.Value = next;
-		if (world.Paused.Value)
-		{
-			world.Paused.Value = false;
-		}
-		UpdateLabels();
-	}
-
-	private void OnPause(object sender, Game.GUI.Controls.EventArgs eventArgs)
-	{
-		World world = GnomanEmpire.Instance.World;
-		if (world == null || !GnomanEmpire.Instance.IsSinglePlayer())
-		{
-			return;
-		}
-		world.Paused.Value = !world.Paused.Value;
-		UpdateLabels();
-	}
-
 	/// <summary>
 	/// Right-click / Escape / Back equivalent: cancel active tool, clear a live
 	/// selection, else open the pause menu (ESC behavior).
@@ -265,27 +212,6 @@ public class TouchOverlay : Panel
 		}
 	}
 
-	private void UpdateLabels()
-	{
-		World world = GnomanEmpire.Instance.World;
-		if (world == null)
-		{
-			return;
-		}
-		string pauseText = world.Paused.Value ? "Play" : "Pause";
-		if (pauseText != mLastPauseText)
-		{
-			mLastPauseText = pauseText;
-			mPauseButton.Text = pauseText;
-		}
-		string speedText = world.GameSpeed.Value.ToString("0.#", CultureInfo.InvariantCulture) + "x";
-		if (speedText != mLastSpeedText)
-		{
-			mLastSpeedText = speedText;
-			mSpeedButton.Text = speedText;
-		}
-	}
-
 	private void Reposition(bool force)
 	{
 		int width = Manager.TargetWidth;
@@ -310,36 +236,25 @@ public class TouchOverlay : Panel
 		Top = 0;
 		int leftX = Edge;
 		int rightX = width - Edge - ButtonWidth;
-		int leftBottom = height - Edge;
-		int rightBottom = height - Edge;
-		if (actionVisible)
-		{
-			int actionLeft = actionPanel.Left;
-			int actionRight = actionPanel.Left + actionPanel.Width;
-			if (leftX < actionRight && leftX + ButtonWidth > actionLeft)
-			{
-				leftBottom = Math.Min(leftBottom, actionTop - Gap);
-			}
-			if (rightX < actionRight && rightX + ButtonWidth > actionLeft)
-			{
-				rightBottom = Math.Min(rightBottom, actionTop - Gap);
-			}
-		}
-		LayoutColumn(leftX, leftBottom, mCenterButton, mZUpButton, mZDownButton);
-		LayoutColumn(rightX, rightBottom, mSaveButton, mSpeedButton, mPauseButton, mCancelButton);
+		int bottom = Math.Min(height - Edge, actionTop - Gap - 4);
+		int leftStackHeight = 36 + Gap + 38 + Gap + 34;
+		int leftTop = Math.Max(Edge, bottom - leftStackHeight);
+		Place(mCancelButton, leftX, leftTop, LeftButtonWidth, 36);
+		Place(mCenterButton, leftX, leftTop + 36 + Gap, LeftButtonWidth, 38);
+		Place(mSaveButton, leftX, leftTop + 36 + Gap + 38 + Gap, LeftButtonWidth, 34);
+		int rightStackHeight = ButtonHeight * 2 + Gap;
+		int rightTop = Math.Max(Edge, bottom - rightStackHeight);
+		Place(mZUpButton, rightX, rightTop, ButtonWidth, ButtonHeight);
+		Place(mZDownButton, rightX, rightTop + ButtonHeight + Gap, ButtonWidth, ButtonHeight);
 	}
 
-	private static void LayoutColumn(int x, int bottom, params Button[] buttons)
+	private static void Place(Button button, int left, int top, int width, int height)
 	{
-		int total = buttons.Length * ButtonHeight + (buttons.Length - 1) * Gap;
-		int top = Math.Max(Edge, bottom - total);
-		for (int i = 0; i < buttons.Length; i++)
-		{
-			Button button = buttons[i];
-			button.Left = x;
-			button.Top = top + i * (ButtonHeight + Gap);
-			button.Visible = true;
-		}
+		button.Left = left;
+		button.Top = top;
+		button.Width = width;
+		button.Height = height;
+		button.Visible = true;
 	}
 
 	protected internal override void Update(GameTime gameTime)
@@ -361,7 +276,6 @@ public class TouchOverlay : Panel
 			return;
 		}
 		Reposition(force: false);
-		UpdateLabels();
 #if ANDROID
 		UpdateLongPress(gameTime);
 #endif

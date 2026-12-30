@@ -188,6 +188,9 @@ public class DisplayOptions : TabbedWindowPanel
 			GnomanEmpire.Instance.Camera.Update(1000f);
 		};
 		Add(button2);
+#if ANDROID
+		MobileLayout.StackSettings(this, hideBack: true);
+#endif
 	}
 
 	private void OnBack(object sender, Game.GUI.Controls.EventArgs eventArgs)
