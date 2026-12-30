@@ -273,18 +273,14 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	protected override void LoadContent()
 	{
 		spriteBatch = new SpriteBatch(base.GraphicsDevice);
-		mPartialTint = base.Content.Load<Effect>("PartialTint");
+		mPartialTint = null; // shader XNA ps_2_0 incompativel com MonoGame; recompilar depois
 		mEntityManager = new GameEntityManager();
-		mGameDefs.ReadDefs();
-		mAudioManager.LoadContent();
-		mSettings.ApplyAudioChanges();
-		mAudioManager.PlaySong("title");
-		CreateWorldOptions createWorldOptions = new CreateWorldOptions();
+		mGameDefs.ReadDefs(); mAudioManager.LoadContent(); mSettings.ApplyAudioChanges();
+		mAudioManager.PlaySong("title"); CreateWorldOptions createWorldOptions = new CreateWorldOptions();
 		createWorldOptions.SizeX = 32;
 		createWorldOptions.SizeY = 32;
 		createWorldOptions.SizeZ = 32;
-		PreviewMap(createWorldOptions);
-	}
+		PreviewMap(createWorldOptions); }
 
 	protected override void UnloadContent()
 	{
@@ -322,15 +318,13 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			mGuiManager.Initialize();
 			CleanUpMap();
 			mGameDefs.SetBaseMod(new ModFolder());
-			mGameDefs.ReadDefs();
-			mState = GameState.MainMenu;
+			mGameDefs.ReadDefs(); mState = GameState.MainMenu;
 			mGuiManager.CreateMainMenu();
 			CreateWorldOptions createWorldOptions = new CreateWorldOptions();
 			createWorldOptions.SizeX = 32;
 			createWorldOptions.SizeY = 32;
 			createWorldOptions.SizeZ = 32;
-			PreviewMap(createWorldOptions);
-			break;
+			PreviewMap(createWorldOptions); break;
 		}
 		}
 		base.Update(gameTime);
@@ -486,8 +480,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		}
 		CleanUpMap();
 		mGameDefs.SetModFolders(worldOptions.ModFolders);
-		mGameDefs.ReadDefs();
-		mState = GameState.Loading;
+		mGameDefs.ReadDefs(); mState = GameState.Loading;
 		mLoadScreen = new CreateWorldLoadScreen(mGuiManager.Manager, worldOptions);
 		mGuiManager.MenuStack.PushWindow(mLoadScreen);
 	}

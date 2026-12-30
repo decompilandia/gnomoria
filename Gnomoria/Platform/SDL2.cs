@@ -20,7 +20,7 @@ public static class SDL
 		KMOD_CAPS = 8192
 	}
 
-	private const string Lib = "SDL2";
+	private const string Lib = "libSDL2-2.0.so.0";
 
 	[DllImport(Lib, EntryPoint = "SDL_GetClipboardText", CallingConvention = CallingConvention.Cdecl)]
 	private static extern IntPtr SDL_GetClipboardTextPtr();

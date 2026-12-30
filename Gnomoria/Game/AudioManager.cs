@@ -79,7 +79,7 @@ public class AudioManager
 		mFadeOut = false;
 		try
 		{
-			mAudioEngine = new ISoundEngine(0);
+			mAudioEngine = Environment.GetEnvironmentVariable("GNOMORIA_NO_AUDIO") == "1" ? null : new ISoundEngine(0);
 			Console.WriteLine($"Audio Engine Driver: {mAudioEngine.Name}");
 		}
 		catch
@@ -173,7 +173,7 @@ public class AudioManager
 
 	private void UpdateSFX(float dt)
 	{
-		mAudioEngine.Update();
+		mAudioEngine?.Update();
 	}
 
 	public void PlaySong(string songName, float fadeIn = 0f)

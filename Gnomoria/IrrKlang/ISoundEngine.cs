@@ -39,8 +39,7 @@ public class ISoundEngine
 	{
 		if (path.EndsWith(".ogg"))
 		{
-			Vorbisfile.ov_fopen(path, out var vf);
-			if (vf == IntPtr.Zero)
+			if (!File.Exists(path))
 			{
 				return null;
 			}
@@ -48,7 +47,7 @@ public class ISoundEngine
 			{
 				playingSong.Dispose();
 			}
-			playingSong = new ISound(vf);
+			playingSong = new ISound(path);
 			return playingSong;
 		}
 		if (!sounds.ContainsKey(path))
