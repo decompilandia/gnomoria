@@ -87,6 +87,12 @@ public class OptionsMenu : Panel
 	{
 		mTabControl.Left = (Width - mTabControl.Width) / 2;
 		mTabControl.Top = (Height - mTabControl.Height) / 2;
+#if ANDROID
+		mTabControl.Width = Math.Min(480, ClientWidth);
+		mTabControl.Height = Math.Min(360, ClientHeight);
+		mTabControl.Left = (ClientWidth - mTabControl.Width) / 2;
+		mTabControl.Top = (ClientHeight - mTabControl.Height) / 2;
+#endif
 	}
 
 	private void Graphics_DeviceReset(object sender, System.EventArgs e)

@@ -115,6 +115,9 @@ public class Camera
 
 	private void HandleInput(float dt)
 	{
+#if ANDROID
+		HandleTouchGestures();
+#endif
 		if (GnomanEmpire.Instance.GuiManager.MouseOver)
 		{
 			return;
@@ -235,6 +238,23 @@ public class Camera
 			RotateCamera(right: false);
 		}
 	}
+
+#if ANDROID
+	private void HandleTouchGestures()
+	{
+		Vector2 delta = XnaInput.MouseHelper.PanDelta;
+		if (XnaInput.MouseHelper.SingleTouchPan && !GnomanEmpire.Instance.GuiManager.MouseOver)
+		{
+			delta += GnomanEmpire.Instance.InputManager.MouseDelta;
+		}
+		if (delta != Vector2.Zero)
+		{
+			mPosition -= delta / mZoom;
+			mFollowTarget = null;
+		}
+		mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom + XnaInput.MouseHelper.ZoomSteps, 0f, mZoomLevels.Length - 1);
+	}
+#endif
 
 	private void UpdatePosition(float dt)
 	{

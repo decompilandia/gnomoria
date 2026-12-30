@@ -10,20 +10,32 @@ public class MainMenuWindow : Panel
 {
 	private Panel mControlPanel;
 
+	private Container mScrollPanel;
+
 	private Label mVersionLabel;
 
 	public MainMenuWindow(Manager manager)
 		: base(manager)
 	{
 		Init();
-		Width = Manager.ScreenWidth;
-		Height = Manager.ScreenHeight;
+		Width = Manager.TargetWidth;
+		Height = Manager.TargetHeight;
 		Color = Color.Transparent;
 		mControlPanel = new Panel(manager);
 		mControlPanel.Width = 800;
 		mControlPanel.Height = 0;
 		mControlPanel.Color = Color.Transparent;
+#if ANDROID
+		mScrollPanel = new Container(manager);
+		mScrollPanel.Init();
+		mScrollPanel.AutoScroll = true;
+		mScrollPanel.VerticalScrollBarShow = true;
+		mScrollPanel.Color = Color.Transparent;
+		mScrollPanel.Add(mControlPanel);
+		Add(mScrollPanel);
+#else
 		Add(mControlPanel);
+#endif
 		ImageBox imageBox = new ImageBox(manager);
 		imageBox.Init();
 		imageBox.Image = Manager.Skin.Images["Logo"].Resource;
@@ -102,14 +114,21 @@ public class MainMenuWindow : Panel
 
 	private void CenterPanel()
 	{
+#if ANDROID
+		mScrollPanel.Width = Math.Min(mControlPanel.Width, ClientWidth);
+		mScrollPanel.Height = Math.Min(mControlPanel.Height, ClientHeight);
+		mScrollPanel.Left = (ClientWidth - mScrollPanel.Width) / 2;
+		mScrollPanel.Top = (ClientHeight - mScrollPanel.Height) / 2;
+#else
 		mControlPanel.Left = (Width - mControlPanel.Width) / 2;
 		mControlPanel.Top = (Height - mControlPanel.Height) / 2;
+#endif
 	}
 
 	private void Graphics_DeviceReset(object sender, System.EventArgs e)
 	{
-		Width = Manager.ScreenWidth;
-		Height = Manager.ScreenHeight;
+		Width = Manager.TargetWidth;
+		Height = Manager.TargetHeight;
 		mVersionLabel.Left = ClientWidth - mVersionLabel.Width - mVersionLabel.Margins.Right;
 		mVersionLabel.Top = ClientHeight - mVersionLabel.Height - mVersionLabel.Margins.Bottom;
 		CenterPanel();

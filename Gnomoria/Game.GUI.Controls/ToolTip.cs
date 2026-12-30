@@ -16,6 +16,11 @@ public class ToolTip : Control
 				Height = (int)vector.Y + Skin.Layers[0].ContentMargins.Vertical;
 				Left = Mouse.GetState().X;
 				Top = Mouse.GetState().Y + 24;
+				#if ANDROID
+				MouseState mouse = XnaInput.MouseHelper.AndroidState;
+				Left = (int)(mouse.X / Manager.Input.InputOffset.RatioX);
+							Top = (int)(mouse.Y / Manager.Input.InputOffset.RatioY) + 24;
+				#endif
 				if (Left + Width > Manager.ScreenWidth)
 				{
 					Left = (int)MathHelper.Max(Manager.ScreenWidth - Width - Margins.Right, 0f);

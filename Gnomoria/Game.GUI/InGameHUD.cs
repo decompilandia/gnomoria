@@ -48,6 +48,9 @@ public class InGameHUD : MenuStack
 		mPauseMenu = null;
 		mSavingMenu = null;
 		PushWindow(mHUD);
+#if ANDROID
+		mHUD.Add(new TouchOverlay(GnomanEmpire.Instance.GuiManager.Manager));
+#endif
 		mActiveWindow = new List<Window>();
 		mTask = null;
 		mSaveWhenReady = false;
@@ -64,12 +67,31 @@ public class InGameHUD : MenuStack
 
 	private void Graphics_DeviceReset(object sender, System.EventArgs e)
 	{
+#if ANDROID
+		Layout();
+#endif
 		if (mPausedPanel != null)
 		{
 			mPausedPanel.Width = mPausedPanel.Manager.ScreenWidth;
 			mPausedPanel.Height = mPausedPanel.Manager.ScreenHeight;
 		}
 	}
+
+#if ANDROID
+	private void Layout()
+	{
+		mHUD.Layout();
+		foreach (Window window in mActiveWindow)
+		{
+			window.MinimumWidth = 100;
+			window.MinimumHeight = 75;
+			window.Width = Math.Min(window.Width, mHUD.Manager.TargetWidth);
+			window.Height = Math.Min(window.Height, mHUD.Manager.TargetHeight);
+			window.Left = (int)MathHelper.Clamp(window.Left, 0f, Math.Max(0f, mHUD.Manager.TargetWidth - window.OriginWidth));
+			window.Top = (int)MathHelper.Clamp(window.Top, 0f, Math.Max(0f, mHUD.Manager.TargetHeight - window.OriginHeight));
+		}
+	}
+#endif
 
 	public override void Update(float dt)
 	{
@@ -168,6 +190,18 @@ public class InGameHUD : MenuStack
 
 	public void ShowWindow(Window window, bool pause = true)
 	{
+#if ANDROID
+		if (window != null)
+		{
+			Manager manager = window.Manager;
+			window.MinimumWidth = 100;
+			window.MinimumHeight = 75;
+			window.Width = Math.Min(window.Width, manager.TargetWidth);
+			window.Height = Math.Min(window.Height, manager.TargetHeight);
+			window.Left = (int)MathHelper.Clamp(window.Left, 0f, Math.Max(0f, manager.TargetWidth - window.OriginWidth));
+			window.Top = (int)MathHelper.Clamp(window.Top, 0f, Math.Max(0f, manager.TargetHeight - window.OriginHeight));
+		}
+#endif
 		Window activeWindow = ActiveWindow;
 		if (activeWindow != null)
 		{

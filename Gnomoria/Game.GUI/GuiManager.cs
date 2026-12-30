@@ -48,7 +48,7 @@ public class GuiManager
 	{
 		mUIManager.Initialize();
 		mUIManager.RenderTarget = mUIManager.CreateRenderTarget();
-		mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.ScreenWidth / (float)mUIManager.TargetWidth, (float)mUIManager.ScreenHeight / (float)mUIManager.TargetHeight);
+		mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.BackBufferWidth / (float)mUIManager.TargetWidth, (float)mUIManager.BackBufferHeight / (float)mUIManager.TargetHeight);
 		mUIManager.ToolTipDelay = 100;
 		mUIManager.MenuDelay = 0;
 		mRootControl = new Window(mUIManager);
@@ -92,7 +92,7 @@ public class GuiManager
 		{
 			mUIManager.RenderTarget.Dispose();
 			mUIManager.RenderTarget = mUIManager.CreateRenderTarget();
-			mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.ScreenWidth / (float)mUIManager.TargetWidth, (float)mUIManager.ScreenHeight / (float)mUIManager.TargetHeight);
+			mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.BackBufferWidth / (float)mUIManager.TargetWidth, (float)mUIManager.BackBufferHeight / (float)mUIManager.TargetHeight);
 		}
 		if (mRootControl != null)
 		{

@@ -34,6 +34,16 @@ public class MouseHelper
 
 	private int _trackedTouchId = -1;
 
+	private int _trackedSecondTouchId = -1;
+
+	private bool _multiTouchGesture;
+
+	private Vector2 _previousCentroid;
+
+	private float _previousPinchDistance;
+
+	private int _pinchZoomSteps;
+
 	private static MouseState _androidState;
 
 	private static readonly Queue<MouseState> _androidStates = new Queue<MouseState>();
@@ -43,6 +53,16 @@ public class MouseHelper
 	private static int _displayHeight;
 
 	public static MouseState AndroidState => _androidState;
+
+	public static Vector2 PanDelta { get; private set; }
+
+	public static int ZoomSteps { get; private set; }
+
+	public static bool MultiTouchActive { get; private set; }
+
+	public static bool SingleTouchPan { get; private set; }
+
+	public static bool GestureActive { get; private set; }
 
 	public static bool TryDequeueAndroidState(out MouseState state)
 	{
@@ -87,38 +107,96 @@ public class MouseHelper
 
 #if ANDROID
 	// Toque emulado como mouse: primeiro dedo = botao esquerdo.
+	// Um dedo arrasta o mapa sem ferramenta; dois dedos sempre arrastam/pinçam.
 	private void UpdateFromTouch()
 	{
+		PanDelta = Vector2.Zero;
+		ZoomSteps = 0;
+		SingleTouchPan = false;
+		GestureActive = false;
+		MultiTouchActive = _multiTouchGesture;
 		TouchCollection touches = TouchPanel.GetState();
-		TouchLocation? activeTouch = null;
-		foreach (TouchLocation touch in touches)
+		TouchLocation? activeTouch = FindTouch(touches, _trackedTouchId);
+		TouchLocation? secondTouch = FindTouch(touches, _trackedSecondTouchId);
+		if (!activeTouch.HasValue)
 		{
-			if (touch.Id == _trackedTouchId)
+			activeTouch = FindNewTouch(touches);
+			if (activeTouch.HasValue)
 			{
-				activeTouch = touch;
-				break;
+				_trackedTouchId = activeTouch.Value.Id;
 			}
-			if (_trackedTouchId == -1 && touch.State == TouchLocationState.Pressed)
+		}
+		if (!secondTouch.HasValue && touches.Count >= 2)
+		{
+			foreach (TouchLocation touch in touches)
 			{
-				activeTouch = touch;
-				_trackedTouchId = touch.Id;
-				break;
+				if (touch.Id != _trackedTouchId && touch.State == TouchLocationState.Pressed)
+				{
+					secondTouch = touch;
+					_trackedSecondTouchId = touch.Id;
+					break;
+				}
 			}
+		}
+		if (activeTouch.HasValue && secondTouch.HasValue)
+		{
+			Vector2 first = activeTouch.Value.Position;
+			Vector2 second = secondTouch.Value.Position;
+			Vector2 centroid = (first + second) * 0.5f;
+			float distance = Vector2.Distance(first, second);
+			if (!_multiTouchGesture)
+			{
+				_multiTouchGesture = true;
+				_previousCentroid = centroid;
+				_previousPinchDistance = distance;
+				_pinchZoomSteps = 0;
+				_touchDown = false;
+			}
+			else
+			{
+				PanDelta = ScaleGestureDelta(centroid - _previousCentroid);
+				UpdatePinch(distance);
+				_previousCentroid = centroid;
+			}
+			MapTouchPosition(centroid);
+			GestureActive = true;
+			PublishState();
+			return;
+		}
+		if (_multiTouchGesture)
+		{
+			if (!activeTouch.HasValue)
+			{
+				ResetGesture();
+			}
+			_touchDown = false;
+			PublishState();
+			return;
 		}
 		if (activeTouch.HasValue)
 		{
 			TouchLocation touch = activeTouch.Value;
 			bool released = touch.State == TouchLocationState.Released || touch.State == TouchLocationState.Invalid;
 			MapTouchPosition(touch.Position);
-			if (released && _previousState.LeftButton == ButtonState.Released)
-			{
-				CompleteTapAfterRelease();
-				return;
-			}
-			_touchDown = !released && (touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved);
+		GestureActive = !released;
 			if (released)
 			{
+				_touchDown = _previousState.LeftButton == ButtonState.Released;
 				_trackedTouchId = -1;
+				if (_touchDown)
+				{
+					CompleteTapAfterRelease();
+				}
+				else
+				{
+					PublishState();
+				}
+				return;
+			}
+			_touchDown = true;
+			if (_previousState.LeftButton == ButtonState.Pressed)
+			{
+				SingleTouchPan = CanPanWithOneFinger();
 			}
 		}
 		else
@@ -127,6 +205,69 @@ public class MouseHelper
 			_trackedTouchId = -1;
 		}
 		PublishState();
+	}
+
+	private static TouchLocation? FindTouch(TouchCollection touches, int id)
+	{
+		if (id < 0)
+		{
+			return null;
+		}
+		foreach (TouchLocation touch in touches)
+		{
+			if (touch.Id == id)
+			{
+				return touch;
+			}
+		}
+		return null;
+	}
+
+	private static TouchLocation? FindNewTouch(TouchCollection touches)
+	{
+		foreach (TouchLocation touch in touches)
+		{
+			if (touch.State == TouchLocationState.Pressed)
+			{
+				return touch;
+			}
+		}
+		return null;
+	}
+
+	private bool CanPanWithOneFinger()
+	{
+		GnomanEmpire game = GnomanEmpire.Instance;
+		return game.IsSinglePlayer() && game.Region.TileSelectionManager.NextJob == GameLibrary.JobType.Invalid;
+	}
+
+	private void UpdatePinch(float distance)
+	{
+		if (_previousPinchDistance < 16f)
+		{
+			_previousPinchDistance = distance;
+			return;
+		}
+		int steps = (int)Math.Floor(Math.Log(distance / _previousPinchDistance, 2.0));
+		if (steps != _pinchZoomSteps)
+		{
+			ZoomSteps = Math.Sign(steps - _pinchZoomSteps);
+			_pinchZoomSteps = steps;
+		}
+	}
+
+	private Vector2 ScaleGestureDelta(Vector2 delta)
+	{
+		PresentationParameters presentation = GnomanEmpire.Instance.GraphicsDevice.PresentationParameters;
+		return new Vector2(ScaleToBackBuffer(delta.X, _displayWidth, presentation.BackBufferWidth), ScaleToBackBuffer(delta.Y, _displayHeight, presentation.BackBufferHeight));
+	}
+
+	private void ResetGesture()
+	{
+		_trackedTouchId = -1;
+		_trackedSecondTouchId = -1;
+		_multiTouchGesture = false;
+		_touchDown = false;
 	}
 
 	private void CompleteTapAfterRelease()

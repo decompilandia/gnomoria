@@ -127,12 +127,30 @@ public class TileSelectionManager
 	public void HandleInput(float dt)
 	{
 		GuiManager guiManager = GnomanEmpire.Instance.GuiManager;
+		InputManager inputManager = GnomanEmpire.Instance.InputManager;
+#if ANDROID
+		if (XnaInput.MouseHelper.MultiTouchActive)
+		{
+			if (inputManager.IsReleased(MouseButtons.Left) && mDragging)
+			{
+				mNextActionPos = mSelectionStartPos;
+				AddJobsFromSelection();
+				return;
+			}
+			if (inputManager.IsReleased(MouseButtons.Left) && mSelecting && !mDragging)
+			{
+				mNextActionPos = mSelectionStartPos;
+				AddJobsFromSelection();
+			}
+			ClearHoveredCell();
+			return;
+		}
+#endif
 		if (guiManager.MouseOver)
 		{
 			ClearHoveredCell();
 			return;
 		}
-		InputManager inputManager = GnomanEmpire.Instance.InputManager;
 		if (mNextJob == JobType.Invalid)
 		{
 			if (inputManager.IsPressed(MouseButtons.Left))

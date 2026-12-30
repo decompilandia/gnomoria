@@ -88,6 +88,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	private SteamManager mSteamManager;
 
+#if ANDROID
+	private bool mResumeAfterBackground;
+#endif
+
 	private static GnomanEmpire mInstance;
 
 	public GraphicsDeviceManager Graphics
@@ -262,6 +266,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		SimpleRNG.SetSeedFromSystemTime();
 		mLoadingSaveVersion = 0u;
 		base.Window.Title = "Gnomoria";
+#if ANDROID
+		// Android lifecycle: save + pause when the app goes to background,
+		// restore the previous pause state on return. Game-side hook only.
+		AndroidGameActivity.Paused += OnAndroidActivityPaused;
+		AndroidGameActivity.Resumed += OnAndroidActivityResumed;
+#endif
 	}
 
 	protected override void Initialize()
@@ -499,6 +509,32 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			SaveGame();
 		}
 	}
+
+#if ANDROID
+	private void OnAndroidActivityPaused(object sender, EventArgs args)
+	{
+		if (mState != GameState.SinglePlayerGame || mWorld?.Region == null)
+		{
+			return;
+		}
+		mResumeAfterBackground = !mWorld.Paused.Value;
+		mWorld.Paused.Value = true;
+		if ((mTask == null || mTask.IsCompleted) && !string.IsNullOrEmpty(mCurrentWorld))
+		{
+			Console.WriteLine($"[lifecycle] app paused: autosave {mCurrentWorld}");
+			SaveGame();
+		}
+	}
+
+	private void OnAndroidActivityResumed(object sender, EventArgs args)
+	{
+		if (mResumeAfterBackground && mState == GameState.SinglePlayerGame && mWorld != null)
+		{
+			mWorld.Paused.Value = false;
+		}
+		mResumeAfterBackground = false;
+	}
+#endif
 
 	private void UpdateLoading(float dt)
 	{

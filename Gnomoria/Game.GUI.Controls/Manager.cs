@@ -396,7 +396,7 @@ public class Manager : DrawableGameComponent
 			{
 				return renderTarget.Width;
 			}
-			return ScreenWidth;
+			return BackBufferWidth;
 		}
 	}
 
@@ -408,11 +408,15 @@ public class Manager : DrawableGameComponent
 			{
 				return renderTarget.Height;
 			}
-			return ScreenHeight;
+			return BackBufferHeight;
 		}
 	}
 
-	public virtual int ScreenWidth
+	public virtual int ScreenWidth => TargetWidth;
+
+	public virtual int ScreenHeight => TargetHeight;
+
+	public virtual int BackBufferWidth
 	{
 		get
 		{
@@ -424,7 +428,7 @@ public class Manager : DrawableGameComponent
 		}
 	}
 
-	public virtual int ScreenHeight
+	public virtual int BackBufferHeight
 	{
 		get
 		{
@@ -701,12 +705,12 @@ public class Manager : DrawableGameComponent
 
 	public virtual RenderTarget2D CreateRenderTarget()
 	{
-		return CreateRenderTarget(ScreenWidth, ScreenHeight);
+		return CreateRenderTarget((int)Math.Ceiling(BackBufferWidth / GnomanEmpire.Instance.Settings.UIScale), (int)Math.Ceiling(BackBufferHeight / GnomanEmpire.Instance.Settings.UIScale));
 	}
 
 	public virtual RenderTarget2D CreateRenderTarget(int width, int height)
 	{
-		Input.InputOffset = new InputOffset(0, 0, (float)ScreenWidth / (float)width, (float)ScreenHeight / (float)height);
+		Input.InputOffset = new InputOffset(0, 0, (float)BackBufferWidth / (float)width, (float)BackBufferHeight / (float)height);
 		return new RenderTarget2D(GraphicsDevice, width, height, mipMap: false, SurfaceFormat.Color, DepthFormat.None, GraphicsDevice.PresentationParameters.MultiSampleCount, RenderTargetUsage.DiscardContents);
 	}
 
@@ -940,7 +944,7 @@ public class Manager : DrawableGameComponent
 
 	public virtual void EndDraw()
 	{
-		EndDraw(new Rectangle(0, 0, ScreenWidth, ScreenHeight));
+		EndDraw(new Rectangle(0, 0, BackBufferWidth, BackBufferHeight));
 	}
 
 	public virtual void EndDraw(Rectangle rect)

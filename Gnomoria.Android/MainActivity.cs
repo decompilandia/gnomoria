@@ -19,18 +19,30 @@ namespace Gnomoria.Android
 
 		public static int Height { get; private set; }
 
+		public static float DensityDpi { get; private set; }
+
+		public static float UIScale
+		{
+			get
+			{
+				float density = DensityDpi > 0f ? DensityDpi : 160f;
+				return Math.Max(2f, density * 7f / (25.4f * 32f));
+			}
+		}
+
 		public static void Capture(Activity activity)
 		{
 			DisplayMetrics metrics = activity.Resources.DisplayMetrics;
-			int width = Math.Max(metrics.WidthPixels, metrics.HeightPixels);
-			int height = Math.Min(metrics.WidthPixels, metrics.HeightPixels);
+			int width = metrics.WidthPixels;
+			int height = metrics.HeightPixels;
 			if (width <= 0 || height <= 0)
 			{
 				return;
 			}
 			Width = width;
 			Height = height;
-			GameDiagnostics.ReportStage($"display={Width}x{Height}");
+			DensityDpi = (float)metrics.DensityDpi;
+			GameDiagnostics.ReportStage($"display={Width}x{Height} dpi={DensityDpi} uiScale={UIScale:0.00}");
 		}
 	}
 
@@ -39,7 +51,7 @@ namespace Gnomoria.Android
 		Exported = false,
 		AlwaysRetainTaskState = true,
 		LaunchMode = LaunchMode.SingleInstance,
-		ScreenOrientation = ScreenOrientation.Landscape,
+		ScreenOrientation = ScreenOrientation.Unspecified,
 		Theme = "@android:style/Theme.NoTitleBar.Fullscreen",
 		ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize)]
 	public class MainActivity : Microsoft.Xna.Framework.AndroidGameActivity
@@ -97,6 +109,18 @@ namespace Gnomoria.Android
 
 			// MonoGame Android: criar a View, instalar conteudo e chamar Run
 			// dentro de OnCreate, antes de OnResume; nao apos um callback tardio.
+			StartGame();
+		}
+
+		protected override void OnResume()
+		{
+			base.OnResume();
+			StartGame();
+		}
+
+		public override void OnConfigurationChanged(global::Android.Content.Res.Configuration newConfig)
+		{
+			base.OnConfigurationChanged(newConfig);
 			StartGame();
 		}
 
@@ -167,13 +191,15 @@ namespace Gnomoria.Android
 
 		private void StartGame()
 		{
+			AndroidDisplay.Capture(this);
 			if (_game != null)
 			{
+				_game.Settings.ApplyDisplayChanges();
+				XnaInput.MouseHelper.ConfigureTouchMapping(_game.GraphicsDevice);
 				return;
 			}
 			try
 			{
-				AndroidDisplay.Capture(this);
 				ShowStatus("Gnomoria: criando instancia...");
 				RegisterContentTypeReaders();
 				_game = GnomanEmpire.Instance;

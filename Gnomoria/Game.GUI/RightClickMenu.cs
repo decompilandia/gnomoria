@@ -292,6 +292,15 @@ public class RightClickMenu
 		}
 	}
 
+	public void Dispose()
+	{
+		if (mFloorMenu != null)
+		{
+			mFloorMenu.Dispose();
+			mFloorMenu = null;
+		}
+	}
+
 	private void OnSpawnItem(object sender, EventArgs eventArgs)
 	{
 		InGameHUD hUD = GnomanEmpire.Instance.GuiManager.HUD;

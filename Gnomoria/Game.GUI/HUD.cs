@@ -14,6 +14,8 @@ public class HUD : Panel
 
 	private Panel mTopPanel;
 
+	private List<Button> mTopButtons;
+
 	private ActionPanel mActionPanel;
 
 	private Label mDepthText;
@@ -50,8 +52,8 @@ public class HUD : Panel
 		: base(manager)
 	{
 		Init();
-		Width = Manager.ScreenWidth;
-		Height = Manager.ScreenHeight;
+		Width = Manager.TargetWidth;
+		Height = Manager.TargetHeight;
 		Color = Color.Transparent;
 		Passive = true;
 		CanFocus = false;
@@ -78,6 +80,7 @@ public class HUD : Panel
 
 	private void BuildActionMenu()
 	{
+		mTopButtons = new List<Button>();
 		mTopPanel = new Panel(Manager);
 		mTopPanel.Init();
 		mTopPanel.Anchor = Anchors.Top;
@@ -125,6 +128,7 @@ public class HUD : Panel
 		button.ToolTip.Text = toolTip;
 		button.Margins = new Margins(4, 4, 4, 4);
 		button.Click += onClick;
+		mTopButtons.Add(button);
 		return button;
 	}
 
@@ -272,6 +276,9 @@ public class HUD : Panel
 		mPlayButton.Left = (mTopPanel.Width - mPlayButton.Width) / 2;
 		mPauseButton.Left = mPlayButton.Left - mPlayButton.Margins.Left - mPauseButton.Width - mPauseButton.Margins.Right;
 		mFastForwardButton.Left = mPlayButton.Left + mPlayButton.Width + mPlayButton.Margins.Right + mFastForwardButton.Margins.Left;
+#if ANDROID
+		Layout();
+#endif
 		GnomanEmpire.Instance.Camera.Level.Changed += OnLevelChanged;
 		GnomanEmpire.Instance.World.Paused.Changed += OnPauseChanged;
 		GnomanEmpire.Instance.Region.Time.Changed += OnTimeChanged;
@@ -441,13 +448,53 @@ public class HUD : Panel
 
 	private void Graphics_DeviceReset(object sender, System.EventArgs e)
 	{
-		Width = Manager.ScreenWidth;
-		Height = Manager.ScreenHeight;
+		Width = Manager.TargetWidth;
+		Height = Manager.TargetHeight;
+#if ANDROID
+		Layout();
+#else
 		mTopPanel.Left = (Width - mTopPanel.Width) / 2;
 		mAlarmText.Left = (ClientWidth - mAlarmText.Width) / 2;
 		mActionPanel.Left = (Width - mActionPanel.Width) / 2;
 		mActionPanel.Top = Height - mActionPanel.Height - mActionPanel.Margins.Bottom;
+#endif
 	}
+
+#if ANDROID
+	public void Layout()
+	{
+		int topWidth = 0;
+		int topHeight = 0;
+		int x = 0;
+		int y = 0;
+		for (int i = 0; i < mTopButtons.Count; i++)
+		{
+			Button button = mTopButtons[i];
+			if (i > 0 && i % 3 == 0)
+			{
+				x = 0;
+				y += button.Height + button.Margins.Vertical;
+			}
+			button.Left = x;
+			button.Top = y;
+			x += button.Width + button.Margins.Horizontal;
+			topWidth = Math.Max(topWidth, x - button.Margins.Right);
+			topHeight = Math.Max(topHeight, y + button.Height);
+		}
+		mTopPanel.Width = topWidth;
+		mTopPanel.Height = topHeight + mPauseButton.Height + mPauseButton.Margins.Top + mTimeText.Height + mTimeText.Margins.Top;
+		mTopPanel.Left = (ClientWidth - mTopPanel.Width) / 2;
+		mPauseButton.Top = topHeight + mPauseButton.Margins.Top;
+		mPlayButton.Top = mPauseButton.Top;
+		mFastForwardButton.Top = mPauseButton.Top;
+		mTimeText.Top = mPauseButton.Top + mPauseButton.Height + mTimeText.Margins.Top;
+		mAlarmText.Top = mTopPanel.Top + mTopPanel.Height + mAlarmText.Margins.Top;
+		mAlarmText.Left = (ClientWidth - mAlarmText.Width) / 2;
+		mActionPanel.Layout();
+		mActionPanel.Left = (ClientWidth - mActionPanel.Width) / 2;
+		mActionPanel.Top = ClientHeight - mActionPanel.Height - mActionPanel.Margins.Bottom;
+	}
+#endif
 
 	public void GameOver()
 	{

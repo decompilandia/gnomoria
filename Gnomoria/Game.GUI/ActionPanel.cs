@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.GUI.Controls;
 using Microsoft.Xna.Framework;
@@ -17,6 +18,8 @@ public class ActionPanel : Panel
 
 	private List<Label> mHotKeyLabels;
 
+	private ImageBox mBackground;
+
 	public ActionPanel(Manager manager)
 		: base(manager)
 	{
@@ -28,12 +31,17 @@ public class ActionPanel : Panel
 		StayOnBack = true;
 		Passive = true;
 		CanFocus = false;
-		Left = (Manager.ScreenWidth - Width) / 2;
-		Top = Manager.ScreenHeight - Height - Margins.Bottom;
+		Left = (Manager.TargetWidth - Width) / 2;
+		Top = Manager.TargetHeight - Height - Margins.Bottom;
 		ImageBox imageBox = new ImageBox(Manager);
 		imageBox.Init();
 		imageBox.Image = Manager.Skin.Images["Icon.Panel"].Resource;
+#if ANDROID
+		mBackground = imageBox;
+		imageBox.SizeMode = SizeMode.Stretched;
+#else
 		imageBox.SizeMode = SizeMode.Auto;
+#endif
 		Add(imageBox);
 		CreateButtons();
 	}
@@ -135,7 +143,7 @@ public class ActionPanel : Panel
 		CreateActiveActions(mFirstActions);
 	}
 
-	private void OnBack(object sender, EventArgs eventArgs)
+	private void OnBack(object sender, Game.GUI.Controls.EventArgs eventArgs)
 	{
 		CreateActiveActions(mActiveActions[0].PreviousButtons);
 	}
@@ -171,6 +179,9 @@ public class ActionPanel : Panel
 			xPos = 394;
 			mBackButton = CreateActionButton(new ActionButton("Back", new Rectangle(160, 96, 32, 32), OnBack), 9, ref xPos);
 		}
+#if ANDROID
+		Layout();
+#endif
 	}
 
 	private Button CreateActionButton(ActionButton actionButton, int index, ref int xPos)
@@ -213,6 +224,37 @@ public class ActionPanel : Panel
 		mHotKeyLabels.Add(label);
 		return imageButton;
 	}
+
+#if ANDROID
+	public void Layout()
+	{
+		if (mActiveButtons == null || mBackground == null)
+		{
+			return;
+		}
+		int rows = (mActiveButtons.Count + 4) / 5;
+		Width = Math.Min(Manager.TargetWidth, 7 + Math.Min(mActiveButtons.Count, 5) * 39 + 7);
+		Height = 11 + Math.Max(1, rows) * 39 + 4;
+		mBackground.Width = Width;
+		mBackground.Height = Height;
+		for (int i = 0; i < mActiveButtons.Count; i++)
+		{
+			Button button = mActiveButtons[i];
+			int row = i / 5;
+			int rowCount = Math.Min(5, mActiveButtons.Count - row * 5);
+			int rowWidth = rowCount * 39;
+			button.Left = (Width - rowWidth) / 2 + i % 5 * 39 + button.Margins.Left;
+			button.Top = 11 + row * 39;
+			mHotKeyLabels[i].Left = button.Left - 6;
+			mHotKeyLabels[i].Top = button.Top - 6;
+#if ANDROID
+			mHotKeyLabels[i].Visible = false;
+#endif
+		}
+		Left = (Manager.TargetWidth - Width) / 2;
+		Top = Manager.TargetHeight - Height - Margins.Bottom;
+	}
+#endif
 
 	public void UpdateHotKeyText()
 	{

@@ -64,6 +64,8 @@ public class GameSettings
 
 	private const string FullScreenIdentifier = "FullScreenMode";
 
+	private const string UIScaleIdentifier = "UIScale";
+
 	private const string VSyncIdentifier = "VerticalSync";
 
 	private const string MusicVolumeIdentifier = "MusicVolume";
@@ -167,6 +169,8 @@ public class GameSettings
 	private int mScreenWidth;
 
 	private int mScreenHeight;
+
+	private float mUIScale;
 
 	private FullScreenMode mFullScreen;
 
@@ -446,6 +450,22 @@ public class GameSettings
 		}
 	}
 
+	public float UIScale
+	{
+		get
+		{
+#if ANDROID
+			if (mUIScale > 0f)
+			{
+				return mUIScale;
+			}
+			return Gnomoria.Android.AndroidDisplay.UIScale;
+#else
+			return 1f;
+#endif
+		}
+	}
+
 	public FullScreenMode FullScreen
 	{
 		get
@@ -529,6 +549,11 @@ public class GameSettings
 		mShowPatrolRoute = true;
 		mScreenWidth = 1024;
 		mScreenHeight = 768;
+#if ANDROID
+		mUIScale = 0f;
+#else
+		mUIScale = 1f;
+#endif
 		mFullScreen = FullScreenMode.Windowed;
 		mVSync = false;
 		mMusicVolume = 1f;
@@ -568,7 +593,7 @@ public class GameSettings
 		GraphicsDeviceManager graphics = GnomanEmpire.Instance.Graphics;
 #if ANDROID
 		// CurrentDisplayMode pode ainda conter a orientacao antiga durante OnCreate.
-		// A Activity captura os pixels reais da janela em landscape antes de Run().
+		// A Activity captura os pixels reais da janela antes de Run().
 		if (Gnomoria.Android.AndroidDisplay.Width > 0 && Gnomoria.Android.AndroidDisplay.Height > 0)
 		{
 			mScreenWidth = Gnomoria.Android.AndroidDisplay.Width;
@@ -993,6 +1018,12 @@ public class GameSettings
 			}
 			break;
 		}
+		case "UIScale":
+			if (array.Length > 1 && float.TryParse(array[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var uiScale))
+			{
+				mUIScale = MathHelper.Clamp(uiScale, 0f, 4f);
+			}
+			break;
 		case "VerticalSync":
 			if (array.Length > 1)
 			{
@@ -1449,6 +1480,7 @@ public class GameSettings
 			streamWriter.WriteLine(string.Format("{0} = {1}", "Width", mScreenWidth));
 			streamWriter.WriteLine(string.Format("{0} = {1}", "Height", mScreenHeight));
 			streamWriter.WriteLine(string.Format("{0} = {1}", "FullScreenMode", (int)mFullScreen));
+			streamWriter.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0} = {1}", "UIScale", mUIScale));
 			streamWriter.WriteLine(string.Format("{0} = {1}", "VerticalSync", mVSync));
 			streamWriter.WriteLine("");
 			streamWriter.WriteLine("[Audio]");

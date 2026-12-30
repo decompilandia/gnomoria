@@ -189,7 +189,7 @@ public class Application : Microsoft.Xna.Framework.Game
 		base.Initialize();
 		manager.Initialize();
 		Manager.RenderTarget = CreateRenderTarget();
-		Manager.Input.InputOffset = new InputOffset(0, 0, (float)Manager.ScreenWidth / (float)Manager.TargetWidth, (float)Manager.ScreenHeight / (float)Manager.TargetHeight);
+		Manager.Input.InputOffset = new InputOffset(0, 0, (float)Manager.BackBufferWidth / (float)Manager.TargetWidth, (float)Manager.BackBufferHeight / (float)Manager.TargetHeight);
 		sprite = new SpriteBatch(base.GraphicsDevice);
 		if (appWindow)
 		{
@@ -221,7 +221,7 @@ public class Application : Microsoft.Xna.Framework.Game
 		}
 		base.Draw(gameTime);
 		DrawScene(gameTime);
-		manager.EndDraw(new Rectangle(0, 0, Manager.ScreenWidth, Manager.ScreenHeight));
+		manager.EndDraw(new Rectangle(0, 0, Manager.BackBufferWidth, Manager.BackBufferHeight));
 	}
 
 	protected virtual Window CreateMainWindow()
@@ -318,7 +318,7 @@ public class Application : Microsoft.Xna.Framework.Game
 		{
 			Manager.RenderTarget.Dispose();
 			Manager.RenderTarget = CreateRenderTarget();
-			Manager.Input.InputOffset = new InputOffset(0, 0, (float)Manager.ScreenWidth / (float)Manager.TargetWidth, (float)Manager.ScreenHeight / (float)Manager.TargetHeight);
+			Manager.Input.InputOffset = new InputOffset(0, 0, (float)Manager.BackBufferWidth / (float)Manager.TargetWidth, (float)Manager.BackBufferHeight / (float)Manager.TargetHeight);
 		}
 		if (mainWindow != null)
 		{

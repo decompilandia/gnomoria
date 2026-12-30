@@ -22,6 +22,10 @@ public class NewGameWindow : Panel
 		mControlPanel = new RaisedPanel(Manager);
 		mControlPanel.Width = 400;
 		mControlPanel.Height = 0;
+#if ANDROID
+		mControlPanel.AutoScroll = true;
+		mControlPanel.VerticalScrollBarShow = true;
+#endif
 		Add(mControlPanel);
 		mWorldOptions = new CreateWorldOptions();
 		Label label = CreateLabel("Kingdom Name");
@@ -249,6 +253,10 @@ public class NewGameWindow : Panel
 
 	private void CenterPanel()
 	{
+#if ANDROID
+		mControlPanel.Width = Math.Min(400, ClientWidth);
+		mControlPanel.Height = Math.Min(mControlPanel.Height, ClientHeight);
+#endif
 		mControlPanel.Left = (Width - mControlPanel.Width) / 2;
 		mControlPanel.Top = (Height - mControlPanel.Height) / 2;
 	}

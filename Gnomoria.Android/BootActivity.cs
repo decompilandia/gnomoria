@@ -18,7 +18,7 @@ namespace Gnomoria.Android
 		MainLauncher = true,
 		Exported = true,
 		LaunchMode = LaunchMode.SingleTask,
-		ScreenOrientation = ScreenOrientation.Landscape,
+		ScreenOrientation = ScreenOrientation.Unspecified,
 		Theme = "@android:style/Theme.NoTitleBar.Fullscreen",
 		ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize)]
 	public class BootActivity : Activity

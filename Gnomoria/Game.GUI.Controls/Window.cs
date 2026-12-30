@@ -178,6 +178,10 @@ public class Window : ModalContainer
 	public override void Init()
 	{
 		base.Init();
+#if ANDROID
+		MinimumWidth = 100;
+		MinimumHeight = 75;
+#endif
 		SkinLayer skinLayer = btnClose.Skin.Layers["Control"];
 		btnClose.Width = skinLayer.Width - btnClose.Skin.OriginMargins.Horizontal;
 		btnClose.Height = skinLayer.Height - btnClose.Skin.OriginMargins.Vertical;
@@ -294,8 +298,8 @@ public class Window : ModalContainer
 
 	public virtual void Center()
 	{
-		Left = Manager.ScreenWidth / 2 - Width / 2;
-		Top = (Manager.ScreenHeight - Height) / 2;
+		Left = Manager.TargetWidth / 2 - Width / 2;
+		Top = (Manager.TargetHeight - Height) / 2;
 	}
 
 	protected override void OnResize(ResizeEventArgs e)
