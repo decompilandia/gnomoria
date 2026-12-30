@@ -22,6 +22,60 @@ public class ISoundEngine
 		playingSFX = new List<ISound>();
 	}
 
+	// Inicializa o backend de audio (OpenAL no Android) fora da thread principal.
+	// Pode travar em algumas versoes do Android; o AudioManager usa watchdog.
+	public bool Warmup()
+	{
+		try
+		{
+			byte[] wav = BuildSilenceWav();
+			using (MemoryStream stream = new MemoryStream(wav, writable: false))
+			using (SoundEffect effect = SoundEffect.FromStream(stream))
+			{
+				SoundEffectInstance instance = effect.CreateInstance();
+				instance.Play();
+				instance.Stop();
+				instance.Dispose();
+			}
+			using (DynamicSoundEffectInstance streamInstance = new DynamicSoundEffectInstance(44100, AudioChannels.Mono))
+			{
+				streamInstance.Play();
+				streamInstance.Stop();
+			}
+			return true;
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"[audio] warmup failed: {ex.GetType().Name}: {ex.Message}");
+			return false;
+		}
+	}
+
+	private static byte[] BuildSilenceWav()
+	{
+		const int sampleRate = 44100;
+		const int sampleCount = 16;
+		int dataSize = sampleCount * 2;
+		using MemoryStream stream = new MemoryStream();
+		using BinaryWriter writer = new BinaryWriter(stream);
+		writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+		writer.Write(36 + dataSize);
+		writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
+		writer.Write(System.Text.Encoding.ASCII.GetBytes("fmt "));
+		writer.Write(16);
+		writer.Write((short)1);
+		writer.Write((short)1);
+		writer.Write(sampleRate);
+		writer.Write(sampleRate * 2);
+		writer.Write((short)2);
+		writer.Write((short)16);
+		writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+		writer.Write(dataSize);
+		writer.Write(new byte[dataSize]);
+		writer.Flush();
+		return stream.ToArray();
+	}
+
 	public void Update()
 	{
 		for (int i = 0; i < playingSFX.Count; i++)

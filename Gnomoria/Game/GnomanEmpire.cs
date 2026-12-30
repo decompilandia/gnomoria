@@ -304,12 +304,20 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			mPartialTint = base.Content.Load<Effect>("PartialTint");
 			mEntityManager = new GameEntityManager();
 			GameDiagnostics.ReportStage("lendo definicoes...");
-			mGameDefs.ReadDefs(); mAudioManager.LoadContent(); mSettings.ApplyAudioChanges();
-			mAudioManager.PlaySong("title"); CreateWorldOptions createWorldOptions = new CreateWorldOptions();
+			mGameDefs.ReadDefs();
+			GameDiagnostics.ReportStage("carregando audio...");
+			mAudioManager.LoadContent();
+			GameDiagnostics.ReportStage("aplicando audio...");
+			mSettings.ApplyAudioChanges();
+			GameDiagnostics.ReportStage("iniciando musica...");
+			mAudioManager.PlaySong("title");
+			GameDiagnostics.ReportStage("gerando preview...");
+			CreateWorldOptions createWorldOptions = new CreateWorldOptions();
 			createWorldOptions.SizeX = 32;
 			createWorldOptions.SizeY = 32;
 			createWorldOptions.SizeZ = 32;
 			PreviewMap(createWorldOptions);
+			GameDiagnostics.ReportStage("conteudo carregado");
 		}
 		catch (Exception ex)
 		{

@@ -33,6 +33,10 @@ namespace Gnomoria.Android
 
 		private TextView _status;
 
+		private string _stageMessage = "Gnomoria: preparando dados...";
+
+		private string _progressMessage = "";
+
 		private bool _overlayHidden;
 
 		private bool _errorShown;
@@ -65,14 +69,16 @@ namespace Gnomoria.Android
 			GameDiagnostics.Stage = delegate(string message)
 			{
 				Log.Info(Tag, "[stage] " + message);
-				if (message == "primeiro frame")
+				RunOnUiThread(delegate
 				{
-					RunOnUiThread(HideOverlay);
-				}
-				else
-				{
-					RunOnUiThread(delegate { ShowStatus(message); });
-				}
+					if (message == "primeiro frame")
+					{
+						HideOverlay();
+						return;
+					}
+					_stageMessage = message;
+					RenderStatus();
+				});
 			};
 			GameDiagnostics.Error = OnGameError;
 
@@ -104,6 +110,14 @@ namespace Gnomoria.Android
 						// Audio e opcional: o jogo roda sem musica/SFX.
 						Log.Error(Tag, "audio extraction failed: " + ex);
 					}
+					RunOnUiThread(delegate
+					{
+						if (_progressMessage.StartsWith("extraindo audio"))
+						{
+							_progressMessage = "";
+							RenderStatus();
+						}
+					});
 				});
 				audioThread.IsBackground = true;
 				audioThread.Start();
@@ -129,8 +143,8 @@ namespace Gnomoria.Android
 				return;
 			}
 			_lastProgressTick = now;
-			string message = "Gnomoria: extraindo dados " + done + "/" + total + "\n" + path;
-			RunOnUiThread(delegate { ShowStatus(message); });
+			_progressMessage = "extraindo dados " + done + "/" + total + "\n" + path;
+			RunOnUiThread(RenderStatus);
 		}
 
 		private void OnAudioProgress(int done, int total, string path)
@@ -141,17 +155,28 @@ namespace Gnomoria.Android
 				return;
 			}
 			_lastProgressTick = now;
-			string message = "Gnomoria: extraindo audio " + done + "/" + total + "\n" + path;
-			RunOnUiThread(delegate { ShowStatus(message); });
+			_progressMessage = "extraindo audio " + done + "/" + total + "\n" + path;
+			RunOnUiThread(RenderStatus);
 		}
 
 		private void ShowStatus(string message)
+		{
+			_stageMessage = message;
+			RenderStatus();
+		}
+
+		private void RenderStatus()
 		{
 			if (_errorShown)
 			{
 				return;
 			}
-			_status.Text = message;
+			string text = _stageMessage;
+			if (!string.IsNullOrEmpty(_progressMessage))
+			{
+				text = text + "\n" + _progressMessage;
+			}
+			_status.Text = text;
 			if (!_overlayHidden)
 			{
 				_status.Visibility = ViewStates.Visible;
@@ -208,6 +233,7 @@ namespace Gnomoria.Android
 			}
 			try
 			{
+				_progressMessage = "";
 				ShowStatus("Gnomoria: iniciando jogo...");
 				_game = GnomanEmpire.Instance;
 				View view = (View)_game.Services.GetService(typeof(View));
