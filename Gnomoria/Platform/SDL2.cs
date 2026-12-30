@@ -20,6 +20,52 @@ public static class SDL
 		KMOD_CAPS = 8192
 	}
 
+#if ANDROID
+	// Android nao tem libSDL2: clipboard/cursor viram no-op e a plataforma
+	// e fixa. O SDL real so existe no build DesktopGL.
+	public static int SDL_SetCursor(IntPtr cursor)
+	{
+		return 0;
+	}
+
+	public static void SDL_FreeCursor(IntPtr cursor)
+	{
+	}
+
+	public static void SDL_FreeSurface(IntPtr surface)
+	{
+	}
+
+	public static IntPtr SDL_CreateRGBSurfaceFrom(IntPtr pixels, int width, int height, int depth, int pitch, uint rmask, uint gmask, uint bmask, uint amask)
+	{
+		return IntPtr.Zero;
+	}
+
+	public static IntPtr SDL_CreateColorCursor(IntPtr surface, int hot_x, int hot_y)
+	{
+		return IntPtr.Zero;
+	}
+
+	public static string SDL_GetClipboardText()
+	{
+		return "";
+	}
+
+	public static int SDL_SetClipboardText(string text)
+	{
+		return 0;
+	}
+
+	public static SDL_Keymod SDL_GetModState()
+	{
+		return SDL_Keymod.KMOD_NONE;
+	}
+
+	public static string SDL_GetPlatform()
+	{
+		return "Android";
+	}
+#else
 	private const string Lib = "libSDL2-2.0.so.0";
 
 	[DllImport(Lib, EntryPoint = "SDL_GetClipboardText", CallingConvention = CallingConvention.Cdecl)]
@@ -98,4 +144,5 @@ public static class SDL
 			return "Unknown";
 		}
 	}
+#endif
 }

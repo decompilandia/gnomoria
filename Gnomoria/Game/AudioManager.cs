@@ -326,7 +326,7 @@ public class AudioManager
 
 	private string GetSongPath(string songName)
 	{
-		return "Content/Audio/Music/" + GetSongFolder() + SongTitle(songName) + ".ogg";
+		return GamePaths.Content("Audio/Music/" + GetSongFolder() + SongTitle(songName) + ".ogg");
 	}
 
 	private string GetSongFolder()
@@ -362,7 +362,7 @@ public class AudioManager
 
 	private string GetSFXPath(string sfxName)
 	{
-		return "Content/Audio/SFX/" + sfxName + ".wav";
+		return GamePaths.Content("Audio/SFX/" + sfxName + ".wav");
 	}
 
 	public void FadeOutSong(string songName, float fadeTime)

@@ -538,7 +538,7 @@ public class GameDefs
 			SpriteDef[] array2 = array;
 			foreach (SpriteDef spriteDef in array2)
 			{
-				AddSpriteDef(spriteDef, "Content", BaseModFolder.SteamWorkshopItemID);
+				AddSpriteDef(spriteDef, GamePaths.ContentRoot, BaseModFolder.SteamWorkshopItemID);
 			}
 		}
 		else if (BaseModFolder.SteamWorkshopItemID == 0)

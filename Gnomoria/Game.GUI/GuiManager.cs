@@ -38,7 +38,7 @@ public class GuiManager
 	{
 		GnomanEmpire instance = GnomanEmpire.Instance;
 		mUIManager = new Manager(instance, instance.Graphics, "Default");
-		mUIManager.SkinDirectory = "./Content/UI";
+		mUIManager.SkinDirectory = GamePaths.Content("UI");
 		mUIManager.AutoCreateRenderTarget = false;
 		mMouseOver = false;
 		Initialize();
@@ -81,7 +81,7 @@ public class GuiManager
 	{
 		GnomanEmpire instance = GnomanEmpire.Instance;
 		mUIManager = new Manager(instance, instance.Graphics, "Default");
-		mUIManager.SkinDirectory = "./Content/UI";
+		mUIManager.SkinDirectory = GamePaths.Content("UI");
 		mUIManager.AutoCreateRenderTarget = false;
 		mMouseOver = false;
 	}

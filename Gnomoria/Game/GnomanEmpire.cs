@@ -682,6 +682,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		catch
 		{
 		}
+		if (!string.IsNullOrEmpty(GamePaths.SaveRoot))
+		{
+			return GamePaths.SaveRoot;
+		}
 		string text4 = SDL.SDL_GetPlatform();
 		if (text4.Equals("Linux"))
 		{

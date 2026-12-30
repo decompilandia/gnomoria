@@ -1,5 +1,8 @@
 using System;
 using Microsoft.Xna.Framework.Input;
+#if ANDROID
+using Microsoft.Xna.Framework.Input.Touch;
+#endif
 
 namespace XnaInput;
 
@@ -18,6 +21,14 @@ public class MouseHelper
 
 	private MouseState _state;
 
+#if ANDROID
+	private int _touchX;
+
+	private int _touchY;
+
+	private bool _touchDown;
+#endif
+
 	public MouseState PreviousState => _previousState;
 
 	public MouseState State => _state;
@@ -25,8 +36,38 @@ public class MouseHelper
 	public void Update()
 	{
 		_previousState = State;
+#if ANDROID
+		UpdateFromTouch();
+#else
 		_state = Mouse.GetState();
+#endif
 	}
+
+#if ANDROID
+	// Toque emulado como mouse: primeiro dedo = botao esquerdo.
+	private void UpdateFromTouch()
+	{
+		TouchCollection touches = TouchPanel.GetState();
+		if (touches.Count > 0)
+		{
+			TouchLocation touch = touches[0];
+			_touchX = (int)touch.Position.X;
+			_touchY = (int)touch.Position.Y;
+			_touchDown = touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved;
+		}
+		else
+		{
+			_touchDown = false;
+		}
+		_state = MakeState();
+	}
+
+	private MouseState MakeState()
+	{
+		ButtonState left = _touchDown ? ButtonState.Pressed : ButtonState.Released;
+		return new MouseState(_touchX, _touchY, 0, left, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
+	}
+#endif
 
 	public float X()
 	{
@@ -35,7 +76,12 @@ public class MouseHelper
 
 	public void X(int x)
 	{
+#if ANDROID
+		_touchX = x;
+		_state = MakeState();
+#else
 		Mouse.SetPosition(x, (int)Y());
+#endif
 	}
 
 	public float Y()
@@ -45,7 +91,12 @@ public class MouseHelper
 
 	public void Y(int y)
 	{
+#if ANDROID
+		_touchY = y;
+		_state = MakeState();
+#else
 		Mouse.SetPosition((int)X(), y);
+#endif
 	}
 
 	public float ScrollWheelValue()

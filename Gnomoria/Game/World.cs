@@ -168,7 +168,7 @@ public class World
 	public Texture2D GetTilesheet()
 	{
 		string text = "Sprites/default.png";
-		text = ((!GnomanEmpire.Instance.GameDefs.IsVanillaFile(text, out var newPath, addExtension: false)) ? newPath : ("Content/" + text));
+		text = ((!GnomanEmpire.Instance.GameDefs.IsVanillaFile(text, out var newPath, addExtension: false)) ? newPath : GamePaths.Content(text));
 		FileStream stream = new FileStream(text, FileMode.Open, FileAccess.Read);
 		return Texture2D.FromStream(GnomanEmpire.Instance.GraphicsDevice, stream);
 	}
