@@ -77,17 +77,36 @@ public class AudioManager
 		mFadeTimer = 0f;
 		mFadeTime = 0f;
 		mFadeOut = false;
-		try
-		{
-			mAudioEngine = Environment.GetEnvironmentVariable("GNOMORIA_NO_AUDIO") == "1" ? null : new ISoundEngine(0);
-			Console.WriteLine($"Audio Engine Driver: {mAudioEngine.Name}");
-		}
-		catch
+		if (Environment.GetEnvironmentVariable("GNOMORIA_NO_AUDIO") == "1")
 		{
 			mAudioEngine = null;
+			Console.WriteLine("[audio] disabled via GNOMORIA_NO_AUDIO");
+		}
+		else
+		{
+			try
+			{
+				mAudioEngine = new ISoundEngine(0);
+				Console.WriteLine($"Audio Engine Driver: {mAudioEngine.Name}");
+			}
+			catch (Exception ex)
+			{
+				mAudioEngine = null;
+				Console.WriteLine($"[audio] init failed: {ex.GetType().Name}: {ex.Message}");
+			}
 		}
 		mCurrentSong = null;
 		mCurrentSongName = null;
+	}
+
+	private void DisableAudio(string where, Exception ex)
+	{
+		if (mAudioEngine != null)
+		{
+			Console.WriteLine($"[audio] disabled at {where}: {ex.GetType().Name}: {ex.Message}");
+		}
+		mAudioEngine = null;
+		mCurrentSong = null;
 	}
 
 	private void BuildEventTable()
@@ -127,6 +146,10 @@ public class AudioManager
 
 	private void UpdateSongs(float dt)
 	{
+		if (mAudioEngine == null)
+		{
+			return;
+		}
 		if (mCurrentSong == null || mCurrentSong.Finished)
 		{
 			if (mSongStack.Count > 0)
@@ -184,9 +207,18 @@ public class AudioManager
 		}
 		if (mCurrentSong == null || mCurrentSong.Finished)
 		{
-			mCurrentSong = mAudioEngine.Play2D(GetSongPath(songName), loop: false, pause: true);
+			try
+			{
+				mCurrentSong = mAudioEngine.Play2D(GetSongPath(songName), loop: false, pause: true);
+			}
+			catch (Exception ex)
+			{
+				DisableAudio("PlaySong", ex);
+				return;
+			}
 			if (mCurrentSong != null)
 			{
+				Console.WriteLine($"[audio] PlaySong {songName} length={mCurrentSong.PlayLength}ms");
 				if (fadeIn > 0f)
 				{
 					mFadeOut = false;
@@ -232,7 +264,19 @@ public class AudioManager
 		{
 			uint playPosition = mCurrentSong.PlayPosition;
 			mCurrentSong.Stop();
-			mCurrentSong = mAudioEngine.Play2D(GetSongPath(mCurrentSongName), loop: false, pause: true);
+			try
+			{
+				mCurrentSong = mAudioEngine.Play2D(GetSongPath(mCurrentSongName), loop: false, pause: true);
+			}
+			catch (Exception ex)
+			{
+				DisableAudio("PlaySameSong", ex);
+				return;
+			}
+			if (mCurrentSong == null)
+			{
+				return;
+			}
 			mCurrentSong.PlayPosition = playPosition;
 			mCurrentSong.Volume = mMusicVolume;
 			mCurrentSong.Paused = false;
@@ -373,10 +417,20 @@ public class AudioManager
 	{
 		if (mAudioEngine != null)
 		{
-			float num = 0.5f;
-			ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
-			sound.Volume = mSFXVolume * num;
-			sound.Paused = false;
+			try
+			{
+				float num = 0.5f;
+				ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
+				if (sound != null)
+				{
+					sound.Volume = mSFXVolume * num;
+					sound.Paused = false;
+				}
+			}
+			catch (Exception ex)
+			{
+				DisableAudio("PlaySFX2D", ex);
+			}
 		}
 	}
 
@@ -384,9 +438,19 @@ public class AudioManager
 	{
 		if (mAudioEngine != null)
 		{
-			ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
-			sound.Volume = ComputeAdjustedSFXVolume(position);
-			sound.Paused = false;
+			try
+			{
+				ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
+				if (sound != null)
+				{
+					sound.Volume = ComputeAdjustedSFXVolume(position);
+					sound.Paused = false;
+				}
+			}
+			catch (Exception ex)
+			{
+				DisableAudio("PlaySFX3D", ex);
+			}
 		}
 	}
 
@@ -396,7 +460,16 @@ public class AudioManager
 		{
 			return null;
 		}
-		ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
+		ISound sound;
+		try
+		{
+			sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
+		}
+		catch (Exception ex)
+		{
+			DisableAudio("CreateSFX", ex);
+			return null;
+		}
 		if (sound != null)
 		{
 			sound.Volume = ComputeAdjustedSFXVolume(position);

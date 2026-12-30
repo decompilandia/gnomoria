@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.Permissions;
@@ -68,6 +69,16 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private LoadScreen mLoadScreen;
 
 	private uint mLoadingSaveVersion;
+
+	private bool mAutoLoadStarted;
+
+	private float mTraceTimer;
+
+	private float mAutoSaveTimer;
+
+	private float mAutoSaveDelay = -1f;
+
+	private bool mAutoSaveDone;
 
 	private SteamManager mSteamManager;
 
@@ -346,7 +357,22 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	private void UpdateMainMenu(float dt)
 	{
-		// Teste headless: GNOMORIA_AUTOSTART=1 gera mundo padrao sem clique.
+		// Teste headless: GNOMORIA_LOAD=1 carrega ultimo save; GNOMORIA_AUTOSTART=1 gera mundo padrao.
+		if (!mAutoLoadStarted && Environment.GetEnvironmentVariable("GNOMORIA_LOAD") == "1" && (mTask == null || mTask.IsCompleted))
+		{
+			mAutoLoadStarted = true;
+			string filename = Environment.GetEnvironmentVariable("GNOMORIA_LOAD_FILE");
+			if (string.IsNullOrEmpty(filename))
+			{
+				string dir = SaveFolderPath("Worlds\\");
+				string[] files = Directory.GetFiles(dir, "world*.sav");
+				Array.Sort(files);
+				filename = files.Length > 0 ? Path.GetFileName(files[files.Length - 1]) : "world01.sav";
+			}
+			Console.WriteLine("[autoload] StartLoadingGame " + filename);
+			StartLoadingGame(filename);
+			return;
+		}
 		if (!mAutoStarted && Environment.GetEnvironmentVariable("GNOMORIA_AUTOSTART") == "1" && (mTask == null || mTask.IsCompleted))
 		{
 			mAutoStarted = true;
@@ -361,6 +387,13 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	{
 		if (mTask == null)
 		{
+			if (Environment.GetEnvironmentVariable("GNOMORIA_UNPAUSE") == "1" && mWorld.Paused.Value)
+			{
+				mWorld.Paused.Value = false;
+				Console.WriteLine($"[unpause] day={mWorld.Region?.Day} time={mWorld.Region?.TimeString()}");
+			}
+			UpdateTrace(dt);
+			UpdateAutoSave(dt);
 			float dt2 = dt * (float)mWorld.GameSpeed;
 			mWorld.Update(dt2);
 			if (!mWorld.Paused)
@@ -372,6 +405,60 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				mEntityManager.Update(0f);
 			}
 			mCamera.Update(dt);
+		}
+	}
+
+	private void UpdateTrace(float dt)
+	{
+		if (Environment.GetEnvironmentVariable("GNOMORIA_TRACE") != "1" || mWorld?.Region == null)
+		{
+			return;
+		}
+		mTraceTimer += dt;
+		if (mTraceTimer < 5f)
+		{
+			return;
+		}
+		mTraceTimer = 0f;
+		Region region = mWorld.Region;
+		string gnomes = "";
+		Faction playerFaction = mWorld.AIDirector?.PlayerFaction;
+		if (playerFaction != null)
+		{
+			int shown = 0;
+			foreach (KeyValuePair<uint, Character> member in playerFaction.Members)
+			{
+				if (shown >= 5)
+				{
+					break;
+				}
+				Character c = member.Value;
+				string job = c.Job?.GetType().Name ?? "-";
+				gnomes += $"{member.Key}@({c.Position.X:0},{c.Position.Y:0},{c.Position.Z:0}):{job} ";
+				shown++;
+			}
+		}
+		Console.WriteLine($"[trace] day={region.Day} time={region.TimeString()} t={region.Time.Value:0.0} paused={mWorld.Paused.Value} fps={mSampledFPS} gnomes={playerFaction?.Members.Count} {gnomes}");
+	}
+
+	private void UpdateAutoSave(float dt)
+	{
+		if (mAutoSaveDone || Environment.GetEnvironmentVariable("GNOMORIA_SAVE") != "1" || mWorld?.Region == null)
+		{
+			return;
+		}
+		if (mAutoSaveDelay < 0f)
+		{
+			string delay = Environment.GetEnvironmentVariable("GNOMORIA_SAVE_DELAY");
+			mAutoSaveDelay = float.TryParse(delay, out float parsed) ? parsed : 10f;
+			Console.WriteLine($"[autosave] armed delay={mAutoSaveDelay}");
+		}
+		mAutoSaveTimer += dt;
+		if (mAutoSaveTimer >= mAutoSaveDelay)
+		{
+			mAutoSaveDone = true;
+			Console.WriteLine($"[autosave] trigger world={mCurrentWorld} day={mWorld.Region.Day} time={mWorld.Region.TimeString()} paused={mWorld.Paused.Value}");
+			SaveGame();
 		}
 	}
 
@@ -664,9 +751,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		try
 		{
 			fileStream = new FileStream(text + "temp", FileMode.Create, FileAccess.Write);
-			using (new MemoryStream())
+			using (BinaryWriter writer = new BinaryWriter(fileStream, System.Text.Encoding.UTF8, leaveOpen: true))
 			{
-				BinaryWriter writer = new BinaryWriter(fileStream);
 				GameSaveHeader gameSaveHeader = new GameSaveHeader();
 				gameSaveHeader.SaveFileVersion = GameSaveHeader.CurrentVersion;
 				gameSaveHeader.FactionName = Instance.World.AIDirector.PlayerFaction.Name;
@@ -674,21 +760,28 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				gameSaveHeader.LastPlayed = DateTime.Now;
 				gameSaveHeader.ModFolders = new List<ModFolder>(mGameDefs.ModFolders);
 				gameSaveHeader.Serialize(writer);
-				fileStream.Flush();
+				writer.Flush();
 			}
-			using (FileStream fileStream2 = new FileStream(text + "data", FileMode.Create, FileAccess.ReadWrite))
+			string dataPath = text + "data";
+			using (FileStream fileStream2 = new FileStream(dataPath, FileMode.Create, FileAccess.ReadWrite))
 			{
-				BinaryWriter writer2 = new BinaryWriter(fileStream2);
+				using BinaryWriter writer2 = new BinaryWriter(fileStream2, System.Text.Encoding.UTF8, leaveOpen: true);
 				mCamera.Serialize(writer2);
 				mEntityManager.Serialize(writer2);
 				mWorld.Serialize(writer2);
+				writer2.Flush();
 				fileStream2.Flush();
-				Execute7za(" a \"" + text + "compressed\" \"" + text + "data\"", text + "compressed.7z", fileStream);
-				fileStream.Flush();
 			}
+			using (FileStream dataStream = new FileStream(dataPath, FileMode.Open, FileAccess.Read))
+			using (GZipStream gzip = new GZipStream(fileStream, CompressionLevel.Optimal, leaveOpen: true))
+			{
+				dataStream.CopyTo(gzip);
+			}
+			fileStream.Flush();
 			fileStream.Close();
 			File.Delete(text + text2);
 			File.Move(text + "temp", text + text2);
+			Console.WriteLine($"[save] {text + text2} bytes={new FileInfo(text + text2).Length} day={Instance.Region.Day}");
 		}
 		finally
 		{
@@ -739,24 +832,45 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		try
 		{
 			fileStream = new FileStream(text + fileName, FileMode.Open, FileAccess.Read);
-			using FileStream fileStream2 = new FileStream(text + "temp", FileMode.Create, FileAccess.ReadWrite);
-			BinaryReader reader = new BinaryReader(fileStream);
+			using BinaryReader reader = new BinaryReader(fileStream, System.Text.Encoding.UTF8, leaveOpen: true);
 			GameSaveHeader gameSaveHeader = new GameSaveHeader(reader);
 			mLoadingSaveVersion = gameSaveHeader.SaveFileVersion;
 			mGameDefs.SetModFolders(gameSaveHeader.ModFolders);
-			byte[] array = new byte[fileStream.Length];
-			fileStream.Read(array, 0, array.Length);
-			File.WriteAllBytes(text + "compressed.7z", array);
-			Execute7za(" e -o\"" + text + "\" \"" + text + "compressed.7z\"", text + "data", fileStream2);
-			File.Delete(text + "compressed.7z");
-			fileStream2.Position = 0L;
-			BinaryReader reader2 = new BinaryReader(fileStream2);
+			long headerEnd = fileStream.Position;
+			int payloadLength = (int)(fileStream.Length - headerEnd);
+			byte[] payload = new byte[payloadLength];
+			int totalRead = 0;
+			while (totalRead < payloadLength)
+			{
+				int read = fileStream.Read(payload, totalRead, payloadLength - totalRead);
+				if (read <= 0)
+				{
+					break;
+				}
+				totalRead += read;
+			}
+			byte[] data;
+			if (payload.Length >= 2 && payload[0] == 0x1f && payload[1] == 0x8b)
+			{
+				using MemoryStream input = new MemoryStream(payload, 0, totalRead);
+				using GZipStream gzip = new GZipStream(input, CompressionMode.Decompress);
+				using MemoryStream output = new MemoryStream();
+				gzip.CopyTo(output);
+				data = output.ToArray();
+			}
+			else
+			{
+				throw new InvalidDataException($"Unsupported save payload (expected gzip, got {totalRead} bytes)");
+			}
+			Console.WriteLine($"[load] {text + fileName} bytes={new FileInfo(text + fileName).Length} version={mLoadingSaveVersion} day={gameSaveHeader.Day} payload={totalRead} data={data.Length}");
 			if (mTask != null && !mTask.IsCompleted)
 			{
 				mTask.Wait();
 			}
 			CleanUpMap();
 			mGameDefs.ReadDefs(packTexture: false);
+			using MemoryStream dataStream = new MemoryStream(data);
+			using BinaryReader reader2 = new BinaryReader(dataStream);
 			mCamera = new Camera(reader2);
 			mEntityManager = new GameEntityManager(reader2);
 			mWorld.LoadWorld(reader2);
@@ -769,7 +883,6 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			fileStream?.Dispose();
 		}
-		File.Delete(text + "temp");
 	}
 
 	private void FixSave()
@@ -966,28 +1079,4 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		return mGlobalRand.NextDouble() * (max - min) + min;
 	}
 
-	private static void Execute7za(string command, string extraFile, FileStream dest)
-	{
-		string text = SDL.SDL_GetPlatform();
-		string text2;
-		if (text.Equals("Linux"))
-		{
-			text2 = ((IntPtr.Size != 8) ? "lib" : "lib64");
-		}
-		else
-		{
-			if (!text.Equals("Mac OS X"))
-			{
-				throw new NotSupportedException("Unhandled SDL2 platform!");
-			}
-			text2 = "osx";
-		}
-		system(text2 + "/7za" + command);
-		byte[] array = File.ReadAllBytes(extraFile);
-		dest.Write(array, 0, array.Length);
-		File.Delete(extraFile);
-	}
-
-	[DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)]
-	private static extern void system([MarshalAs(UnmanagedType.LPStr)] string cmd);
 }
