@@ -889,8 +889,15 @@ public class Character : GameEntity
 		if (mStartingFallPosition != -Vector3.One)
 		{
 			mMoveTime += 20f * dt;
+			int fallGuard = 0;
 			while (mMoveTime > 1f)
 			{
+				if (++fallGuard > 256)
+				{
+					FreezeWatchdog.BoundHit("Character.UpdateCore.fall", fallGuard, "z=" + Position.Z);
+					mMoveTime = 0f;
+					break;
+				}
 				mMoveTime -= 1f;
 				MoveTo(new Vector3(Position.X, Position.Y, Position.Z + 1f));
 				if (map.IsWalkable(Position) || Cell().HasFloor())
@@ -922,8 +929,15 @@ public class Character : GameEntity
 				}
 			}
 			mMoveTime += num * dt;
+			int moveGuard = 0;
 			while (mPathfinder.Pathing && (mMoveTime > 1f || TeleportCharacters))
 			{
+				if (++moveGuard > 250000)
+				{
+					FreezeWatchdog.BoundHit("Character.UpdateCore.move", moveGuard, "moveTime=" + mMoveTime + " teleport=" + TeleportCharacters);
+					mMoveTime = 0f;
+					break;
+				}
 				mCastLightTimer = 0f;
 				mMoveTime -= 1f;
 				Vector3 vector = mPathfinder.NextPos();
@@ -989,13 +1003,37 @@ public class Character : GameEntity
 		AbandonNeedGoal();
 		LeaveSquad();
 		LeavePasture();
+		int homeGuard = 0;
 		while (mBedrooms.Count > 0)
 		{
-			mBedrooms[0].SetOwner(null);
+			if (++homeGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Character.OnDelete.bedrooms", homeGuard, "remaining=" + mBedrooms.Count);
+				mBedrooms.Clear();
+				break;
+			}
+			PersonalQuarters bedroom = mBedrooms[0];
+			bedroom.SetOwner(null);
+			if (mBedrooms.Count > 0 && mBedrooms[0] == bedroom)
+			{
+				mBedrooms.RemoveAt(0);
+			}
 		}
+		homeGuard = 0;
 		while (mWorkshops.Count > 0)
 		{
-			mWorkshops[0].SetWorker(null);
+			if (++homeGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Character.OnDelete.workshops", homeGuard, "remaining=" + mWorkshops.Count);
+				mWorkshops.Clear();
+				break;
+			}
+			Workshop workshop = mWorkshops[0];
+			workshop.SetWorker(null);
+			if (mWorkshops.Count > 0 && mWorkshops[0] == workshop)
+			{
+				mWorkshops.RemoveAt(0);
+			}
 		}
 		if (mJob != null)
 		{
@@ -2030,8 +2068,15 @@ public class Character : GameEntity
 		if (mJobCandidates.Length < required)
 		{
 			int newSize = mJobCandidates.Length * 2;
+			int growGuard = 0;
 			while (newSize < required)
 			{
+				if (newSize <= 0 || ++growGuard > 30)
+				{
+					FreezeWatchdog.BoundHit("Character.EnsureJobCandidateCapacity", growGuard, "required=" + required);
+					newSize = required;
+					break;
+				}
 				newSize *= 2;
 			}
 			Array.Resize(ref mJobCandidates, newSize);
@@ -3445,8 +3490,14 @@ public class Character : GameEntity
 		value6 = Math.Abs(value6);
 		Map map = GnomanEmpire.Instance.Map;
 		bool flag = false;
+		int sightGuard = 0;
 		while (((num <= num4 && num10 > 0) || (num >= num4 && num10 < 0) || num10 == 0) && ((num2 <= num5 && num11 > 0) || (num2 >= num5 && num11 < 0) || num11 == 0) && ((num3 <= num6 && num12 > 0) || (num3 >= num6 && num12 < 0) || num12 == 0) && (num10 != 0 || num11 != 0 || num12 != 0))
 		{
+			if (++sightGuard > 100000)
+			{
+				FreezeWatchdog.BoundHit("Character.HasLOS", sightGuard, "from=" + start + " to=" + end);
+				return false;
+			}
 			flag = false;
 			if (value3 < value)
 			{
@@ -4629,6 +4680,11 @@ public class Character : GameEntity
 		{
 			DrinkItem(item);
 		}
+	}
+
+	public void BenchRefillNeeds()
+	{
+		mBody.BenchRefillNeeds();
 	}
 
 	public void DrinkFromWell(Well well)

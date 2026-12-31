@@ -147,10 +147,21 @@ public class StorageContainer : Item
 
 	public override void Destroy()
 	{
+		int loopGuard = 0;
 		while (mContainedResources.Count > 0)
 		{
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("StorageContainer.Destroy", loopGuard, "remaining=" + mContainedResources.Count);
+				mContainedResources.Clear();
+				break;
+			}
 			Item item = mContainedResources[0];
 			item.Parent = null;
+			if (mContainedResources.Count > 0 && mContainedResources[0] == item)
+			{
+				mContainedResources.RemoveAt(0);
+			}
 			item.Destroy();
 		}
 		base.Destroy();
@@ -302,10 +313,21 @@ public class StorageContainer : Item
 
 	public virtual void DropAllItems()
 	{
+		int loopGuard = 0;
 		while (mContainedResources.Count > 0)
 		{
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("StorageContainer.DropAllItems", loopGuard, "remaining=" + mContainedResources.Count);
+				mContainedResources.Clear();
+				break;
+			}
 			Item item = mContainedResources[0];
 			item.Parent = null;
+			if (mContainedResources.Count > 0 && mContainedResources[0] == item)
+			{
+				mContainedResources.RemoveAt(0);
+			}
 			item.Abandon();
 			item.MoveTo(Position);
 		}
@@ -357,9 +379,22 @@ public class StorageContainer : Item
 
 	public virtual void ClearJobs()
 	{
+		int loopGuard = 0;
 		while (mStockJobs.Count > 0)
 		{
-			mStockJobs[mStockJobs.Count - 1].Clear();
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("StorageContainer.ClearJobs", loopGuard, "remaining=" + mStockJobs.Count);
+				mStockJobs.Clear();
+				break;
+			}
+			int before = mStockJobs.Count;
+			Job job = mStockJobs[mStockJobs.Count - 1];
+			job.Clear();
+			if (mStockJobs.Count >= before && mStockJobs.Count > 0 && mStockJobs[mStockJobs.Count - 1] == job)
+			{
+				mStockJobs.RemoveAt(mStockJobs.Count - 1);
+			}
 		}
 		mReservedSlots = 0;
 	}

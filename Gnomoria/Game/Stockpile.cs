@@ -1075,9 +1075,22 @@ public class Stockpile : Designation
 	{
 		if (suspend && !mSuspended)
 		{
+			int loopGuard = 0;
 			while (mStockJobs.Count > 0)
 			{
-				mStockJobs[0].RemoveJob();
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("Stockpile.Suspend", loopGuard, "remaining=" + mStockJobs.Count);
+					mStockJobs.Clear();
+					break;
+				}
+				int before = mStockJobs.Count;
+				StockItemJob job = mStockJobs[0];
+				job.RemoveJob();
+				if (mStockJobs.Count >= before && mStockJobs.Count > 0 && mStockJobs[0] == job)
+				{
+					mStockJobs.RemoveAt(0);
+				}
 			}
 		}
 		mSuspended = suspend;
@@ -1220,9 +1233,22 @@ public class Stockpile : Designation
 	{
 		SetInputPile(null);
 		SetOutputPile(null);
+		int loopGuard = 0;
 		while (mReservePiles.Count > 0)
 		{
-			RemoveReserve(mReservePiles[mReservePiles.Count - 1]);
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Stockpile.ClearPiles", loopGuard, "remaining=" + mReservePiles.Count);
+				mReservePiles.Clear();
+				break;
+			}
+			int before = mReservePiles.Count;
+			Stockpile last = mReservePiles[mReservePiles.Count - 1];
+			RemoveReserve(last);
+			if (mReservePiles.Count >= before && mReservePiles.Count > 0 && mReservePiles[mReservePiles.Count - 1] == last)
+			{
+				mReservePiles.RemoveAt(mReservePiles.Count - 1);
+			}
 		}
 	}
 

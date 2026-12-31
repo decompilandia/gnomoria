@@ -105,8 +105,15 @@ public class BuildWallJob : OrderedJob
 		}
 		if (character != null)
 		{
+			int loopGuard = 0;
 			while (cell.Objects.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("BuildWallJob.MoveObjects", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
+				int before = cell.Objects.Count;
 				if (Position != cell.Objects[0].Position)
 				{
 					cell.RemoveObject(cell.Objects[0]);
@@ -114,6 +121,11 @@ public class BuildWallJob : OrderedJob
 				else
 				{
 					cell.Objects[0].MoveTo(character.Position);
+				}
+				if (cell.Objects.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("BuildWallJob.MoveObjects.stuck", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
 				}
 			}
 		}

@@ -93,12 +93,25 @@ public class SimpleRNG
 			double num3;
 			double uniform;
 			double num4;
+			int outerGuard = 0;
 			do
 			{
+				if (++outerGuard > 10000)
+				{
+					FreezeWatchdog.BoundHit("SimpleRNG.GetGamma.outer", outerGuard, "shape=" + shape);
+					return scale * num;
+				}
 				bool flag = true;
-				double normal;
+				double normal = 0.0;
+				int innerGuard = 0;
 				do
 				{
+					if (++innerGuard > 10000)
+					{
+						FreezeWatchdog.BoundHit("SimpleRNG.GetGamma.inner", innerGuard, "shape=" + shape);
+						num3 = 1.0;
+						break;
+					}
 					normal = GetNormal();
 					num3 = 1.0 + num2 * normal;
 				}

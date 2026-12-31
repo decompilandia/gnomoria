@@ -70,12 +70,37 @@ public class MarkovNameGenerator
 	public string Name()
 	{
 		string text = "";
+		if (mStartingSets.Count == 0)
+		{
+			FreezeWatchdog.BoundHit("MarkovNameGenerator.Name", 0L, "empty starting sets");
+			return "Unnamed";
+		}
+		int attempts = 0;
 		while (text.Length < mMinLength)
 		{
+			if (++attempts > 4096)
+			{
+				FreezeWatchdog.BoundHit("MarkovNameGenerator.Name", attempts, "minLength=" + mMinLength);
+				if (string.IsNullOrEmpty(text))
+				{
+					text = GetRandomStart();
+				}
+				if (string.IsNullOrEmpty(text))
+				{
+					text = "Unnamed";
+				}
+				break;
+			}
 			text = GetRandomStart();
 			int num = 50;
+			int inner = 0;
 			while (text.Length < num)
 			{
+				if (++inner > 512)
+				{
+					FreezeWatchdog.BoundHit("MarkovNameGenerator.Name.inner", inner, "maxLength=" + mMaxLength);
+					break;
+				}
 				string token = text.Substring(text.Length - mOrder, mOrder);
 				char letter = GetLetter(token, text.Length >= mMaxLength);
 				if (letter == ';')

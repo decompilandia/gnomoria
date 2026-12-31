@@ -120,8 +120,14 @@ public class Golem : Character
 		}
 		int num2 = 0;
 		int num3 = mGolemParts.Count - amount;
+		int releaseGuard = 0;
 		while (mGolemParts.Count > num3 || (amount == 0 && mGolemParts.Count > 0))
 		{
+			if (++releaseGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Golem.ReleaseParts", releaseGuard, "remaining=" + mGolemParts.Count);
+				break;
+			}
 			int index = mGolemParts.Count - 1;
 			Item item = mGolemParts[index];
 			if (num2 >= num)

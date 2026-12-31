@@ -1007,18 +1007,34 @@ public class Faction
 			orderby squad.BaseCombatValue descending
 			select squad).ToList();
 		int i = 0;
+		int guard = 0;
 		while (num2 > 0)
 		{
-			for (; i < mFactionDef.Squads.Count && (float)num2 < list[i].BaseCombatValue; i++)
+			if (++guard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Faction.SpawnGnomads", guard, "num2=" + num2);
+				break;
+			}
+			for (; i < list.Count && (float)num2 < list[i].BaseCombatValue; i++)
 			{
 			}
-			if (i >= mFactionDef.Squads.Count)
+			if (i >= list.Count)
 			{
 				break;
 			}
 			SquadDef squadDef = list[i];
+			if (squadDef.Classes == null || squadDef.Classes.Count == 0)
+			{
+				i++;
+				continue;
+			}
 			RaceClassDef raceClassDef = squadDef.Classes[GnomanEmpire.Instance.Rand.Next(squadDef.Classes.Count)];
-			num2 -= (int)raceClassDef.BaseCombatValue;
+			if (!(raceClassDef.BaseCombatValue > 0f))
+			{
+				FreezeWatchdog.Write($"[loop] Faction.SpawnGnomads zero combat value race={raceClassDef.RaceID}");
+				break;
+			}
+			num2 -= Math.Max(1, (int)raceClassDef.BaseCombatValue);
 			SpawnMember(vector, raceClassDef);
 		}
 	}
@@ -1065,16 +1081,32 @@ public class Faction
 		mReadyToSpawn = false;
 		List<SquadDef> list = mFactionDef.Squads.OrderByDescending((SquadDef squad) => squad.BaseCombatValue).ToList();
 		int i = 0;
+		int guard = 0;
 		while (num > 0f)
 		{
-			for (; i < mFactionDef.Squads.Count && num < list[i].BaseCombatValue; i++)
+			if (++guard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Faction.SpawnMembers", guard, "num=" + num);
+				break;
+			}
+			for (; i < list.Count && num < list[i].BaseCombatValue; i++)
 			{
 			}
-			if (i >= mFactionDef.Squads.Count)
+			if (i >= list.Count)
 			{
 				break;
 			}
 			SquadDef squadDef = list[i];
+			if (squadDef.Classes == null || squadDef.Classes.Count == 0)
+			{
+				i++;
+				continue;
+			}
+			if (!(squadDef.BaseCombatValue > 0f))
+			{
+				FreezeWatchdog.Write("[loop] Faction.SpawnMembers zero combat value squad");
+				break;
+			}
 			num -= squadDef.BaseCombatValue;
 			if (squadDef.AllClasses)
 			{
@@ -1327,8 +1359,14 @@ public class Faction
 			orderby squad.BaseCombatValue descending
 			select squad).ToList();
 		int i = 0;
+		int guard = 0;
 		while (num > 0f)
 		{
+			if (++guard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Faction.SpawnUnderground", guard, "num=" + num);
+				break;
+			}
 			for (; i < list.Count && num < list[i].BaseCombatValue; i++)
 			{
 			}
@@ -1338,6 +1376,11 @@ public class Faction
 			}
 			bool flag = true;
 			SquadDef squadDef = list[i];
+			if (squadDef.Classes == null || squadDef.Classes.Count == 0)
+			{
+				i++;
+				continue;
+			}
 			foreach (RaceClassDef @class in squadDef.Classes)
 			{
 				if (!difficultySettings.IsRaceAllowed(@class.RaceID))
@@ -1350,6 +1393,11 @@ public class Faction
 			{
 				i++;
 				continue;
+			}
+			if (!(squadDef.BaseCombatValue > 0f))
+			{
+				FreezeWatchdog.Write("[loop] Faction.SpawnUnderground zero combat value squad");
+				break;
 			}
 			num -= squadDef.BaseCombatValue;
 			if (squadDef.AllClasses)
@@ -1419,8 +1467,14 @@ public class Faction
 					continue;
 				}
 				float num = GolemSpawnChance((int)((float)item4.Value.Count * 1000f / (float)item3.Amount));
+				int golemGuard = 0;
 				while (rand.NextDouble() < (double)num && item4.Value.Count > item3.Amount)
 				{
+					if (++golemGuard > 4096)
+					{
+						FreezeWatchdog.BoundHit("Faction.SpawnGolems", golemGuard, "item=" + item3.ItemID);
+						break;
+					}
 					Item item = item4.Value[rand.Next(item4.Value.Count)];
 					RaceClassDef current2 = list[rand.Next(list.Count)];
 					BodyDef bodyDef = gameDefs.BodyDef(gameDefs.RaceDef(current2.RaceID).BodyID);
@@ -1454,8 +1508,15 @@ public class Faction
 		Map map = GnomanEmpire.Instance.Map;
 		Vector3 vector = new Vector3(pos.X, pos.Y, 0f);
 		MapCell cell = map.GetCell(vector);
+		int maxSteps = map.mMapDepth + 8;
+		int guard = 0;
 		while (cell != null && !cell.HasFloor())
 		{
+			if (++guard > maxSteps)
+			{
+				FreezeWatchdog.BoundHit("Faction.FindGroundPos", guard, "pos=" + pos);
+				break;
+			}
 			vector.Z += 1f;
 			cell = map.GetCell(vector);
 		}

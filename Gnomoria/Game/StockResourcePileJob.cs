@@ -103,12 +103,32 @@ public class StockResourcePileJob : Job
 		}
 		List<Item> list = new List<Item>();
 		Item item = ClosestClaimedItemTo(mWheelbarrow.Position);
+		if (item == null)
+		{
+			FreezeWatchdog.BoundHit("StockResourcePileJob.Claim", 0L, "empty claimed components");
+			return;
+		}
 		mClaimedComponents.Remove(item);
 		list.Add(item);
+		int claimGuard = 0;
 		while (mClaimedComponents.Count > 0)
 		{
+			if (++claimGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("StockResourcePileJob.Claim", claimGuard, "remaining=" + mClaimedComponents.Count);
+				break;
+			}
 			item = ClosestClaimedItemTo(list[list.Count - 1].Position);
-			mClaimedComponents.Remove(item);
+			if (item == null)
+			{
+				FreezeWatchdog.BoundHit("StockResourcePileJob.Claim.null", claimGuard, "remaining=" + mClaimedComponents.Count);
+				break;
+			}
+			if (!mClaimedComponents.Remove(item))
+			{
+				FreezeWatchdog.BoundHit("StockResourcePileJob.Claim.stuck", claimGuard, "remaining=" + mClaimedComponents.Count);
+				break;
+			}
 			list.Add(item);
 		}
 		mClaimedComponents = list;

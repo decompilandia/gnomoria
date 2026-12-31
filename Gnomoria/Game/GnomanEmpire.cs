@@ -76,6 +76,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 		public byte[] DataBuffer;
 
+		public int DataLength;
+
 		public string TempPath;
 
 		public string TargetPath;
@@ -84,6 +86,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private static readonly bool sTrace = Environment.GetEnvironmentVariable("GNOMORIA_TRACE") == "1";
 
 	private long mLastFrameTick;
+
+	private long mStatsSecond;
 
 	private double mSampleTime;
 
@@ -154,6 +158,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private long mBenchTicks;
 
 	private long mBenchAllocBytes;
+
+	private bool mBenchJobsArmed;
+
+	private bool mBenchFeed;
+
+	private float mBenchFeedTimer;
 
 #if ANDROID
 	private bool mResumeAfterBackground;
@@ -332,6 +342,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				mBenchSpeed = benchSpeed;
 			}
 			mBenchDraw = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_DRAW") == "1";
+			mBenchFeed = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_FEED") == "1";
 			string warmupEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_WARMUP_DAYS");
 			if (!string.IsNullOrEmpty(warmupEnv) && float.TryParse(warmupEnv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float warmup) && warmup > 0f)
 			{
@@ -384,7 +395,9 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	{
 		try
 		{
-			FreezeWatchdog.Start(SaveFolderPath() + "freeze.log");
+			string freezeLogPath = SaveFolderPath() + "freeze.log";
+			string freezeLogMirror = string.IsNullOrEmpty(GamePaths.ExternalLogRoot) ? null : Path.Combine(GamePaths.ExternalLogRoot, "freeze.log");
+			FreezeWatchdog.Start(freezeLogPath, freezeLogMirror);
 			StartSaveStressThreadIfRequested();
 			GameDiagnostics.ReportStage("inicializando...");
 			mSettings = new GameSettings();
@@ -467,6 +480,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	protected override void Update(GameTime gameTime)
 	{
 		long frameStart = Environment.TickCount64;
+		FreezeWatchdog.Stage("Update.waitLock");
 		lock (mStateLock)
 		{
 			UpdateFrame(gameTime);
@@ -654,6 +668,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	{
 		if (mTask == null)
 		{
+			long statsSecond = Environment.TickCount64 / 1000;
+			if (statsSecond != mStatsSecond)
+			{
+				mStatsSecond = statsSecond;
+				UpdateWatchdogStats();
+			}
 			float realDt = dt;
 			bool bench = mBenchDays > 0f;
 			if (bench)
@@ -691,6 +711,22 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				mEntityManager.Update(0f);
 			}
 			FreezeWatchdog.Stage("Update.playing");
+			if (mBenchFeed)
+			{
+				mBenchFeedTimer -= dt2;
+				if (mBenchFeedTimer <= 0f)
+				{
+					mBenchFeedTimer = 120f;
+					Faction playerFaction = mWorld.AIDirector?.PlayerFaction;
+					if (playerFaction != null)
+					{
+						foreach (KeyValuePair<uint, Character> member in playerFaction.Members)
+						{
+							member.Value.BenchRefillNeeds();
+						}
+					}
+				}
+			}
 			if (countTick)
 			{
 				long allocDelta = Perf.Alloc() - allocStart;
@@ -723,6 +759,11 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 					}
 					if (!mWorld.Paused)
 					{
+						if (!mBenchJobsArmed)
+						{
+							mBenchJobsArmed = true;
+							ArmBenchStressJobsIfRequested();
+						}
 						if (mBenchSpeed > 0f)
 						{
 							mWorld.GameSpeed.Value = mBenchSpeed;
@@ -759,6 +800,38 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				}
 			}
 			mCamera.Update(dt);
+		}
+	}
+
+	private void ArmBenchStressJobsIfRequested()
+	{
+		if (Environment.GetEnvironmentVariable("GNOMORIA_BENCH_JOBS") != "1" || mWorld?.Region?.Fortress == null || mWorld.Region.Map == null)
+		{
+			return;
+		}
+		Faction playerFaction = mWorld.AIDirector?.PlayerFaction;
+		if (playerFaction == null || playerFaction.Members.Count == 0)
+		{
+			return;
+		}
+		Vector3 pos = default(Vector3);
+		foreach (KeyValuePair<uint, Character> member in playerFaction.Members)
+		{
+			pos = member.Value.Position;
+			break;
+		}
+		int x = (int)pos.X;
+		int y = (int)pos.Y;
+		int z = (int)pos.Z;
+		try
+		{
+			mWorld.Region.Fortress.StockManager.CreateStockpile(new Rectangle(x - 3, y - 3, 6, 6), z);
+			mWorld.Region.Fortress.JobBoard.AddGroupJobs(new Rectangle(x - 2, y - 2, 4, 4), z, JobType.DigHole);
+			Console.WriteLine($"[bench] jobs armed stockpile+dig around {x},{y},{z}");
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine("[bench] jobs arm failed: " + ex);
 		}
 	}
 
@@ -866,6 +939,23 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		Exit();
 	}
 
+	private void UpdateWatchdogStats()
+	{
+		try
+		{
+			int entities = mEntityManager?.Entities?.Count ?? 0;
+			int openJobs = mWorld?.Region?.Fortress?.JobBoard?.Jobs?.Count ?? 0;
+			int inProgress = mWorld?.Region?.Fortress?.JobBoard?.InProgressJobs?.Count ?? 0;
+			int navNodes = mWorld?.Region?.Map?.NavGraph?.Nodes?.Count ?? 0;
+			int gnomes = mWorld?.AIDirector?.PlayerFaction?.Members?.Count ?? 0;
+			uint day = mWorld?.Region?.Day ?? 0u;
+			FreezeWatchdog.SetStats($"day={day} entities={entities} jobs={openJobs} inProgress={inProgress} navNodes={navNodes} gnomes={gnomes}");
+		}
+		catch
+		{
+		}
+	}
+
 	private void UpdateTrace(float dt)
 	{
 		if (Environment.GetEnvironmentVariable("GNOMORIA_TRACE") != "1" || mWorld?.Region == null)
@@ -941,6 +1031,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			while (true)
 			{
 				Thread.Sleep(intervalMs);
+				if (mState != GameState.SinglePlayerGame || mWorld == null || mWorld.Region == null || mWorld.Paused.Value)
+				{
+					continue;
+				}
 				try
 				{
 					SaveGame();
@@ -959,8 +1053,16 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 #if ANDROID
 	private void OnAndroidActivityPaused(object sender, EventArgs args)
 	{
+		FreezeWatchdog.Stage("lifecycle.pause.wait");
+		long waitStart = Environment.TickCount64;
 		lock (mStateLock)
 		{
+			long waited = Environment.TickCount64 - waitStart;
+			if (waited >= 500L)
+			{
+				FreezeWatchdog.Write($"[lifecycle] pause acquired state lock after {waited}ms");
+			}
+			FreezeWatchdog.Stage("lifecycle.pause");
 			if (mInBackground)
 			{
 				return;
@@ -980,12 +1082,15 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				SaveGame();
 			}
 		}
+		FreezeWatchdog.Stage("lifecycle.pause.done");
 	}
 
 	private void OnAndroidActivityResumed(object sender, EventArgs args)
 	{
+		FreezeWatchdog.Stage("lifecycle.resume.wait");
 		lock (mStateLock)
 		{
+			FreezeWatchdog.Stage("lifecycle.resume");
 			mInBackground = false;
 			if (mResumeAfterBackground && mState == GameState.SinglePlayerGame && mWorld != null)
 			{
@@ -993,6 +1098,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			}
 			mResumeAfterBackground = false;
 		}
+		FreezeWatchdog.Stage("lifecycle.resume.done");
 	}
 #endif
 
@@ -1027,6 +1133,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	{
 		// Same lock as Update: background/lifecycle snapshot capture must not
 		// read live collections while Draw touches map state (HasBeenDrawn etc).
+		FreezeWatchdog.Stage("Draw.waitLock");
 		lock (mStateLock)
 		{
 			DrawFrame(gameTime);
@@ -1426,11 +1533,20 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		// run on a background thread while the simulation is mutating them.
 		byte[] headerBytes;
 		byte[] dataBytes;
+		int dataLength = 0;
 		string targetPath;
+		long snapshotStart = Environment.TickCount64;
+		long snapshotLockWait = 0L;
 		try
 		{
+			long waitStart = Environment.TickCount64;
 			lock (mStateLock)
 			{
+				snapshotLockWait = Environment.TickCount64 - waitStart;
+				if (snapshotLockWait >= 500L)
+				{
+					FreezeWatchdog.Write($"[save] state lock waited {snapshotLockWait}ms");
+				}
 				if (mWorld == null || mWorld.Region == null || mEntityManager == null || mCamera == null)
 				{
 					return Task.CompletedTask;
@@ -1466,7 +1582,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 						mWorld.Serialize(dataWriter);
 						dataWriter.Flush();
 					}
-					dataBytes = dataStream.ToArray();
+					dataLength = (int)dataStream.Position;
+					dataBytes = dataStream.GetBuffer();
 				}
 			}
 		}
@@ -1476,6 +1593,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			FreezeWatchdog.Write("[save] snapshot failed: " + ex);
 			return Task.CompletedTask;
 		}
+		long snapshotMs = Environment.TickCount64 - snapshotStart;
+		FreezeWatchdog.SlowOperation("SaveGame.snapshot", snapshotMs);
+		if (snapshotMs >= 1000L)
+		{
+			FreezeWatchdog.Write($"[save] snapshot {snapshotMs}ms bytes={dataLength} {targetPath}");
+		}
 
 		int sequence = Interlocked.Increment(ref mSaveSequence);
 		string tempPath = targetPath + "." + sequence + ".tmp";
@@ -1483,6 +1606,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			HeaderBuffer = headerBytes,
 			DataBuffer = dataBytes,
+			DataLength = dataLength,
 			TempPath = tempPath,
 			TargetPath = targetPath
 		};
@@ -1515,13 +1639,13 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 					return;
 				}
 			}
-			WriteSaveSnapshot(pending.HeaderBuffer, pending.DataBuffer, pending.TempPath, pending.TargetPath);
+			WriteSaveSnapshot(pending.HeaderBuffer, pending.DataBuffer, pending.DataLength, pending.TempPath, pending.TargetPath);
 		}
 	}
 
 	private int mSaveSequence;
 
-	private void WriteSaveSnapshot(byte[] headerBytes, byte[] dataBytes, string tempPath, string targetPath)
+	private void WriteSaveSnapshot(byte[] headerBytes, byte[] dataBytes, int dataLength, string tempPath, string targetPath)
 	{
 		long started = Environment.TickCount64;
 		try
@@ -1531,13 +1655,13 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				fileStream.Write(headerBytes, 0, headerBytes.Length);
 				using (GZipStream gzip = new GZipStream(fileStream, CompressionLevel.Optimal, leaveOpen: true))
 				{
-					gzip.Write(dataBytes, 0, dataBytes.Length);
+					gzip.Write(dataBytes, 0, dataLength);
 				}
 				fileStream.Flush();
 			}
 			File.Move(tempPath, targetPath, overwrite: true);
 			long elapsed = Environment.TickCount64 - started;
-			Console.WriteLine($"[save] {targetPath} bytes={dataBytes.Length} writeMs={elapsed}");
+			Console.WriteLine($"[save] {targetPath} bytes={dataLength} writeMs={elapsed}");
 			if (elapsed > 2000L)
 			{
 				FreezeWatchdog.Write($"[save] slow write {elapsed}ms {targetPath}");
@@ -1818,8 +1942,15 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	public static double MappedNormalDistribution(int min, int max, float mean, float deviation)
 	{
 		double num = (float)min - 1f;
+		int guard = 0;
 		while (num < (double)((float)min - 0.5f) || num > (double)((float)max + 0.5f))
 		{
+			if (++guard > 4096)
+			{
+				FreezeWatchdog.BoundHit("GnomanEmpire.MappedNormalDistribution", guard, "min=" + min + " max=" + max + " mean=" + mean + " dev=" + deviation);
+				num = Math.Clamp(mean, (float)min, (float)max);
+				break;
+			}
 			num = SimpleRNG.GetNormal(mean, deviation);
 		}
 		return num;
@@ -1828,8 +1959,15 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	public static double MappedNormalDistribution(float min, float max, float mean, float deviation)
 	{
 		double num = min - 1f;
+		int guard = 0;
 		while (num < (double)min || num > (double)max)
 		{
+			if (++guard > 4096)
+			{
+				FreezeWatchdog.BoundHit("GnomanEmpire.MappedNormalDistribution", guard, "min=" + min + " max=" + max + " mean=" + mean + " dev=" + deviation);
+				num = Math.Clamp(mean, min, max);
+				break;
+			}
 			num = SimpleRNG.GetNormal(mean, deviation);
 		}
 		return num;

@@ -217,9 +217,21 @@ public class Military
 		}
 		if (GnomanEmpire.Instance.LoadingSaveVersion < 4)
 		{
+			int guard = 0;
 			while (mPatrolRoutes.Count > 0)
 			{
-				RemovePatrolRoute(mPatrolRoutes[0]);
+				if (++guard > 4096)
+				{
+					FreezeWatchdog.BoundHit("Military.OnSerializationComplete.patrolRoutes", guard, "remaining=" + mPatrolRoutes.Count);
+					mPatrolRoutes.Clear();
+					break;
+				}
+				PatrolRoute route = mPatrolRoutes[0];
+				RemovePatrolRoute(route);
+				if (mPatrolRoutes.Count > 0 && mPatrolRoutes[0] == route)
+				{
+					mPatrolRoutes.RemoveAt(0);
+				}
 			}
 		}
 		else

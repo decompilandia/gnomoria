@@ -552,8 +552,19 @@ public class Camera
 		MapCell cell = map.GetCell(vector);
 		bool flag = ((vector2.X < 0f) ? (vector.X >= (float)map.mMapWidth) : (vector.X < 0f));
 		bool flag2 = ((vector2.Y < 0f) ? (vector.Y >= (float)map.mMapHeight) : (vector.Y < 0f));
+		int pickGuard = 0;
+		int pickMaxSteps = map.mMapDepth + 8;
 		while ((cell == null || (cell.IsAir() && cell.ProposedJob == null && !cell.HasAxle())) && (!flag || !flag2))
 		{
+			if (++pickGuard > pickMaxSteps)
+			{
+				FreezeWatchdog.BoundHit("Camera.PickCellToGround", pickGuard, "pos=" + vector);
+				break;
+			}
+			if (vector.Z >= map.mMapDepth)
+			{
+				break;
+			}
 			if (checkGround && cell != null && cell.IsAir())
 			{
 				MapCell cell2 = map.GetCell(vector + Vector3.UnitZ);

@@ -599,8 +599,15 @@ public class Item : GameEntity
 			return;
 		}
 		mFallCounter += 20f * dt;
+		int fallGuard = 0;
 		while (mFallCounter > 1f)
 		{
+			if (++fallGuard > 256)
+			{
+				FreezeWatchdog.BoundHit("Item.Update.fall", fallGuard, "z=" + Position.Z);
+				mFallCounter = 0f;
+				break;
+			}
 			mFallCounter -= 1f;
 			if (Position.Z + 1f == (float)map.mMapDepth)
 			{

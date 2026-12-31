@@ -114,13 +114,37 @@ public class FloodGate : Mechanism
 			cell.SetInFloor(null);
 			map.NavGraph.RemoveTile(pos);
 			MapCell cell2 = Cell();
+			int loopGuard = 0;
 			while (cell.Objects.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Open.Objects", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
+				int before = cell.Objects.Count;
 				cell.Objects[0].MoveTo(Position);
+				if (cell.Objects.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Open.Objects.stuck", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
 			}
+			loopGuard = 0;
 			while (cell.Characters.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Open.Characters", loopGuard, "remaining=" + cell.Characters.Count);
+					break;
+				}
+				int before = cell.Characters.Count;
 				cell.Characters[0].MoveTo(Position, stopPathing: true);
+				if (cell.Characters.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Open.Characters.stuck", loopGuard, "remaining=" + cell.Characters.Count);
+					break;
+				}
 			}
 			if (cell.Liquid != null)
 			{
@@ -153,13 +177,37 @@ public class FloodGate : Mechanism
 			cell.SetInFloor(this);
 			map.NavGraph.AddTile(vector);
 			MapCell mapCell = Cell();
+			int loopGuard = 0;
 			while (mapCell.Objects.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Close.Objects", loopGuard, "remaining=" + mapCell.Objects.Count);
+					break;
+				}
+				int before = mapCell.Objects.Count;
 				mapCell.Objects[0].MoveTo(vector);
+				if (mapCell.Objects.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Close.Objects.stuck", loopGuard, "remaining=" + mapCell.Objects.Count);
+					break;
+				}
 			}
+			loopGuard = 0;
 			while (mapCell.Characters.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Close.Characters", loopGuard, "remaining=" + mapCell.Characters.Count);
+					break;
+				}
+				int before = mapCell.Characters.Count;
 				mapCell.Characters[0].MoveTo(vector);
+				if (mapCell.Characters.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("FloodGate.Close.Characters.stuck", loopGuard, "remaining=" + mapCell.Characters.Count);
+					break;
+				}
 			}
 			if (mapCell.Liquid != null)
 			{

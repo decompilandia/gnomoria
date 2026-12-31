@@ -10,6 +10,10 @@ public static class GamePaths
 
 	public static string SaveRoot = null;
 
+	// Android app-specific external dir (/storage/emulated/0/Android/data/<pkg>/files/Gnomoria/)
+	// where freeze.log is mirrored so the user can share it. Null on desktop.
+	public static string ExternalLogRoot = null;
+
 	public static string Content(string relativePath)
 	{
 		return ContentRoot.TrimEnd('/') + "/" + relativePath.TrimStart('/');

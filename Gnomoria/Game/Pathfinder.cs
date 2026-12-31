@@ -230,8 +230,14 @@ public class Pathfinder
 		navGraphPathNode.mClosestPoint = start;
 		priorityQueue.Enqueue(navGraphPathNode.mHeuristicCost + navGraphPathNode.mDistanceCost, navGraphPathNode);
 		sortedDictionary.Add(navGraphPathNode, navGraphPathNode);
+		int guard = 0;
 		while (sortedDictionary.Count > 0)
 		{
+			if (++guard > 200000)
+			{
+				FreezeWatchdog.BoundHit("Pathfinder.FindDryLand", guard, "open=" + sortedDictionary.Count);
+				return false;
+			}
 			navGraphPathNode = priorityQueue.Dequeue().Value;
 			sortedDictionary.Remove(navGraphPathNode);
 			sortedDictionary2.Add(navGraphPathNode);
@@ -385,8 +391,14 @@ public class Pathfinder
 		navGraphPathNode.mClosestPoint = start;
 		priorityQueue.Enqueue(navGraphPathNode.mHeuristicCost + navGraphPathNode.mDistanceCost, navGraphPathNode);
 		sortedDictionary.Add(navGraphPathNode, navGraphPathNode);
+		int guard = 0;
 		while (sortedDictionary.Count > 0)
 		{
+			if (++guard > 200000)
+			{
+				FreezeWatchdog.BoundHit("Pathfinder.FindNavPath", guard, "open=" + sortedDictionary.Count);
+				return false;
+			}
 			navGraphPathNode = priorityQueue.Dequeue().Value;
 			sortedDictionary.Remove(navGraphPathNode);
 			sortedDictionary2.Add(navGraphPathNode);
@@ -497,8 +509,14 @@ public class Pathfinder
 			navGraphNode2 = mNavPath[1];
 		}
 		Vector3[] array = sNeighbors10;
+		int guard = 0;
 		while (sortedDictionary.Count > 0)
 		{
+			if (++guard > 250000)
+			{
+				FreezeWatchdog.BoundHit("Pathfinder.FindPath", guard, "open=" + sortedDictionary.Count);
+				return false;
+			}
 			pathfinderNode = priorityQueue.Dequeue().Value;
 			sortedDictionary.Remove(pathfinderNode);
 			sortedDictionary2.Add(pathfinderNode);
@@ -703,8 +721,15 @@ public class Pathfinder
 		int num9 = num5 - num6;
 		List<Vector3> list = new List<Vector3>();
 		Map map = GnomanEmpire.Instance.Map;
+		int guard = 0;
+		int maxSteps = map.mMapWidth + map.mMapHeight + 8;
 		while (num != num3 || num2 != num4)
 		{
+			if (++guard > maxSteps)
+			{
+				FreezeWatchdog.BoundHit("Pathfinder.Has2DLOS", guard, "from=" + start + " to=" + end);
+				return false;
+			}
 			start.X = num;
 			start.Y = num2;
 			list.Add(start);
@@ -734,12 +759,24 @@ public class Pathfinder
 		mPath = new List<Vector3>();
 		PathfinderNode pathfinderNode = end;
 		PathfinderNode pathfinderNode2 = null;
+		int guard = 0;
 		while (pathfinderNode != null)
 		{
+			if (++guard > 250000)
+			{
+				FreezeWatchdog.BoundHit("Pathfinder.CreatePath", guard, "points=" + mPath.Count);
+				break;
+			}
 			pathfinderNode2 = pathfinderNode.mNext;
 			List<Vector3> path = null;
+			int inner = 0;
 			while (pathfinderNode2 != null && Has2DLOS(pathfinderNode.mPosition, pathfinderNode2.mPosition, ref path))
 			{
+				if (++inner > 250000)
+				{
+					FreezeWatchdog.BoundHit("Pathfinder.CreatePath.los", inner, "points=" + mPath.Count);
+					break;
+				}
 				pathfinderNode2 = pathfinderNode2.mNext;
 			}
 			if (path != null)

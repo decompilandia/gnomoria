@@ -679,8 +679,15 @@ public class AIDirector
 		Map map = GnomanEmpire.Instance.Map;
 		Vector3 vector = new Vector3(pos.X, pos.Y, 0f);
 		MapCell cell = map.GetCell(vector);
+		int maxHeight = map.mMapDepth + 4;
+		int guard = 0;
 		while (cell != null && !cell.HasNaturalFloor())
 		{
+			if (++guard > maxHeight)
+			{
+				FreezeWatchdog.BoundHit("AIDirector.FindGroundPos", guard, "pos=" + pos);
+				break;
+			}
 			vector.Z += 1f;
 			cell = map.GetCell(vector);
 		}
@@ -1185,7 +1192,30 @@ public class AIDirector
 		if (!(pos.Z <= 32f))
 		{
 			Region region = GnomanEmpire.Instance.Region;
-			mRecentlyMinedCells[pos] = (float)region.Day * 600f + region.Time.Value;
+			float stamp = (float)region.Day * 600f + region.Time.Value;
+			mRecentlyMinedCells[pos] = stamp;
+			if (mRecentlyMinedCells.Count > 4096 && (mRecentlyMinedCells.Count & 255) == 0)
+			{
+				List<Vector3> stale = null;
+				foreach (KeyValuePair<Vector3, float> item in mRecentlyMinedCells)
+				{
+					if (stamp - item.Value > 1200f)
+					{
+						if (stale == null)
+						{
+							stale = new List<Vector3>();
+						}
+						stale.Add(item.Key);
+					}
+				}
+				if (stale != null)
+				{
+					for (int i = 0; i < stale.Count; i++)
+					{
+						mRecentlyMinedCells.Remove(stale[i]);
+					}
+				}
+			}
 		}
 	}
 

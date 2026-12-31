@@ -1536,6 +1536,12 @@ public class Body
 		mLookingForFood = true;
 	}
 
+	public void BenchRefillNeeds()
+	{
+		mHungerLevel = 100f;
+		mThirstLevel = 100f;
+	}
+
 	public void DrinkItem(Item item)
 	{
 		mThirstLevel += item.EffectAmount(ItemEffectType.Drink) * mCharacter.RaceDef.DrinkRatio;

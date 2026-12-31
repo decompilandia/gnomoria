@@ -64,9 +64,21 @@ public class Stairs : Construction
 		MapCell cell = map.GetCell(new Vector3(Position.X, Position.Y, Position.Z - 1f));
 		if (cell != null)
 		{
+			int loopGuard = 0;
 			while (cell.Objects.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("Stairs.MoveObjects", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
+				int before = cell.Objects.Count;
 				cell.Objects[0].MoveTo(Position);
+				if (cell.Objects.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("Stairs.MoveObjects.stuck", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
 			}
 		}
 	}

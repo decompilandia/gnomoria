@@ -48,8 +48,15 @@ public class DeconstructJob : Job
 			{
 				return;
 			}
+			int loopGuard = 0;
 			while (cell.Objects.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("DeconstructJob.MoveObjects.wall", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
+				int before = cell.Objects.Count;
 				if (Position != cell.Objects[0].Position)
 				{
 					cell.RemoveObject(cell.Objects[0]);
@@ -57,6 +64,11 @@ public class DeconstructJob : Job
 				else
 				{
 					cell.Objects[0].MoveTo(character.Position);
+				}
+				if (cell.Objects.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("DeconstructJob.MoveObjects.wall.stuck", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
 				}
 			}
 		}
@@ -78,8 +90,15 @@ public class DeconstructJob : Job
 			{
 				return;
 			}
+			int loopGuard = 0;
 			while (cell.Objects.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("DeconstructJob.MoveObjects.floor", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
+				int before = cell.Objects.Count;
 				if (Position != cell.Objects[0].Position)
 				{
 					cell.RemoveObject(cell.Objects[0]);
@@ -87,6 +106,11 @@ public class DeconstructJob : Job
 				else
 				{
 					cell.Objects[0].MoveTo(character.Position);
+				}
+				if (cell.Objects.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("DeconstructJob.MoveObjects.floor.stuck", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
 				}
 			}
 		}

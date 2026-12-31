@@ -317,9 +317,17 @@ public class Region
 		{
 			mRainSpawnTimer -= Math.Min(dt, 1f / 15f);
 			GameDefs gameDefs = GnomanEmpire.Instance.GameDefs;
+			float spawnStep = 128f / (float)mMap.mMapWidth * 0.05f;
+			int rainGuard = 0;
 			while (mRainSpawnTimer < 0f)
 			{
-				mRainSpawnTimer += 128f / (float)mMap.mMapWidth * 0.05f;
+				if (spawnStep <= 0f || ++rainGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("Region.Rain", rainGuard, "spin=" + spawnStep + " timer=" + mRainSpawnTimer);
+					mRainSpawnTimer = 0f;
+					break;
+				}
+				mRainSpawnTimer += spawnStep;
 				Liquid gameEnt = new Liquid(new Vector3(mRand.Next(mMap.mMapWidth), mRand.Next(mMap.mMapHeight), 0f), gameDefs.TerrainSettings.RainMaterialID, 0.05f, Vector3.Zero, infinite: false);
 				GnomanEmpire.Instance.EntityManager.SpawnEntityImmediate(gameEnt);
 			}

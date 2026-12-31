@@ -658,6 +658,7 @@ public class StockManager
 		StorageDef storageDef = null;
 		ItemDef itemDef = null;
 		List<StockItemJob> stockJobs = new List<StockItemJob>();
+		int stockJobGuard = 0;
 		Map map = GnomanEmpire.Instance.Map;
 		ClearTileJob clearTileJob = FindClearTileJob(character, orderedEnumerable);
 		if (clearTileJob != null)
@@ -717,6 +718,11 @@ public class StockManager
 					}
 					for (StockItemJob stockItemJob = FindStockJob(character, value, key, allowedMaterialID); stockItemJob != null; stockItemJob = FindStockJob(character, value, key, allowedMaterialID))
 					{
+						if (++stockJobGuard > 100000)
+						{
+							FreezeWatchdog.BoundHit("StockManager.FindStockJobCore.stockJobs", stockJobGuard, "item=" + key);
+							break;
+						}
 						if (itemSettings.ConvertsToResourcePile(stockItemJob.ClaimedComponents[0].ItemID))
 						{
 							resourcePileJob = CreateStockResourcePileJob(character, stockItemJob);

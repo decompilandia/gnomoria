@@ -62,6 +62,21 @@ namespace Gnomoria.Android
 			GamePaths.ContentRoot = contentDir;
 			GamePaths.SaveRoot = Path.Combine(filesDir, "Gnomoria") + "/";
 			Directory.CreateDirectory(GamePaths.SaveRoot);
+			try
+			{
+				Java.IO.File external = context.GetExternalFilesDir(null);
+				if (external != null)
+				{
+					string externalRoot = Path.Combine(external.AbsolutePath, "Gnomoria");
+					Directory.CreateDirectory(externalRoot);
+					GamePaths.ExternalLogRoot = externalRoot + "/";
+					Log.Info(Tag, "[content] external log root=" + GamePaths.ExternalLogRoot);
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.Warn(Tag, "[content] external dir unavailable: " + ex.Message);
+			}
 			Log.Info(Tag, "[content] root=" + GamePaths.ContentRoot + " save=" + GamePaths.SaveRoot);
 		}
 

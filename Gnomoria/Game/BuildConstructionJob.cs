@@ -141,8 +141,15 @@ public class BuildConstructionJob : Job
 			{
 				return;
 			}
+			int loopGuard = 0;
 			while (cell.Objects.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("BuildConstructionJob.MoveObjects", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
+				int before = cell.Objects.Count;
 				if (Position != cell.Objects[0].Position)
 				{
 					cell.RemoveObject(cell.Objects[0]);
@@ -151,10 +158,27 @@ public class BuildConstructionJob : Job
 				{
 					cell.Objects[0].MoveTo(character.Position);
 				}
+				if (cell.Objects.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("BuildConstructionJob.MoveObjects.stuck", loopGuard, "remaining=" + cell.Objects.Count);
+					break;
+				}
 			}
+			loopGuard = 0;
 			while (cell.Characters.Count > 0)
 			{
+				if (++loopGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("BuildConstructionJob.MoveCharacters", loopGuard, "remaining=" + cell.Characters.Count);
+					break;
+				}
+				int before = cell.Characters.Count;
 				cell.Characters[0].MoveTo(character.Position, stopPathing: true);
+				if (cell.Characters.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("BuildConstructionJob.MoveCharacters.stuck", loopGuard, "remaining=" + cell.Characters.Count);
+					break;
+				}
 			}
 		}
 	}

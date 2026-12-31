@@ -130,8 +130,14 @@ public class Map
 			bool flag4 = ((vector.X < 0f) ? (col >= map.mMapWidth) : (col < 0));
 			bool flag5 = ((vector.Y < 0f) ? (row >= map.mMapHeight) : (row < 0));
 			MapCell cell = map.GetCell(level, row, col);
+			int guard = 0;
 			while (cell == null && (!flag4 || !flag5))
 			{
+				if (++guard > 4096)
+				{
+					FreezeWatchdog.BoundHit("Map.FindCells.first", guard, "col=" + col + " row=" + row + " level=" + level);
+					break;
+				}
 				col -= (int)vector.X;
 				row -= (int)vector.Y;
 				level++;
@@ -167,8 +173,14 @@ public class Map
 			row -= (int)vector.Y;
 			level++;
 			bool flag6 = (level - num) % 4 == 0;
+			int sideGuard = 0;
 			while (flag || flag2)
 			{
+				if (++sideGuard > 100000)
+				{
+					FreezeWatchdog.BoundHit("Map.FindCells.sides", sideGuard, "col=" + col + " row=" + row + " level=" + level);
+					break;
+				}
 				if (flag)
 				{
 					flag = CheckSideCell(col, row, level, cell, mRotDir0);
@@ -923,8 +935,15 @@ public class Map
 		if (mDrawSortBuffer.Length < required)
 		{
 			int newSize = mDrawSortBuffer.Length * 2;
+			int guard = 0;
 			while (newSize < required)
 			{
+				if (newSize <= 0 || ++guard > 30)
+				{
+					FreezeWatchdog.BoundHit("Map.EnsureDrawBuffers", guard, "required=" + required);
+					newSize = required;
+					break;
+				}
 				newSize *= 2;
 			}
 			mDrawSortBuffer = new DrawCell[newSize];
@@ -1474,8 +1493,15 @@ public class Map
 				}
 			}
 		}
+		int visibilityGuard = 0;
+		int visibilityLimit = Math.Max(1000000, mMapWidth * mMapHeight * mMapDepth * 2);
 		while (linkedList.Count > 0)
 		{
+			if (++visibilityGuard > visibilityLimit)
+			{
+				FreezeWatchdog.BoundHit("Map.PropagateVisibility", visibilityGuard, "remaining=" + linkedList.Count);
+				break;
+			}
 			Vector3 vector3 = linkedList.First();
 			linkedList.RemoveFirst();
 			cell = GetCell(vector3);
@@ -1508,8 +1534,15 @@ public class Map
 			return;
 		}
 		cell.Outside = outside;
+		int maxSteps = mMapDepth + 8;
+		int guard = 0;
 		while (cell != null && !cell.BlocksVerticalLOS())
 		{
+			if (++guard > maxSteps)
+			{
+				FreezeWatchdog.BoundHit("Map.PropagateOutside", guard, "pos=" + pos);
+				break;
+			}
 			pos.Z += 1f;
 			cell = GetCell(pos);
 			if (cell != null)

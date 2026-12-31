@@ -129,8 +129,14 @@ public class OrderedJob : Job
 			linkedList.AddFirst(mPosition + vector);
 			hashSet2.Add(mPosition + vector);
 		}
+		int QueueGuard = 0;
 		while (linkedList.Count > 0)
 		{
+			if (++QueueGuard > 1000000)
+			{
+				FreezeWatchdog.BoundHit("OrderedJob.UpdateNeighbours", QueueGuard, "remaining=" + linkedList.Count);
+				break;
+			}
 			Vector3 vector2 = linkedList.First();
 			linkedList.RemoveFirst();
 			hashSet2.Remove(vector2);

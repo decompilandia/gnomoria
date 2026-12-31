@@ -60,8 +60,15 @@ public class PlantCluster
 		Map map = GnomanEmpire.Instance.Map;
 		Vector3 vector = new Vector3(pos.X, pos.Y, 0f);
 		MapCell cell = map.GetCell(vector);
+		int maxSteps = map.mMapDepth + 8;
+		int guard = 0;
 		while (cell != null && !cell.HasNaturalFloor())
 		{
+			if (++guard > maxSteps)
+			{
+				FreezeWatchdog.BoundHit("PlantCluster.FindGroundPos", guard, "pos=" + pos);
+				break;
+			}
 			vector.Z += 1f;
 			cell = map.GetCell(vector);
 		}

@@ -200,8 +200,14 @@ public class FactionTributeUI : TabbedWindowPanel
 						for (int j = 0; j < offeredItem.mQuantity; j++)
 						{
 							Item item = items[offeredItem.MaterialID][num3];
-							while (item.Claimed)
+							int claimGuard = 0;
+							while (item.Claimed && num3 + 1 < items[offeredItem.MaterialID].Count)
 							{
+								if (++claimGuard > 100000)
+								{
+									FreezeWatchdog.BoundHit("FactionTributeUI", claimGuard, "item=" + offeredItem.ItemID);
+									break;
+								}
 								item = items[offeredItem.MaterialID][++num3];
 							}
 							if (item is StorageContainer)

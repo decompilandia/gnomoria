@@ -607,8 +607,14 @@ public class Liquid : GameEntity
 	{
 		Map map = GnomanEmpire.Instance.Map;
 		MapCell cell = map.GetCell(from);
+		int loopGuard = 0;
 		while (cell.Objects.Count > 0)
 		{
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Liquid.PushObjects.Objects", loopGuard, "remaining=" + cell.Objects.Count);
+				break;
+			}
 			if (cell.Objects[0] is Item)
 			{
 				Item item = cell.Objects[0] as Item;
@@ -617,11 +623,29 @@ public class Liquid : GameEntity
 					item.InStockpile = false;
 				}
 			}
+			int before = cell.Objects.Count;
 			cell.Objects[0].MoveTo(to);
+			if (cell.Objects.Count >= before)
+			{
+				FreezeWatchdog.BoundHit("Liquid.PushObjects.Objects.stuck", loopGuard, "remaining=" + cell.Objects.Count);
+				break;
+			}
 		}
+		loopGuard = 0;
 		while (cell.Characters.Count > 0)
 		{
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Liquid.PushObjects.Characters", loopGuard, "remaining=" + cell.Characters.Count);
+				break;
+			}
+			int before = cell.Characters.Count;
 			cell.Characters[0].MoveTo(to, stopPathing: true);
+			if (cell.Characters.Count >= before)
+			{
+				FreezeWatchdog.BoundHit("Liquid.PushObjects.Characters.stuck", loopGuard, "remaining=" + cell.Characters.Count);
+				break;
+			}
 		}
 	}
 

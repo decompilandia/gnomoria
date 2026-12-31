@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -21,7 +22,11 @@ public static class FreezeWatchdog
 
 	private static readonly object sLogLock = new object();
 
+	private static readonly Dictionary<string, long> sBoundThrottle = new Dictionary<string, long>();
+
 	private static string sLogPath;
+
+	private static string sMirrorPath;
 
 	private static Thread sThread;
 
@@ -37,17 +42,23 @@ public static class FreezeWatchdog
 
 	private static volatile string sPreviousStage = "";
 
-	public static void Start(string logPath)
+	private static volatile string sStats = "";
+
+	public static void Start(string logPath, string mirrorPath = null)
 	{
 		if (sRunning)
 		{
 			return;
 		}
 		sLogPath = logPath;
+		sMirrorPath = (mirrorPath != null && mirrorPath != logPath) ? mirrorPath : null;
+		EnsureDirectory(logPath);
+		EnsureDirectory(sMirrorPath);
 		sLastHeartbeat = Environment.TickCount64;
 		Interlocked.Exchange(ref sLastStageTick, sLastHeartbeat);
 		sStage = "boot";
 		sPreviousStage = "boot";
+		sStats = "";
 		sRunning = true;
 		sThread = new Thread(WatchdogLoop)
 		{
@@ -55,7 +66,57 @@ public static class FreezeWatchdog
 			Name = "FreezeWatchdog"
 		};
 		sThread.Start();
-		Write("watchdog started path=" + logPath);
+		Write("watchdog started path=" + logPath + (sMirrorPath != null ? " mirror=" + sMirrorPath : ""));
+	}
+
+	public static void SetStats(string stats)
+	{
+		sStats = stats ?? "";
+	}
+
+	private static void EnsureDirectory(string path)
+	{
+		if (string.IsNullOrEmpty(path))
+		{
+			return;
+		}
+		try
+		{
+			string directory = Path.GetDirectoryName(path);
+			if (!string.IsNullOrEmpty(directory))
+			{
+				Directory.CreateDirectory(directory);
+			}
+		}
+		catch
+		{
+		}
+	}
+
+	/// <summary>
+	/// Logged when a defensive iteration cap is reached. Stack comes from the
+	/// thread that hit the cap, so freeze.log identifies the exact loop.
+	/// </summary>
+	public static void BoundHit(string where, long iterations, string detail = null)
+	{
+		long now = Environment.TickCount64;
+		lock (sLogLock)
+		{
+			if (sBoundThrottle.TryGetValue(where, out var last) && now - last < 5000L)
+			{
+				return;
+			}
+			sBoundThrottle[where] = now;
+		}
+		StringBuilder sb = new StringBuilder();
+		sb.Append("[watchdog] LOOP BOUND ").Append(where).Append(" iterations=").Append(iterations);
+		if (!string.IsNullOrEmpty(detail))
+		{
+			sb.Append(' ').Append(detail);
+		}
+		sb.AppendLine();
+		sb.Append(Environment.StackTrace);
+		Write(sb.ToString());
 	}
 
 	public static void Stage(string stage)
@@ -129,21 +190,41 @@ public static class FreezeWatchdog
 		{
 			return;
 		}
+		string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + message;
+		if (!line.EndsWith("\n"))
+		{
+			line += "\n";
+		}
+		lock (sLogLock)
+		{
+			TryAppend(sLogPath, line);
+			if (sMirrorPath != null)
+			{
+				TryAppend(sMirrorPath, line);
+			}
+		}
+	}
+
+	private static bool TryAppend(string path, string line)
+	{
+		if (string.IsNullOrEmpty(path))
+		{
+			return false;
+		}
 		try
 		{
-			string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + message;
-			lock (sLogLock)
-			{
-				File.AppendAllText(sLogPath, line + (line.EndsWith("\n") ? "" : "\n"));
-			}
+			File.AppendAllText(path, line);
+			return true;
 		}
 		catch
 		{
+			return false;
 		}
 	}
 
 	private static void WatchdogLoop()
 	{
+		long lastHeartbeatLog = Environment.TickCount64;
 		while (sRunning)
 		{
 			try
@@ -151,6 +232,35 @@ public static class FreezeWatchdog
 				Thread.Sleep(500);
 				long now = Environment.TickCount64;
 				long gap = now - Interlocked.Read(ref sLastHeartbeat);
+				if (now - lastHeartbeatLog >= 5000L)
+				{
+					lastHeartbeatLog = now;
+					long stageAge = now - Interlocked.Read(ref sLastStageTick);
+					long rssMb = 0L;
+					long gcMb = 0L;
+					int gen0 = 0;
+					int gen1 = 0;
+					int gen2 = 0;
+					try
+					{
+						using Process process = Process.GetCurrentProcess();
+						rssMb = process.WorkingSet64 >> 20;
+					}
+					catch
+					{
+					}
+					try
+					{
+						gcMb = GC.GetTotalMemory(false) >> 20;
+						gen0 = GC.CollectionCount(0);
+						gen1 = GC.CollectionCount(1);
+						gen2 = GC.CollectionCount(2);
+					}
+					catch
+					{
+					}
+					Write($"[watchdog] heartbeat stage={sStage} previous={sPreviousStage} stageAge={stageAge}ms gap={gap}ms rss={rssMb}MB gc={gcMb}MB gcCounts={gen0}/{gen1}/{gen2} {sStats}");
+				}
 				if (gap >= StallThresholdMs)
 				{
 					long lastLog = Interlocked.Read(ref sLastStallLog);
@@ -158,7 +268,7 @@ public static class FreezeWatchdog
 					{
 						Interlocked.Exchange(ref sLastStallLog, now);
 						long stageAge = now - Interlocked.Read(ref sLastStageTick);
-						Write($"[watchdog] STALL game thread quiet {gap}ms stage={sStage} stageAge={stageAge}ms");
+						Write($"[watchdog] STALL game thread quiet {gap}ms stage={sStage} previous={sPreviousStage} stageAge={stageAge}ms {sStats}");
 					}
 				}
 			}

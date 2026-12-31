@@ -80,12 +80,32 @@ public class StockMultiple : Job
 		{
 			List<Item> list = new List<Item>();
 			Item item = ClosestClaimedItemTo(mWheelbarrow.Position);
+			if (item == null)
+			{
+				FreezeWatchdog.BoundHit("StockMultiple.Claim", 0L, "empty claimed components");
+				return;
+			}
 			mClaimedComponents.Remove(item);
 			list.Add(item);
+			int claimGuard = 0;
 			while (mClaimedComponents.Count > 0)
 			{
+				if (++claimGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("StockMultiple.Claim", claimGuard, "remaining=" + mClaimedComponents.Count);
+					break;
+				}
 				item = ClosestClaimedItemTo(list[list.Count - 1].Position);
-				mClaimedComponents.Remove(item);
+				if (item == null)
+				{
+					FreezeWatchdog.BoundHit("StockMultiple.Claim.null", claimGuard, "remaining=" + mClaimedComponents.Count);
+					break;
+				}
+				if (!mClaimedComponents.Remove(item))
+				{
+					FreezeWatchdog.BoundHit("StockMultiple.Claim.stuck", claimGuard, "remaining=" + mClaimedComponents.Count);
+					break;
+				}
 				list.Add(item);
 			}
 			mClaimedComponents = list;

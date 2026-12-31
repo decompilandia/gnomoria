@@ -28,12 +28,24 @@ public class EatAtTable : Sequence<Character>
 	private TaskResult EatInComfort(Character character, float dt)
 	{
 		int num = 0;
+		int eatGuard = 0;
 		while (num < character.Body.HeldItems.Count)
 		{
+			if (++eatGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("EatAtTable.EatInComfort", eatGuard, "held=" + character.Body.HeldItems.Count);
+				break;
+			}
 			Item item = character.Body.HeldItems[num];
 			if (item.EffectAmount(ItemEffectType.Food) > 0f)
 			{
+				int before = character.Body.HeldItems.Count;
 				character.EatFood(item);
+				if (character.Body.HeldItems.Count >= before)
+				{
+					FreezeWatchdog.BoundHit("EatAtTable.EatInComfort.stuck", eatGuard, "item=" + item.ItemID);
+					break;
+				}
 			}
 			else
 			{

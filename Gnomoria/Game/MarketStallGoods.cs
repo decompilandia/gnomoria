@@ -152,8 +152,14 @@ public class MarketStallGoods
 			for (int i = 0; i < mOfferedItem2.mQuantity; i++)
 			{
 				Item item = items[mOfferedItem2.MaterialID][num];
-				while (item.Claimed)
+				int claimGuard = 0;
+				while (item.Claimed && num + 1 < items[mOfferedItem2.MaterialID].Count)
 				{
+					if (++claimGuard > 100000)
+					{
+						FreezeWatchdog.BoundHit("MarketStallGoods.Trade", claimGuard, "item=" + mOfferedItem2.ItemID);
+						break;
+					}
 					item = items[mOfferedItem2.MaterialID][++num];
 				}
 				if (item is StorageContainer)

@@ -102,8 +102,14 @@ public class NavGraph
 		Map map = GnomanEmpire.Instance.Map;
 		MapCell cell = map.GetCell(new Vector3(num2, num, level));
 		cell.NavGraphNode = navGraphNode;
+		int guard = 0;
 		while (flag || flag2)
 		{
+			if (++guard > 65536)
+			{
+				FreezeWatchdog.BoundHit("NavGraph.GrowRect", guard, "level=" + level);
+				break;
+			}
 			flag3 = !flag3;
 			if (flag3)
 			{
@@ -211,8 +217,14 @@ public class NavGraph
 		Map map = GnomanEmpire.Instance.Map;
 		MapCell cell = map.GetCell(new Vector3(num2, num, level));
 		cell.NavGraphNode = navGraphNode;
+		int guard = 0;
 		while (flag)
 		{
+			if (++guard > 65536)
+			{
+				FreezeWatchdog.BoundHit("NavGraph.GrowSquare", guard, "level=" + level);
+				break;
+			}
 			num2++;
 			if (num2 > bounds.Right)
 			{
@@ -500,8 +512,14 @@ public class NavGraph
 		cell.NavGraphNode.SetArea(new Rectangle((int)pos.X, (int)pos.Y, 0, 0), (int)pos.Z);
 		CreateConnections(cell.NavGraphNode);
 		NavGraphNode navGraphNode;
+		int guard = 0;
 		do
 		{
+			if (++guard > 1024)
+			{
+				FreezeWatchdog.BoundHit("NavGraph.AddTileCore", guard, "pos=" + pos);
+				break;
+			}
 			navGraphNode = cell.NavGraphNode;
 			MergeNodeWithNeighbours(cell.NavGraphNode);
 		}
@@ -723,8 +741,14 @@ public class NavGraph
 		int bottom = navGraphNode.Area.Bottom;
 		int level = navGraphNode.Level;
 		List<NavGraphNode> list = new List<NavGraphNode>();
+		int guard = 0;
 		while (true)
 		{
+			if (++guard > 65536)
+			{
+				FreezeWatchdog.BoundHit("NavGraph.MergeSquareNodeWithNeighbours", guard, "level=" + level);
+				break;
+			}
 			bool flag = true;
 			List<NavGraphNode> victimNodes = new List<NavGraphNode>();
 			if (!GrowLeftRightTopBottom(ref left, ref right, ref top, ref bottom, level, ref victimNodes))
@@ -1066,8 +1090,14 @@ public class NavGraph
 		HashSet<NavGraphNode> hashSet2 = new HashSet<NavGraphNode>();
 		linkedList.AddFirst(node);
 		hashSet.Add(node);
+		int guard = 0;
 		while (linkedList.Count > 0)
 		{
+			if (++guard > 1000000)
+			{
+				FreezeWatchdog.BoundHit("NavGraph.PropagateNavGraphID", guard, "id=" + id);
+				break;
+			}
 			NavGraphNode navGraphNode = linkedList.First();
 			linkedList.RemoveFirst();
 			hashSet.Remove(navGraphNode);

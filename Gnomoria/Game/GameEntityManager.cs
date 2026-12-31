@@ -467,8 +467,15 @@ public class GameEntityManager
 	{
 		float dt = 1f / 30f;
 		int num = 501;
+		int passes = 0;
+		long started = Environment.TickCount64;
 		while (num > 500)
 		{
+			if (++passes > 20000 || Environment.TickCount64 - started > 30000L)
+			{
+				FreezeWatchdog.BoundHit("GameEntityManager.SettleLiquids", passes, "liquids=" + num + " elapsedMs=" + (Environment.TickCount64 - started));
+				break;
+			}
 			ProcessSpawnList();
 			ProcessUpdateAddList();
 			num = 0;

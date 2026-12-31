@@ -111,8 +111,15 @@ public class FillHoleJob : Job
 		{
 			return;
 		}
+		int loopGuard = 0;
 		while (cell2.Objects.Count > 0)
 		{
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("FillHoleJob.MoveObjects", loopGuard, "remaining=" + cell2.Objects.Count);
+				break;
+			}
+			int before = cell2.Objects.Count;
 			if (vector != cell2.Objects[0].Position)
 			{
 				cell2.RemoveObject(cell2.Objects[0]);
@@ -120,6 +127,11 @@ public class FillHoleJob : Job
 			else
 			{
 				cell2.Objects[0].MoveTo(character.Position);
+			}
+			if (cell2.Objects.Count >= before)
+			{
+				FreezeWatchdog.BoundHit("FillHoleJob.MoveObjects.stuck", loopGuard, "remaining=" + cell2.Objects.Count);
+				break;
 			}
 		}
 	}

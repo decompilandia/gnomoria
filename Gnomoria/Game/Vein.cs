@@ -63,8 +63,15 @@ public class Vein
 		int num7 = ((num < num3) ? 1 : (-1));
 		int num8 = ((num2 < num4) ? 1 : (-1));
 		int num9 = num5 - num6;
+		int guard = 0;
+		int maxSteps = num5 + num6 + 8;
 		while (num != num3 || num2 != num4)
 		{
+			if (++guard > maxSteps)
+			{
+				FreezeWatchdog.BoundHit("Vein.DrawLine", guard, "start=" + startPoint + " end=" + endPoint);
+				return false;
+			}
 			startPoint.X = num;
 			startPoint.Y = num2;
 			if (!SetTile(startPoint))

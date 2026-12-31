@@ -76,8 +76,15 @@ public class Well : Construction
 		Map map = GnomanEmpire.Instance.Map;
 		Vector3 pos = Position + Vector3.UnitZ;
 		MapCell cell = map.GetCell(pos);
+		int maxSteps = map.mMapDepth + 8;
+		int guard = 0;
 		while (cell != null && (cell.Liquid == null || !(cell.Liquid.MaterialID == gameDefs.TerrainSettings.WaterMaterialID) || !(cell.Liquid.Amount > 0.01f)))
 		{
+			if (++guard > maxSteps)
+			{
+				FreezeWatchdog.BoundHit("Well.FindWaterCell", guard, "pos=" + Position);
+				return null;
+			}
 			if (!cell.IsAir())
 			{
 				return null;

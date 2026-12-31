@@ -629,13 +629,24 @@ public class Workshop : GameEntity
 			return;
 		}
 		int num = 0;
+		int acceptGuard = 0;
 		while (num < mJobQueue.Count)
 		{
+			if (++acceptGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Workshop.SetAcceptGeneratedJobs", acceptGuard, "remaining=" + mJobQueue.Count);
+				break;
+			}
 			if (mJobQueue[num].HasParent)
 			{
+				int before = mJobQueue.Count;
 				WorkshopJob workshopJob = mJobQueue[num];
 				workshopJob.RemoveJob();
 				workshopJob.JobComplete();
+				if (mJobQueue.Count >= before && num < mJobQueue.Count && mJobQueue[num] == workshopJob)
+				{
+					mJobQueue.RemoveAt(num);
+				}
 			}
 			else
 			{
@@ -959,11 +970,23 @@ public class Workshop : GameEntity
 		{
 			return;
 		}
+		int loopGuard = 0;
 		while (mJobQueue.Count > 0)
 		{
+			if (++loopGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Workshop.Deconstruct", loopGuard, "remaining=" + mJobQueue.Count);
+				mJobQueue.Clear();
+				break;
+			}
+			int before = mJobQueue.Count;
 			WorkshopJob workshopJob = mJobQueue[0];
 			workshopJob.RemoveJob();
 			workshopJob.JobComplete();
+			if (mJobQueue.Count >= before && mJobQueue.Count > 0 && mJobQueue[0] == workshopJob)
+			{
+				mJobQueue.RemoveAt(0);
+			}
 		}
 		GnomanEmpire.Instance.EntityManager.DeleteEntity(this);
 		Fortress fortress = GnomanEmpire.Instance.Fortress;

@@ -37,8 +37,21 @@ public class Animation
 			return;
 		}
 		mTime += dt;
+		if (mFrames.Count == 0)
+		{
+			mStopped = true;
+			return;
+		}
+		int frameGuard = 0;
 		while (mTime >= mFrames[mCurrentFrame].Time)
 		{
+			if (++frameGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Animation.Update", frameGuard, "frames=" + mFrames.Count + " frame=" + mCurrentFrame + " time=" + mTime);
+				mTime = 0f;
+				mStopped = true;
+				break;
+			}
 			mTime -= mFrames[mCurrentFrame++].Time;
 			if (mCurrentFrame >= mFrames.Count)
 			{

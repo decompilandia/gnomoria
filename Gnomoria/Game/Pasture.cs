@@ -212,10 +212,21 @@ public class Pasture : Designation
 		{
 			SetMaxGender(num, GenderType.Female);
 		}
+		int pastureGuard = 0;
 		while (mPasturedAnimals.Count > num && mPasturedAnimals.Count > 0)
 		{
+			if (++pastureGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Pasture.EnforceMax", pastureGuard, "remaining=" + mPasturedAnimals.Count);
+				break;
+			}
+			int before = mPasturedAnimals.Count;
 			Character character = mPasturedAnimals[0];
-			mPasturedAnimals[0].LeavePasture();
+			character.LeavePasture();
+			if (mPasturedAnimals.Count >= before && mPasturedAnimals.Count > 0 && mPasturedAnimals[0] == character)
+			{
+				mPasturedAnimals.RemoveAt(0);
+			}
 			MapCell cell = map.GetCell(character.Position);
 			if (cell.ProposedJob != null && cell.ProposedJob is PastureAnimalJob pastureAnimalJob && pastureAnimalJob.RequiredCharacter != character)
 			{
@@ -477,9 +488,22 @@ public class Pasture : Designation
 		if (mAnimal != animalID)
 		{
 			flag = true;
+			int pastureGuard = 0;
 			while (mPasturedAnimals.Count > 0)
 			{
-				mPasturedAnimals[0].LeavePasture();
+				if (++pastureGuard > 4096)
+				{
+					FreezeWatchdog.BoundHit("Pasture.SetAnimalID", pastureGuard, "remaining=" + mPasturedAnimals.Count);
+					mPasturedAnimals.Clear();
+					break;
+				}
+				int before = mPasturedAnimals.Count;
+				Character animal = mPasturedAnimals[0];
+				animal.LeavePasture();
+				if (mPasturedAnimals.Count >= before && mPasturedAnimals.Count > 0 && mPasturedAnimals[0] == animal)
+				{
+					mPasturedAnimals.RemoveAt(0);
+				}
 			}
 		}
 		mAnimal = animalID;
@@ -516,14 +540,25 @@ public class Pasture : Designation
 		bool flag = false;
 		int num2 = 0;
 		int num3 = 0;
+		int genderGuard = 0;
 		while (num3 < mPasturedAnimals.Count)
 		{
+			if (++genderGuard > 4096)
+			{
+				FreezeWatchdog.BoundHit("Pasture.UnpastureGender", genderGuard, "remaining=" + mPasturedAnimals.Count);
+				break;
+			}
 			Character character = mPasturedAnimals[num3++];
 			if (character.History.Gender == gender && ++num2 >= num)
 			{
 				flag = true;
 				num3--;
+				int before = mPasturedAnimals.Count;
 				character.LeavePasture();
+				if (mPasturedAnimals.Count >= before && num3 < mPasturedAnimals.Count && mPasturedAnimals[num3] == character)
+				{
+					mPasturedAnimals.RemoveAt(num3);
+				}
 			}
 		}
 		if (!flag && num != 0)
