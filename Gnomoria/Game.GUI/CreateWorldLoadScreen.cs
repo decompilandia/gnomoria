@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Game.GUI.Controls;
 
@@ -5,6 +6,8 @@ namespace Game.GUI;
 
 public class CreateWorldLoadScreen : LoadScreen
 {
+	private static readonly bool sTraceLoad = Environment.GetEnvironmentVariable("GNOMORIA_TRACE") == "1";
+
 	private enum CreateWorldState
 	{
 		GeneratingMap,
@@ -20,6 +23,8 @@ public class CreateWorldLoadScreen : LoadScreen
 	private Label mStatusLabel;
 
 	private ProgressBar mProgressBar;
+
+	private long mTraceSecond;
 
 	public CreateWorldLoadScreen(Manager manager, CreateWorldOptions worldOptions)
 		: base(manager)
@@ -51,11 +56,25 @@ public class CreateWorldLoadScreen : LoadScreen
 	public override void Update(float dt)
 	{
 		base.Update(dt);
+		bool traceLoad = sTraceLoad;
+		if (traceLoad && (Environment.TickCount64 / 1000) != mTraceSecond)
+		{
+			mTraceSecond = Environment.TickCount64 / 1000;
+			System.Console.WriteLine($"[load] state={mState} taskStatus={(mTask != null ? mTask.Status.ToString() : "null")}");
+		}
 		if (mTask.IsCompleted)
 		{
+			if (traceLoad && mTask.IsFaulted)
+			{
+				System.Console.WriteLine("[load] task faulted: " + mTask.Exception);
+			}
 			switch (mState)
 			{
 			case CreateWorldState.GeneratingMap:
+				if (traceLoad)
+				{
+					System.Console.WriteLine("[load] generating done -> settle");
+				}
 				mTask = Task.Factory.StartNew(delegate
 				{
 					GnomanEmpire.Instance.SettleLiquids();
@@ -64,6 +83,10 @@ public class CreateWorldLoadScreen : LoadScreen
 				mState = CreateWorldState.SettlingLiquids;
 				break;
 			case CreateWorldState.SettlingLiquids:
+				if (traceLoad)
+				{
+					System.Console.WriteLine("[load] settle done -> finish");
+				}
 				GnomanEmpire.Instance.FinishGeneratingWorld(mWorldOptions);
 				return;
 			}

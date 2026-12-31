@@ -100,6 +100,25 @@ public abstract class MobilePage
 		C.ListRow(rect, label, null, value, icon, null, chevron: false);
 	}
 
+	protected void InfoRowCharacter(string label, Character character, string value)
+	{
+		Rectangle rect = NextRow(RowH);
+		C.ListRow(rect, label, null, value, -1, null, chevron: false, spriteCharacter: character);
+	}
+
+	protected void InfoRowSprite(string label, string value, string itemID)
+	{
+		Rectangle rect = NextRow(RowH);
+		if (UI.TryItemSprite(itemID, null, out Rectangle src))
+		{
+			C.ListRow(rect, label, null, value, -1, null, chevron: false, spriteAtlas: UI.SpriteAtlas, spriteSource: src);
+		}
+		else
+		{
+			C.ListRow(rect, label, null, value, -1, null, chevron: false);
+		}
+	}
+
 	protected void ParagraphRow(string text, Color? color = null)
 	{
 		int inset = C.Ux(36);
@@ -210,16 +229,22 @@ public sealed class MainMenuPage : MobilePage
 		int h = body.Height;
 		int left = body.Left;
 		int top = body.Top;
-		C.Fill(new Rectangle(left, top, w, h), MobileColors.Bg);
+		C.Background(new Rectangle(left, top, w, h));
 		int previewY = top + C.Ux(520);
-		Texture2D preview = UI.BlurredPreview(new Rectangle(left, previewY, w, Math.Max(1, h - C.Ux(520))));
+		int previewH = Math.Max(1, h - C.Ux(520));
+		Rectangle previewClip = new Rectangle(left, previewY, w, previewH);
+		Texture2D preview = UI.BlurredPreview(previewClip);
 		if (preview != null)
 		{
-			int destH = Math.Max(1, (int)Math.Round((float)w * preview.Height / Math.Max(1, preview.Width)));
-			Rectangle dest = new Rectangle(left, previewY, w, destH);
-			C.PushClip(new Rectangle(left, previewY, w, h - C.Ux(520)));
+			// Aspect-fill crop so the blurred backdrop reaches the bottom edge
+			// instead of leaving a flat dead band under the buttons.
+			float scale = Math.Max((float)w / Math.Max(1, preview.Width), (float)previewH / Math.Max(1, preview.Height));
+			int destW = (int)Math.Ceiling(preview.Width * scale);
+			int destH = (int)Math.Ceiling(preview.Height * scale);
+			Rectangle dest = new Rectangle(left + (w - destW) / 2, previewY + (previewH - destH) / 2, destW, destH);
+			C.PushClip(previewClip);
 			C.Image(preview, dest, Color.White);
-			C.Fill(dest, new Color((byte)24, (byte)28, (byte)34, (byte)120));
+			C.Fill(previewClip, new Color((byte)24, (byte)28, (byte)34, (byte)150));
 			C.PopClip();
 		}
 		float titleSize = 118f * C.U;
@@ -630,7 +655,7 @@ public sealed class KingdomPage : MobilePage
 		Fortress fortress = game.Fortress;
 		Faction faction = game.World.AIDirector.PlayerFaction;
 		Section("Kingdom");
-		InfoRow("Name", faction.Name, MobileGlyphs.Kingdom);
+		InfoRow("Name", faction.Name);
 		InfoRow("World Seed", game.Map.WorldSeed.ToString());
 		string difficulty = game.World.DifficultySettings.DifficultyString();
 		if (game.World.DifficultySettings.DayChanged != uint.MaxValue)
@@ -641,7 +666,7 @@ public sealed class KingdomPage : MobilePage
 		Section("People");
 		int population = faction.Members.Count;
 		Rectangle popRow = NextRow(RowH);
-		C.ListRow(popRow, "Population", null, population.ToString(), MobileGlyphs.Population, delegate
+		C.ListRow(popRow, "Population", null, population.ToString(), -1, delegate
 		{
 			UI.PushPage(new PopulationPage(UI));
 		}, chevron: true);
@@ -662,12 +687,12 @@ public sealed class KingdomPage : MobilePage
 		InfoRow("Injured gnomes", injured.ToString());
 		InfoRow("Deceased", faction.DeceasedMembers.Count.ToString());
 		Section("Holdings");
-		InfoRow("Workshops", fortress.Workshops.Count.ToString(), MobileGlyphs.Workshop);
+		InfoRow("Workshops", fortress.Workshops.Count.ToString());
 		InfoRow("Farms", fortress.FarmManager.Farms.Count.ToString());
 		InfoRow("Pastures", fortress.PastureManager.Pastures.Count.ToString());
 		InfoRow("Stock worth", fortress.StockWealth.ToString());
 		InfoRow("Construction worth", fortress.ConstructionWealth.ToString());
-		InfoRow("Total worth", fortress.TotalWealth.ToString(), MobileGlyphs.Stocks);
+		InfoRow("Total worth", fortress.TotalWealth.ToString());
 		List<Workshop> workshops = fortress.Workshops;
 		if (workshops.Count > 0)
 		{
@@ -677,10 +702,20 @@ public sealed class KingdomPage : MobilePage
 				Workshop w = workshop;
 				Rectangle rect = NextRow(RowH);
 				string subtitle = w.Suspended ? "Suspended" : (w.Worker != null ? w.Worker.Name() : "No worker");
-				C.ListRow(rect, w.Name(), subtitle, null, MobileGlyphs.Workshop, delegate
+				if (UI.TryWorkshopSprite(w.WorkshopID, out Rectangle wsrc))
 				{
-					UI.PushPage(new WorkshopPage(UI, w));
-				}, chevron: true);
+					C.ListRow(rect, w.Name(), subtitle, null, -1, delegate
+					{
+						UI.PushPage(new WorkshopPage(UI, w));
+					}, chevron: true, spriteAtlas: UI.SpriteAtlas, spriteSource: wsrc);
+				}
+				else
+				{
+					C.ListRow(rect, w.Name(), subtitle, null, MobileGlyphs.Workshop, delegate
+					{
+						UI.PushPage(new WorkshopPage(UI, w));
+					}, chevron: true);
+				}
 			}
 		}
 	}
@@ -735,10 +770,20 @@ public sealed class StocksPage : MobilePage
 			TrackedItemGroup g = group;
 			int count = g.ItemCount.Value;
 			Rectangle rect = NextRow(RowH);
-			C.ListRow(rect, g.Name.Value, null, count.ToString(), MobileGlyphs.Stocks, delegate
+			if (UI.TryAnyItemSprite(g.AllowedItems.AllowedItems, out Rectangle gsrc))
 			{
-				UI.PushPage(new StockGroupPage(UI, g));
-			}, chevron: true);
+				C.ListRow(rect, g.Name.Value, null, count.ToString(), -1, delegate
+				{
+					UI.PushPage(new StockGroupPage(UI, g));
+				}, chevron: true, spriteAtlas: UI.SpriteAtlas, spriteSource: gsrc);
+			}
+			else
+			{
+				C.ListRow(rect, g.Name.Value, null, count.ToString(), MobileGlyphs.Stocks, delegate
+				{
+					UI.PushPage(new StockGroupPage(UI, g));
+				}, chevron: true);
+			}
 		}
 		Section("Totals");
 		AddCategory("Food", items.Food);
@@ -759,10 +804,20 @@ public sealed class StocksPage : MobilePage
 		int count = CountFor(ids);
 		HashSet<string> captured = new HashSet<string>(ids);
 		Rectangle rect = NextRow(RowH);
-		C.ListRow(rect, label, null, count.ToString(), MobileGlyphs.Stocks, delegate
+		if (UI.TryAnyItemSprite(ids, out Rectangle src))
 		{
-			UI.PushPage(new StockCategoryPage(UI, label, captured));
-		}, chevron: true);
+			C.ListRow(rect, label, null, count.ToString(), -1, delegate
+			{
+				UI.PushPage(new StockCategoryPage(UI, label, captured));
+			}, chevron: true, spriteAtlas: UI.SpriteAtlas, spriteSource: src);
+		}
+		else
+		{
+			C.ListRow(rect, label, null, count.ToString(), MobileGlyphs.Stocks, delegate
+			{
+				UI.PushPage(new StockCategoryPage(UI, label, captured));
+			}, chevron: true);
+		}
 	}
 }
 
@@ -806,10 +861,20 @@ public sealed class StockGroupPage : MobilePage
 			}
 			string id = itemID;
 			Rectangle rect = NextRow(RowH);
-			C.ListRow(rect, Item.GroupName(id), null, count.ToString(), MobileGlyphs.Stocks, delegate
+			if (UI.TryItemSprite(id, null, out Rectangle isrc))
 			{
-				UI.OpenStockItemSheet(id);
-			}, chevron: true);
+				C.ListRow(rect, Item.GroupName(id), null, count.ToString(), -1, delegate
+				{
+					UI.OpenStockItemSheet(id);
+				}, chevron: true, spriteAtlas: UI.SpriteAtlas, spriteSource: isrc);
+			}
+			else
+			{
+				C.ListRow(rect, Item.GroupName(id), null, count.ToString(), MobileGlyphs.Stocks, delegate
+				{
+					UI.OpenStockItemSheet(id);
+				}, chevron: true);
+			}
 			shown++;
 		}
 		if (shown == 0)
@@ -864,10 +929,20 @@ public sealed class StockCategoryPage : MobilePage
 			}
 			string id = itemID;
 			Rectangle rect = NextRow(RowH);
-			C.ListRow(rect, Item.GroupName(id), null, count.ToString(), MobileGlyphs.Stocks, delegate
+			if (UI.TryItemSprite(id, null, out Rectangle isrc))
 			{
-				UI.OpenStockItemSheet(id);
-			}, chevron: true);
+				C.ListRow(rect, Item.GroupName(id), null, count.ToString(), -1, delegate
+				{
+					UI.OpenStockItemSheet(id);
+				}, chevron: true, spriteAtlas: UI.SpriteAtlas, spriteSource: isrc);
+			}
+			else
+			{
+				C.ListRow(rect, Item.GroupName(id), null, count.ToString(), MobileGlyphs.Stocks, delegate
+				{
+					UI.OpenStockItemSheet(id);
+				}, chevron: true);
+			}
 			shown++;
 		}
 		if (shown == 0)
@@ -902,7 +977,7 @@ public sealed class PopulationPage : MobilePage
 				injured++;
 			}
 		}
-		InfoRow("Population", faction.Members.Count.ToString(), MobileGlyphs.Population);
+		InfoRow("Population", faction.Members.Count.ToString());
 		InfoRow("Idle", idle.ToString());
 		InfoRow("Injured", injured.ToString());
 		InfoRow("Deceased", faction.DeceasedMembers.Count.ToString());
@@ -936,10 +1011,10 @@ public sealed class PopulationPage : MobilePage
 				subtitle = "Idle";
 			}
 			Rectangle rect = NextRow(RowH);
-			C.ListRow(rect, c.NameAndTitle(), subtitle, null, MobileGlyphs.Character, delegate
+			C.ListRow(rect, c.NameAndTitle(), subtitle, null, -1, delegate
 			{
 				UI.PushPage(new CharacterPage(UI, c));
-			}, chevron: true);
+			}, chevron: true, spriteCharacter: c);
 		}
 	}
 }
@@ -1005,7 +1080,13 @@ public sealed class CharacterPage : MobilePage
 	{
 		Character c = mCharacter;
 		Section("Overview");
-		InfoRow("Name", c.Name(), MobileGlyphs.Character);
+		Rectangle hero = NextRow(C.Ux(168));
+		string heroSubtitle = c.Title();
+		if (string.IsNullOrEmpty(heroSubtitle))
+		{
+			heroSubtitle = "Gnome";
+		}
+		C.ListRow(hero, c.NameAndTitle(), heroSubtitle, null, -1, null, chevron: false, spriteCharacter: c);
 		InfoRow("Race", c.RaceDef.Name);
 		InfoRow("Gender", c.History.Gender.ToString());
 		InfoRow("Health", HealthText(c));
@@ -1109,8 +1190,8 @@ public sealed class MilitaryPage : MobilePage
 				soldiers++;
 			}
 		}
-		InfoRow("Squads", military.Squads.Count.ToString(), MobileGlyphs.Military);
-		InfoRow("Soldiers", soldiers.ToString(), MobileGlyphs.Character);
+		InfoRow("Squads", military.Squads.Count.ToString());
+		InfoRow("Soldiers", soldiers.ToString());
 		InfoRow("Guard Stations", military.GuardStations.Count.ToString());
 		InfoRow("Patrol Routes", military.PatrolRoutes.Count.ToString());
 		Section("Squads");
@@ -1168,7 +1249,7 @@ public sealed class SquadPage : MobilePage
 	protected override void DrawContent(Rectangle body)
 	{
 		Section("Squad");
-		InfoRow("Name", mSquad.Name, MobileGlyphs.Military);
+		InfoRow("Name", mSquad.Name);
 		Section("Members");
 		Character[] members = mSquad.Members;
 		for (int i = 0; i < members.Length; i++)
@@ -1178,10 +1259,10 @@ public sealed class SquadPage : MobilePage
 			if (c != null)
 			{
 				Character captured = c;
-				C.ListRow(rect, c.NameAndTitle(), "Position " + (i + 1), null, MobileGlyphs.Character, delegate
+				C.ListRow(rect, c.NameAndTitle(), "Position " + (i + 1), null, -1, delegate
 				{
 					UI.PushPage(new CharacterPage(UI, captured));
-				}, chevron: true);
+				}, chevron: true, spriteCharacter: c);
 			}
 			else
 			{
@@ -1347,7 +1428,7 @@ public sealed class WorkshopPage : MobilePage
 		GameDefs defs = GnomanEmpire.Instance.GameDefs;
 		WorkshopDef def = defs.WorkshopDef(w.WorkshopID);
 		Section("Workshop");
-		InfoRow("Name", w.Name(), MobileGlyphs.Workshop);
+		InfoRow("Name", w.Name());
 		string status = w.Suspended ? "Suspended" : (w.Worker != null ? "Worked by " + w.Worker.Name() : "Idle");
 		InfoRow("Status", status);
 		ToggleRow("Suspended", w.Suspended, delegate(bool value)
@@ -1387,16 +1468,37 @@ public sealed class WorkshopPage : MobilePage
 				}
 				string subtitle = string.IsNullOrEmpty(skillName) ? "" : ("Requires " + skillName + " " + c.RequiredSkillLevel);
 				Rectangle rect = NextRow(RowH);
-				C.ListRow(rect, label, subtitle, null, MobileGlyphs.Workshop, delegate
+				string workMaterial = "MATERIALID_NONE";
+				if (c.Components != null && c.Components.Length > 0 && c.Components[0] != null && c.Components[0].AllowedMaterials.Count > 0)
 				{
-					string materialID = "MATERIALID_NONE";
-					if (c.Components != null && c.Components.Length > 0 && c.Components[0] != null && c.Components[0].AllowedMaterials.Count > 0)
+					workMaterial = c.Components[0].AllowedMaterials[0];
+				}
+				if (UI.TryItemSprite(c.ItemID, workMaterial, out Rectangle craftSrc))
+				{
+					C.ListRow(rect, label, subtitle, null, -1, delegate
 					{
-						materialID = c.Components[0].AllowedMaterials[0];
-					}
-					w.CraftItem(c, materialID);
-					UI.Toast("Queued " + Item.GroupName(c.ItemID));
-				}, chevron: false);
+						string materialID = "MATERIALID_NONE";
+						if (c.Components != null && c.Components.Length > 0 && c.Components[0] != null && c.Components[0].AllowedMaterials.Count > 0)
+						{
+							materialID = c.Components[0].AllowedMaterials[0];
+						}
+						w.CraftItem(c, materialID);
+						UI.Toast("Queued " + Item.GroupName(c.ItemID));
+					}, chevron: false, spriteAtlas: UI.SpriteAtlas, spriteSource: craftSrc);
+				}
+				else
+				{
+					C.ListRow(rect, label, subtitle, null, MobileGlyphs.Workshop, delegate
+					{
+						string materialID = "MATERIALID_NONE";
+						if (c.Components != null && c.Components.Length > 0 && c.Components[0] != null && c.Components[0].AllowedMaterials.Count > 0)
+						{
+							materialID = c.Components[0].AllowedMaterials[0];
+						}
+						w.CraftItem(c, materialID);
+						UI.Toast("Queued " + Item.GroupName(c.ItemID));
+					}, chevron: false);
+				}
 			}
 		}
 		Section("Queue");
@@ -1413,7 +1515,23 @@ public sealed class WorkshopPage : MobilePage
 				string label = JobName(job);
 				string subtitle = (i == 0 ? "Next" : "Waiting") + (job.Repeat ? " · Repeat" : "");
 				Rectangle rect = NextRow(RowH);
-				C.ListRow(rect, label, subtitle, null, MobileGlyphs.Workshop, null, chevron: false);
+				string queueMaterial = "MATERIALID_NONE";
+				if (job.CraftableItem.ConversionMaterial != "MATERIALID_NONE")
+				{
+					queueMaterial = job.CraftableItem.ConversionMaterial;
+				}
+				else if (job.MaterialIDs != null && job.MaterialIDs.Count > 0)
+				{
+					queueMaterial = job.MaterialIDs[0];
+				}
+				if (UI.TryItemSprite(job.CraftableItem.ItemID, queueMaterial, out Rectangle queueSrc))
+				{
+					C.ListRow(rect, label, subtitle, null, -1, null, chevron: false, spriteAtlas: UI.SpriteAtlas, spriteSource: queueSrc);
+				}
+				else
+				{
+					C.ListRow(rect, label, subtitle, null, MobileGlyphs.Workshop, null, chevron: false);
+				}
 			}
 		}
 	}

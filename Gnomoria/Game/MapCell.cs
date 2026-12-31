@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using GameLibrary;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -35,7 +36,7 @@ public class MapCell
 
 	private bool mIsVisible;
 
-	private bool mHasBeenDrawn;
+	private int mHasBeenDrawn;
 
 	public float LightLevel;
 
@@ -163,12 +164,18 @@ public class MapCell
 	{
 		get
 		{
-			return mHasBeenDrawn;
+			return Volatile.Read(ref mHasBeenDrawn) != 0;
 		}
 		set
 		{
-			mHasBeenDrawn = value;
+			Volatile.Write(ref mHasBeenDrawn, value ? 1 : 0);
 		}
+	}
+
+	/// <summary>Atomically claims this cell for the current render task.</summary>
+	public bool TryMarkDrawn()
+	{
+		return Interlocked.Exchange(ref mHasBeenDrawn, 1) == 0;
 	}
 
 	public MapCell(string type)

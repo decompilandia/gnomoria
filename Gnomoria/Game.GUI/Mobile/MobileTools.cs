@@ -125,7 +125,7 @@ public static class MobileTools
 		build.Tools.Add(Tool("Ramp Up", 128, 64, HUD.OnBuild_RampUp));
 		build.Tools.Add(Tool("Ramp Down", 160, 64, HUD.OnBuild_RampDown));
 		build.Tools.Add(Tool("Scaffolding", 0, 64, HUD.OnBuild_Scaffolding));
-		build.Tools.Add(Tool("Well", 0, 64, HUD.OnBuild_Well));
+		build.Tools.Add(Tool("Well", 384, 32, HUD.OnBuild_Well));
 		list.Add(build);
 
 		MobileToolCategory zone = new MobileToolCategory

@@ -63,6 +63,10 @@ public sealed class MobileUI
 
 	private Texture2D mTimeAtlas;
 
+	private Texture2D mKeyedAtlas;
+
+	private Texture2D mKeyedAtlasSource;
+
 	private Texture2D mBlurredPreview;
 
 	private bool mPreviewCaptureTried;
@@ -216,7 +220,6 @@ public sealed class MobileUI
 		}
 		return sInstance.OnBackPressed();
 	}
-
 	private void ResetGraphics()
 	{
 		if (mCanvas != null)
@@ -227,6 +230,12 @@ public sealed class MobileUI
 		mLogo = null;
 		mActionAtlas = null;
 		mTimeAtlas = null;
+		if (mKeyedAtlas != null)
+		{
+			try { mKeyedAtlas.Dispose(); } catch { }
+			mKeyedAtlas = null;
+		}
+		mKeyedAtlasSource = null;
 		if (mBlurredPreview != null)
 		{
 			try { mBlurredPreview.Dispose(); } catch { }
@@ -275,6 +284,176 @@ public sealed class MobileUI
 	public Texture2D LogoTexture => mLogo;
 
 	public Texture2D TimeAtlas => mTimeAtlas;
+
+	public Texture2D SpriteAtlas
+	{
+		get
+		{
+			Texture2D source = GnomanEmpire.Instance.GameDefs?.Tilesheet;
+			if (source == null)
+			{
+				return null;
+			}
+			if (mKeyedAtlas != null && ReferenceEquals(mKeyedAtlasSource, source))
+			{
+				return mKeyedAtlas;
+			}
+			if (mKeyedAtlas != null)
+			{
+				try { mKeyedAtlas.Dispose(); } catch { }
+				mKeyedAtlas = null;
+			}
+			mKeyedAtlasSource = source;
+			try
+			{
+				// Desktop draws the tilesheet through PartialTint, which keys
+				// opaque magenta out and treats alpha 0 as opaque. Bake that
+				// into a private UI atlas so list sprites match the world's
+				// look without needing a shader on the mobile canvas. Work in
+				// horizontal strips to keep the temporary managed buffer small
+				// on phones (a full copy would be a 67 MB LOH allocation).
+				int width = source.Width;
+				int height = source.Height;
+				int strips = Math.Max(1, height / 32);
+				int rowsPerStrip = Math.Max(1, height / strips);
+				Texture2D keyed = new Texture2D(source.GraphicsDevice, width, height);
+				Color[] strip = new Color[width * rowsPerStrip];
+				for (int y = 0; y < height; y += rowsPerStrip)
+				{
+					int rows = Math.Min(rowsPerStrip, height - y);
+					int count = width * rows;
+					Rectangle band = new Rectangle(0, y, width, rows);
+					source.GetData(0, band, strip, 0, count);
+					for (int i = 0; i < count; i++)
+					{
+						Color c = strip[i];
+						if (c.R == 255 && c.G == 0 && c.B == 255 && c.A == 255)
+						{
+							strip[i] = new Color(0, 0, 0, 0);
+						}
+						else if (c.A == 0)
+						{
+							strip[i] = new Color(c.R, c.G, c.B, (byte)255);
+						}
+					}
+					keyed.SetData(0, band, strip, 0, count);
+				}
+				mKeyedAtlas = keyed;
+				return mKeyedAtlas;
+			}
+			catch (Exception ex)
+			{
+				System.Console.WriteLine("[sprite] keyed atlas failed: " + ex.Message);
+				mKeyedAtlasSource = null;
+				return null;
+			}
+		}
+	}
+
+	/// <summary>Resolve a real item sprite (tilesheet source rect) for list rows.</summary>
+	public bool TryItemSprite(string itemID, string materialID, out Rectangle source)
+	{
+		source = default(Rectangle);
+		if (string.IsNullOrEmpty(itemID))
+		{
+			return false;
+		}
+		GameDefs defs = GnomanEmpire.Instance.GameDefs;
+		ItemDef itemDef = defs?.ItemDef(itemID);
+		if (itemDef?.SpriteIDs == null || itemDef.SpriteIDs.Length == 0)
+		{
+			return false;
+		}
+		for (int i = 0; i < itemDef.SpriteIDs.Length; i++)
+		{
+			SpriteDesc desc = itemDef.SpriteIDs[i];
+			if (desc == null)
+			{
+				continue;
+			}
+			string spriteID = desc.GetSpriteID(materialID ?? string.Empty);
+			if (string.IsNullOrEmpty(spriteID) || spriteID == SpriteDesc.SPRITEID_NONE)
+			{
+				spriteID = desc.SpriteID;
+			}
+			if (string.IsNullOrEmpty(spriteID) || spriteID == SpriteDesc.SPRITEID_NONE)
+			{
+				continue;
+			}
+			SpriteDef sprite = defs.SpriteDef(spriteID);
+			if (sprite != null && sprite.SourceRectangle.Width > 0 && sprite.SourceRectangle.Height > 0)
+			{
+				source = sprite.SourceRectangle;
+				return true;
+			}
+			if (desc.SpriteIDByMaterialID != null)
+			{
+				foreach (string alt in desc.SpriteIDByMaterialID.Values)
+				{
+					SpriteDef altSprite = defs.SpriteDef(alt);
+					if (altSprite != null && altSprite.SourceRectangle.Width > 0)
+					{
+						source = altSprite.SourceRectangle;
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	public bool TryAnyItemSprite(IEnumerable<string> itemIDs, out Rectangle source)
+	{
+		source = default(Rectangle);
+		if (itemIDs == null)
+		{
+			return false;
+		}
+		List<string> sorted = new List<string>(itemIDs);
+		sorted.Sort(StringComparer.OrdinalIgnoreCase);
+		for (int i = 0; i < sorted.Count; i++)
+		{
+			if (TryItemSprite(sorted[i], null, out source))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public bool TryWorkshopSprite(string workshopID, out Rectangle source)
+	{
+		source = default(Rectangle);
+		GameDefs defs = GnomanEmpire.Instance.GameDefs;
+		WorkshopDef def = defs?.WorkshopDef(workshopID);
+		if (def?.Tiles == null)
+		{
+			return false;
+		}
+		for (int i = 0; i < def.Tiles.Length; i++)
+		{
+			WorkshopTile tile = def.Tiles[i];
+			if (tile?.TileParts == null)
+			{
+				continue;
+			}
+			for (int j = 0; j < tile.TileParts.Length; j++)
+			{
+				WorkshopTilePart part = tile.TileParts[j];
+				if (part == null || string.IsNullOrEmpty(part.SpriteID) || part.SpriteID == SpriteDesc.SPRITEID_NONE)
+				{
+					continue;
+				}
+				SpriteDef sprite = defs.SpriteDef(part.SpriteID);
+				if (sprite != null && sprite.SourceRectangle.Width > 0)
+				{
+					source = sprite.SourceRectangle;
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
 	/// <summary>Blurred live-map backdrop for the main menu (captured once,
 	/// downscaled 4x then upscaled with linear sampling = cheap blur).</summary>
@@ -1188,7 +1367,7 @@ public sealed class MobileUI
 	{
 		int w = c.Width;
 		int h = c.Height;
-		c.Fill(new Rectangle(0, 0, w, h), MobileColors.BackgroundSolid);
+		c.Background(new Rectangle(0, 0, w, h));
 		int cy = h / 2;
 		c.TextIn("GNOMORIA", new Rectangle(20, cy - c.Ux(150), w - 40, c.Ux(118)), MobileCanvas.SizeTitle(c.U) * 1.6f, MobileTextStyle.Bold, MobileColors.Text, 1);
 		c.Fill(new Rectangle((w - c.Ux(520)) / 2, cy - c.Ux(16), c.Ux(520), Math.Max(2, c.Ux(4))), MobileColors.Accent);
@@ -1229,7 +1408,7 @@ public sealed class MobileUI
 		}
 		else
 		{
-			c.Fill(new Rectangle(0, 0, w, h), MobileColors.BackgroundSolid);
+			c.Background(new Rectangle(0, 0, w, h));
 			DrawPageHeader(c, page);
 			int margin = c.Ux(36);
 			body = new Rectangle(margin, HeaderH + c.Ux(16), Math.Max(40, w - margin * 2), Math.Max(0, h - HeaderH - c.Ux(22)));
@@ -1336,7 +1515,7 @@ public sealed class MobileUI
 			Rectangle src = paused ? new Rectangle(0, 0, 16, 16) : new Rectangle(0, 16, 16, 16);
 			Color tint = paused ? new Color(32, 26, 12, 255) : MobileColors.Text;
 			int iconSize = c.Ux(44);
-			c.DrawAtlas(mTimeAtlas, src, new Rectangle(pauseRect.Left + (pauseRect.Width - iconSize) / 2, pauseRect.Top + (pauseRect.Height - iconSize) / 2, iconSize, iconSize), tint);
+			c.DrawAtlasCrisp(mTimeAtlas, src, new Rectangle(pauseRect.Left + (pauseRect.Width - iconSize) / 2, pauseRect.Top + (pauseRect.Height - iconSize) / 2, iconSize, iconSize), tint);
 		}
 		else
 		{
@@ -1435,7 +1614,7 @@ public sealed class MobileUI
 			new Rectangle(224, 32, 32, 32),
 			new Rectangle(0, 0, 32, 32)
 		};
-		int[] glyphs = new int[6] { MobileGlyphs.Kingdom, MobileGlyphs.Stocks, MobileGlyphs.Population, MobileGlyphs.Military, MobileGlyphs.Events, MobileGlyphs.Help };
+		int[] glyphs = new int[6] { MobileGlyphs.Kingdom, MobileGlyphs.Stocks, MobileGlyphs.Population, MobileGlyphs.Military, MobileGlyphs.Save, MobileGlyphs.Help };
 		int cellW = w / 6;
 		int startX = (w - cellW * 6) / 2;
 		int iconSize = c.Ux(52);
@@ -1452,13 +1631,14 @@ public sealed class MobileUI
 			}
 			Color color = active ? MobileColors.Accent : MobileColors.Text;
 			Rectangle iconRect = new Rectangle(cell.Left + (cell.Width - iconSize) / 2, cell.Top + c.Ux(14), iconSize, iconSize);
-			if (mActionAtlas != null)
+			if (mActionAtlas != null && i2 < 4)
 			{
 				DrawAtlas(mActionAtlas, tiles[i2], iconRect);
 			}
 			else
 			{
-				c.DrawGlyph(glyphs[i2], iconRect, color);
+				Rectangle glyphRect = new Rectangle(iconRect.Left + c.Ux(6), iconRect.Top + c.Ux(6), iconRect.Width - c.Ux(12), iconRect.Height - c.Ux(12));
+				c.DrawGlyph(glyphs[i2], glyphRect, active ? MobileColors.Accent : MobileColors.Muted);
 			}
 			c.TextIn(labels[i2], new Rectangle(cell.Left, cell.Top + labelY, cell.Width, c.Ux(44)), c.SizeSmallPx, MobileTextStyle.Regular, color, 1);
 			c.Hit(cell, delegate
@@ -1565,12 +1745,11 @@ public sealed class MobileUI
 		c.DrawGlyph(glyph, new Rectangle(tile.Left + (tile.Width - size) / 2, tile.Top + (tile.Height - size) / 2, size, size), MobileColors.Accent);
 	}
 
-	private void DrawAtlas(Texture2D atlas, Rectangle source, Rectangle dest)
+	private void DrawAtlas(Texture2D atlas, Rectangle source, Rectangle dest, Color? tint = null)
 	{
 		if (atlas != null && dest.Width > 0 && dest.Height > 0)
 		{
-			// use canvas sprite batch via Image by drawing through reflection-free helper: add via canvas primitive
-			mCanvas.DrawAtlas(atlas, source, dest, Color.White);
+			mCanvas.DrawAtlasCrisp(atlas, source, dest, tint ?? Color.White);
 		}
 	}
 
@@ -1942,10 +2121,10 @@ public sealed class MobileUI
 				}
 				Character captured = character;
 				Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
-				c.ListRow(row, captured.NameAndTitle(), "Gnome", null, MobileGlyphs.Character, delegate
+				c.ListRow(row, captured.NameAndTitle(), "Gnome", null, -1, delegate
 				{
 					OpenCharacterActions(captured);
-				}, chevron: true);
+				}, chevron: true, spriteCharacter: captured);
 				y += SheetRow(c) + RowGap;
 			}
 		}
@@ -1962,19 +2141,35 @@ public sealed class MobileUI
 				if (obj is Workshop workshop)
 				{
 					Workshop w = workshop;
-					c.ListRow(row, w.Name(), "Workshop", null, MobileGlyphs.Workshop, delegate
+					Action openWorkshop = delegate
 					{
 						CloseSheet();
 						PushPage(new WorkshopPage(this, w));
-					}, chevron: true);
+					};
+					if (TryWorkshopSprite(w.WorkshopID, out Rectangle wsrc))
+					{
+						c.ListRow(row, w.Name(), "Workshop", null, -1, openWorkshop, chevron: true, spriteAtlas: SpriteAtlas, spriteSource: wsrc);
+					}
+					else
+					{
+						c.ListRow(row, w.Name(), "Workshop", null, MobileGlyphs.Workshop, openWorkshop, chevron: true);
+					}
 				}
 				else if (obj is Item item)
 				{
 					Item it = item;
-					c.ListRow(row, it.Name(), "Item", null, MobileGlyphs.Stocks, delegate
+					Action openItem = delegate
 					{
 						OpenItemSheet(it);
-					}, chevron: true);
+					};
+					if (TryItemSprite(it.ItemID, it.MaterialID, out Rectangle isrc))
+					{
+						c.ListRow(row, it.Name(), "Item", null, -1, openItem, chevron: true, spriteAtlas: SpriteAtlas, spriteSource: isrc);
+					}
+					else
+					{
+						c.ListRow(row, it.Name(), "Item", null, MobileGlyphs.Stocks, openItem, chevron: true);
+					}
 				}
 				else
 				{
@@ -2033,7 +2228,7 @@ public sealed class MobileUI
 		{
 			subtitle = "Gnome";
 		}
-		c.ListRow(info, character.NameAndTitle(), subtitle, null, -1, null, chevron: false);
+		c.ListRow(info, character.NameAndTitle(), subtitle, null, -1, null, chevron: false, spriteCharacter: character);
 		y += SheetRow(c) + RowGap;
 		y = DrawActionRow(c, content, y, "Center Camera", MobileGlyphs.Center, delegate
 		{
@@ -2126,7 +2321,14 @@ public sealed class MobileUI
 				name = kv2.Key;
 			}
 			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
-			c.ListRow(row, name, null, kv2.Value.Count + "x", -1, null, chevron: false);
+			if (TryItemSprite(itemID, kv2.Key, out Rectangle matSrc))
+			{
+				c.ListRow(row, name, null, kv2.Value.Count + "x", -1, null, chevron: false, spriteAtlas: SpriteAtlas, spriteSource: matSrc);
+			}
+			else
+			{
+				c.ListRow(row, name, null, kv2.Value.Count + "x", -1, null, chevron: false);
+			}
 			y += SheetRow(c) + RowGap;
 		}
 		return y - startY;

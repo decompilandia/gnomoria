@@ -14,6 +14,8 @@ namespace Game;
 
 public class Map
 {
+	private static readonly bool sTrace = Environment.GetEnvironmentVariable("GNOMORIA_TRACE") == "1";
+
 	private struct DrawCell
 	{
 		public Vector3 Position;
@@ -148,19 +150,17 @@ public class Map
 			}
 			if ((cell.IsVisible && cell.BlocksVerticalLOS()) || (!cell.IsVisible && map.OpaqueHiddenBlocks && (!flag3 || !cell.IsAir())))
 			{
-				if (!cell.HasBeenDrawn)
+				if (cell.TryMarkDrawn())
 				{
 					AddPosition(new Vector3(col, row, level), mPositions);
-					cell.HasBeenDrawn = true;
 				}
 				return;
 			}
 			if ((!cell.BlocksVerticalLOS() || (!cell.IsVisible && !map.OpaqueHiddenBlocks)) && cell.HasStuffToDraw())
 			{
-				if (!cell.HasBeenDrawn)
+				if (cell.TryMarkDrawn())
 				{
 					AddPosition(new Vector3(col, row, level), mPositions);
-					cell.HasBeenDrawn = true;
 				}
 			}
 			col -= (int)vector.X;
@@ -192,10 +192,9 @@ public class Map
 				}
 				if ((cell.IsVisible && cell.BlocksVerticalLOS()) || (!cell.IsVisible && map.OpaqueHiddenBlocks && (!flag3 || !cell.IsAir())))
 				{
-					if (!cell.HasBeenDrawn)
+					if (cell.TryMarkDrawn())
 					{
 						AddPosition(new Vector3(col, row, level), mPositions);
-						cell.HasBeenDrawn = true;
 					}
 					if (!flag6)
 					{
@@ -235,28 +234,25 @@ public class Map
 			{
 				if (cell2.BlocksLOS())
 				{
-					if (!cell2.HasBeenDrawn)
+					if (cell2.TryMarkDrawn())
 					{
 						AddPosition(vector2, mPositions);
-						cell2.HasBeenDrawn = true;
 					}
 					return false;
 				}
 				if (cell2.HasStuffToDraw())
 				{
-					if (!cell2.HasBeenDrawn)
+					if (cell2.TryMarkDrawn())
 					{
 						AddPosition(vector2, mPositions);
-						cell2.HasBeenDrawn = true;
 					}
 				}
 			}
 			else if (cell2 != null && cell2.HasStuffToDraw())
 			{
-				if (!cell2.HasBeenDrawn)
+				if (cell2.TryMarkDrawn())
 				{
 					AddPosition(vector2, mPositions);
-					cell2.HasBeenDrawn = true;
 				}
 			}
 			return true;
@@ -838,13 +834,25 @@ public class Map
 		}
 		mRenderTaskCount = num4;
 		mRenderTaskAction ??= RenderTaskAt;
+		bool traceDraw = sTrace;
+		if (traceDraw)
+		{
+			Console.WriteLine($"[draw] tasks={num4} rect={rectangle.Width}x{rectangle.Height}");
+		}
 		if (num4 == 1)
 		{
+			FreezeWatchdog.Stage("Draw.map.render");
 			mRenderTasks[0].Render();
 		}
 		else if (num4 > 1)
 		{
+			FreezeWatchdog.Stage("Draw.map.parallel");
 			Parallel.For(0, num4, mRenderTaskAction);
+		}
+		FreezeWatchdog.Stage("Draw.map.sort");
+		if (traceDraw)
+		{
+			Console.WriteLine("[draw] render done");
 		}
 		int total = 0;
 		if (Perf.Enabled)
@@ -866,6 +874,10 @@ public class Map
 			}
 		}
 		EnsureDrawBuffers(total);
+		if (traceDraw)
+		{
+			Console.WriteLine($"[draw] total={total}");
+		}
 		int offset = 0;
 		for (int k = 0; k < num4; k++)
 		{
@@ -876,6 +888,10 @@ public class Map
 			}
 		}
 		DrawCell[] sorted = SortDrawCells(total);
+		if (traceDraw)
+		{
+			Console.WriteLine("[draw] sorted");
+		}
 		for (int k = 0; k < total; k++)
 		{
 			DrawCell item = sorted[k];

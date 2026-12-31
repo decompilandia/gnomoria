@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Game.GUI.Controls;
+using GameLibrary;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -69,6 +70,10 @@ public sealed class MobileCanvas : IDisposable
 
 	private Texture2D mRoundLarge;
 
+	private Texture2D mGradient;
+
+	private SamplerState mSampler;
+
 	private bool mBatching;
 
 	private bool mDisposed;
@@ -97,6 +102,8 @@ public sealed class MobileCanvas : IDisposable
 		mPixel.SetData(new Color[1] { Color.White });
 		mRoundSmall = CreateRoundTexture(device, 8);
 		mRoundLarge = CreateRoundTexture(device, 32);
+		mGradient = CreateGradientTexture(device);
+		mSampler = SamplerState.LinearClamp;
 		mFont = NotoFont.TryLoad(device, this);
 	}
 
@@ -168,6 +175,32 @@ public sealed class MobileCanvas : IDisposable
 		return texture;
 	}
 
+	private static Texture2D CreateGradientTexture(GraphicsDevice device)
+	{
+		int height = 256;
+		Texture2D texture = new Texture2D(device, 1, height);
+		Color[] data = new Color[height];
+		for (int y = 0; y < height; y++)
+		{
+			float t = (float)y / (height - 1);
+			data[y] = new Color(
+				(int)MathHelper.Lerp(31f, 17f, t),
+				(int)MathHelper.Lerp(37f, 21f, t),
+				(int)MathHelper.Lerp(45f, 27f, t),
+				255);
+		}
+		texture.SetData(data);
+		return texture;
+	}
+
+	public void Background(Rectangle rect)
+	{
+		if (rect.Width > 0 && rect.Height > 0)
+		{
+			mBatch.Draw(mGradient, rect, Color.White);
+		}
+	}
+
 	public void Begin()
 	{
 		Hits.Clear();
@@ -194,8 +227,25 @@ public sealed class MobileCanvas : IDisposable
 			mDevice.ScissorRectangle = ToPixels(mClips.Peek());
 			state = mClipState;
 		}
-		mBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.LinearClamp, null, state, null, mTransform);
+		mBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, mSampler, null, state, null, mTransform);
 		mBatching = true;
+	}
+
+	public void FlushForSampler(SamplerState sampler)
+	{
+		if (mSampler == sampler)
+		{
+			return;
+		}
+		if (mBatching)
+		{
+			mBatch.End();
+		}
+		mSampler = sampler;
+		if (mBatching)
+		{
+			BeginBatch();
+		}
 	}
 
 	/// <summary>Flush now (clip/texture-boundary safety) and restart with the current clip.</summary>
@@ -317,14 +367,14 @@ public sealed class MobileCanvas : IDisposable
 		mBatch.Draw(mRoundLarge, new Rectangle(x + w - r, y + h - r, r, r), new Rectangle(SrcRight, SrcBottom, SrcR, SrcR), color);
 		if (w > r * 2)
 		{
-			mBatch.Draw(mRoundLarge, new Rectangle(x + r, y, w - r * 2, r), new Rectangle(SrcC, 0, 1, SrcSide), color);
-			mBatch.Draw(mRoundLarge, new Rectangle(x + r, y + h - r, w - r * 2, r), new Rectangle(SrcC, SrcBottom, 1, SrcSide), color);
+			mBatch.Draw(mRoundLarge, new Rectangle(x + r, y, w - r * 2, r), new Rectangle(SrcC, SrcC, 1, 1), color);
+			mBatch.Draw(mRoundLarge, new Rectangle(x + r, y + h - r, w - r * 2, r), new Rectangle(SrcC, SrcC, 1, 1), color);
 			mBatch.Draw(mRoundLarge, new Rectangle(x + r, y + r, w - r * 2, h - r * 2), new Rectangle(SrcC, SrcC, 1, 1), color);
 		}
 		if (h > r * 2)
 		{
-			mBatch.Draw(mRoundLarge, new Rectangle(x, y + r, r, h - r * 2), new Rectangle(0, SrcC, SrcSide, 1), color);
-			mBatch.Draw(mRoundLarge, new Rectangle(x + w - r, y + r, r, h - r * 2), new Rectangle(SrcRight, SrcC, SrcSide, 1), color);
+			mBatch.Draw(mRoundLarge, new Rectangle(x, y + r, r, h - r * 2), new Rectangle(SrcC, SrcC, 1, 1), color);
+			mBatch.Draw(mRoundLarge, new Rectangle(x + w - r, y + r, r, h - r * 2), new Rectangle(SrcC, SrcC, 1, 1), color);
 		}
 	}
 
@@ -367,6 +417,64 @@ public sealed class MobileCanvas : IDisposable
 		{
 			mBatch.Draw(texture, dest, source, color);
 		}
+	}
+
+	/// <summary>Nearest-neighbour atlas draw for crisp pixel-art icons.</summary>
+	public void DrawAtlasCrisp(Texture2D texture, Rectangle source, Rectangle dest, Color color)
+	{
+		if (texture == null || source.Width <= 0 || source.Height <= 0 || dest.Width <= 0 || dest.Height <= 0)
+		{
+			return;
+		}
+		FlushForSampler(SamplerState.PointClamp);
+		mBatch.Draw(texture, dest, source, color);
+		FlushForSampler(SamplerState.LinearClamp);
+	}
+
+	private void DrawCharacterIcon(Character character, Rectangle dest)
+	{
+		GameDefs defs = GnomanEmpire.Instance.GameDefs;
+		Texture2D atlas = MobileUI.Instance?.SpriteAtlas ?? defs?.Tilesheet;
+		if (atlas == null || character.Body == null)
+		{
+			return;
+		}
+		List<BodySectionTiles> tiles = character.Body.GetTiles();
+		if (tiles == null || tiles.Count == 0)
+		{
+			return;
+		}
+		tiles.Sort(delegate(BodySectionTiles a, BodySectionTiles b)
+		{
+			return b.DrawOrder.CompareTo(a.DrawOrder);
+		});
+		float scale = Math.Min(dest.Height / 46f, dest.Width / 38f);
+		Vector2 center = new Vector2(dest.Center.X, dest.Center.Y);
+		PushClip(dest);
+		FlushForSampler(SamplerState.PointClamp);
+		for (int i = 0; i < tiles.Count; i++)
+		{
+			BodySectionTiles tile = tiles[i];
+			if (tile?.BodyTile == null)
+			{
+				continue;
+			}
+			SpriteDef sprite = defs.SpriteDef(tile.BodyTile.SpriteID);
+			if (sprite == null || sprite.SourceRectangle.Width <= 0 || sprite.SourceRectangle.Height <= 0)
+			{
+				continue;
+			}
+			Vector2 pos = center + sprite.Offset * scale;
+			Rectangle src = sprite.SourceRectangle;
+			Rectangle dst = new Rectangle(
+				(int)Math.Round(pos.X - src.Width * scale * 0.5f),
+				(int)Math.Round(pos.Y - src.Height * scale * 0.5f),
+				Math.Max(1, (int)Math.Round(src.Width * scale)),
+				Math.Max(1, (int)Math.Round(src.Height * scale)));
+			mBatch.Draw(atlas, dst, src, tile.BodyTile.Color);
+		}
+		FlushForSampler(SamplerState.LinearClamp);
+		PopClip();
 	}
 
 	// ----------------------------------------------------------------- text
@@ -820,7 +928,7 @@ public sealed class MobileCanvas : IDisposable
 		TextIn(title.ToUpperInvariant(), rect, caps, MobileTextStyle.Bold, MobileColors.Accent, 0, 0);
 	}
 
-	public void ListRow(Rectangle rect, string title, string subtitle, string value, int icon, Action action, bool chevron = true, bool selected = false, bool accent = false)
+	public void ListRow(Rectangle rect, string title, string subtitle, string value, int icon, Action action, bool chevron = true, bool selected = false, bool accent = false, Texture2D spriteAtlas = null, Rectangle spriteSource = default(Rectangle), Character spriteCharacter = null)
 	{
 		Color bg = selected ? MobileColors.RowActive : (accent ? MobileColors.RowAccent : MobileColors.Row);
 		Panel(rect, bg, Ux(16));
@@ -829,11 +937,34 @@ public sealed class MobileCanvas : IDisposable
 			Fill(new Rectangle(rect.Left + Ux(2), rect.Top + Ux(10), Math.Max(2, Ux(3)), Math.Max(0, rect.Height - Ux(20))), MobileColors.Accent);
 		}
 		int textLeft = rect.Left + Ux(36);
-		if (icon >= 0)
+		bool hasSprite = spriteCharacter != null || (spriteAtlas != null && spriteSource.Width > 0 && spriteSource.Height > 0);
+		if (icon >= 0 || hasSprite)
 		{
 			Rectangle iconRect = new Rectangle(rect.Left + Ux(18), rect.Top + (rect.Height - Ux(60)) / 2, Ux(60), Ux(60));
 			Panel(iconRect, MobileColors.Surface2, Ux(14));
-			DrawGlyph(icon, new Rectangle(iconRect.Left + Ux(12), iconRect.Top + Ux(12), iconRect.Width - Ux(24), iconRect.Height - Ux(24)), MobileColors.Accent);
+			if (spriteCharacter != null)
+			{
+				DrawCharacterIcon(spriteCharacter, iconRect);
+			}
+			else if (spriteAtlas != null && spriteSource.Width > 0 && spriteSource.Height > 0)
+			{
+				int pad = Ux(7);
+				int innerW = Math.Max(1, iconRect.Width - pad * 2);
+				int innerH = Math.Max(1, iconRect.Height - pad * 2);
+				float fit = Math.Min((float)innerW / spriteSource.Width, (float)innerH / spriteSource.Height);
+				int drawW = Math.Max(1, (int)Math.Round(spriteSource.Width * fit));
+				int drawH = Math.Max(1, (int)Math.Round(spriteSource.Height * fit));
+				Rectangle spriteDest = new Rectangle(
+					iconRect.Left + (iconRect.Width - drawW) / 2,
+					iconRect.Top + (iconRect.Height - drawH) / 2,
+					drawW,
+					drawH);
+				DrawAtlasCrisp(spriteAtlas, spriteSource, spriteDest, Color.White);
+			}
+			else
+			{
+				DrawGlyph(icon, new Rectangle(iconRect.Left + Ux(12), iconRect.Top + Ux(12), iconRect.Width - Ux(24), iconRect.Height - Ux(24)), MobileColors.Accent);
+			}
 			textLeft = rect.Left + Ux(96);
 		}
 		int chevronReserve = chevron ? Ux(52) : 0;
@@ -914,6 +1045,7 @@ public sealed class MobileCanvas : IDisposable
 		mPixel?.Dispose();
 		mRoundSmall?.Dispose();
 		mRoundLarge?.Dispose();
+		mGradient?.Dispose();
 	}
 }
 

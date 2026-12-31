@@ -6,6 +6,8 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.Permissions;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Game.Common;
 using Game.GUI;
@@ -53,6 +55,36 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	private Task mTask;
 
+	// Guards simulation/draw-visible game state against the Android lifecycle
+	// callback (which runs on the UI thread) when it captures a save snapshot.
+	private readonly object mStateLock = new object();
+
+	// Serializes background writes. Only one snapshot may be pending and one
+	// writer may run: a newer save replaces an older pending one, so saves
+	// never overlap, never clobber each other, and memory stays bounded.
+	private readonly object mSaveLock = new object();
+
+	private PendingSave mPendingSave;
+
+	private Task mSaveWorkerTask;
+
+	private bool mSaveWorkerRunning;
+
+	private sealed class PendingSave
+	{
+		public byte[] HeaderBuffer;
+
+		public byte[] DataBuffer;
+
+		public string TempPath;
+
+		public string TargetPath;
+	}
+
+	private static readonly bool sTrace = Environment.GetEnvironmentVariable("GNOMORIA_TRACE") == "1";
+
+	private long mLastFrameTick;
+
 	private double mSampleTime;
 
 	private float mNumberOfFrames;
@@ -82,6 +114,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private bool mAutoSaveDone;
 
 	private bool mFirstFrameReported;
+
+	private int mTraceDrawFrame;
+
+	private long mTraceUpdateSecond;
 
 	private Texture2D mDiagnosticsBackground;
 
@@ -121,6 +157,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 #if ANDROID
 	private bool mResumeAfterBackground;
+
+	private bool mInBackground;
 #endif
 
 	private static GnomanEmpire mInstance;
@@ -346,6 +384,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	{
 		try
 		{
+			FreezeWatchdog.Start(SaveFolderPath() + "freeze.log");
+			StartSaveStressThreadIfRequested();
 			GameDiagnostics.ReportStage("inicializando...");
 			mSettings = new GameSettings();
 			if (mBenchDays > 0f)
@@ -426,6 +466,25 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	protected override void Update(GameTime gameTime)
 	{
+		long frameStart = Environment.TickCount64;
+		lock (mStateLock)
+		{
+			UpdateFrame(gameTime);
+		}
+		long frameEnd = Environment.TickCount64;
+		FreezeWatchdog.Beat();
+		FreezeWatchdog.Stage("idle");
+		if (mLastFrameTick != 0L)
+		{
+			FreezeWatchdog.FrameGap(frameEnd - mLastFrameTick, "Update");
+		}
+		mLastFrameTick = frameEnd;
+		FreezeWatchdog.SlowOperation("Update", frameEnd - frameStart);
+	}
+
+	private void UpdateFrame(GameTime gameTime)
+	{
+		FreezeWatchdog.Stage("Update.start");
 		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
 		long perfFrameStart = 0L;
 		long perfFrameAlloc = 0L;
@@ -435,6 +494,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			perfFrameAlloc = Perf.Alloc();
 		}
 		UpdateFPS(dt);
+		if (sTrace && (Environment.TickCount64 / 1000) != mTraceUpdateSecond)
+		{
+			mTraceUpdateSecond = Environment.TickCount64 / 1000;
+			Console.WriteLine($"[tick] state={mState} day={mWorld?.Region?.Day} paused={mWorld?.Paused?.Value}");
+		}
+		FreezeWatchdog.Stage("Update.input");
 		if (Perf.Enabled)
 		{
 			long t = Perf.Now();
@@ -449,8 +514,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		// InputManager polls TouchPanel once per frame (MouseHelper); MobileUI
 		// must consume that same snapshot, never call TouchPanel.GetState()
 		// again or MonoGame ages Pressed -> Moved and gestures are lost.
+		FreezeWatchdog.Stage("Update.mobileUI");
 		Game.GUI.Mobile.MobileUI.Instance?.Update(gameTime);
 #endif
+		FreezeWatchdog.Stage("Update.gui");
 		if (Perf.Enabled)
 		{
 			long t = Perf.Now();
@@ -461,6 +528,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			mGuiManager.Update(gameTime);
 		}
+		FreezeWatchdog.Stage("Update.audio");
 		if (Perf.Enabled)
 		{
 			long t = Perf.Now();
@@ -476,6 +544,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			mTask = null;
 		}
+		FreezeWatchdog.Stage("Update.state");
 		switch (mState)
 		{
 		case GameState.MainMenu:
@@ -508,6 +577,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			PreviewMap(createWorldOptions); break;
 		}
 		}
+		FreezeWatchdog.Stage("Update.baseUpdate");
 		base.Update(gameTime);
 		if (Perf.Enabled)
 		{
@@ -545,7 +615,16 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				filename = files.Length > 0 ? Path.GetFileName(files[files.Length - 1]) : "world01.sav";
 			}
 			Console.WriteLine("[autoload] StartLoadingGame " + filename);
-			StartLoadingGame(filename);
+#if ANDROID
+			if (Game.GUI.Mobile.MobileUI.Instance != null)
+			{
+				Game.GUI.Mobile.MobileUI.Instance.LoadGame(filename, fallen: false);
+			}
+			else
+#endif
+			{
+				StartLoadingGame(filename);
+			}
 			return;
 		}
 		if (!mAutoStarted && Environment.GetEnvironmentVariable("GNOMORIA_AUTOSTART") == "1" && (mTask == null || mTask.IsCompleted))
@@ -558,7 +637,16 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				options.Seed = mBenchSeed;
 			}
 			Console.WriteLine("[autostart] StartNewGame seed=" + options.Seed);
-			StartNewGame(options);
+#if ANDROID
+			if (Game.GUI.Mobile.MobileUI.Instance != null)
+			{
+				Game.GUI.Mobile.MobileUI.Instance.StartNewGame(options);
+			}
+			else
+#endif
+			{
+				StartNewGame(options);
+			}
 		}
 	}
 
@@ -593,6 +681,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			{
 				mWorld.Update(dt2);
 			}
+			FreezeWatchdog.Stage("Update.entityManager");
 			if (!mWorld.Paused)
 			{
 				mEntityManager.Update(dt2);
@@ -601,6 +690,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			{
 				mEntityManager.Update(0f);
 			}
+			FreezeWatchdog.Stage("Update.playing");
 			if (countTick)
 			{
 				long allocDelta = Perf.Alloc() - allocStart;
@@ -824,35 +914,85 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		mAutoSaveTimer += dt;
 		if (mAutoSaveTimer >= mAutoSaveDelay)
 		{
-			mAutoSaveDone = true;
+			bool repeat = Environment.GetEnvironmentVariable("GNOMORIA_SAVE_REPEAT") == "1";
+			if (!repeat)
+			{
+				mAutoSaveDone = true;
+			}
+			else
+			{
+				mAutoSaveTimer = 0f;
+			}
 			Console.WriteLine($"[autosave] trigger world={mCurrentWorld} day={mWorld.Region.Day} time={mWorld.Region.TimeString()} paused={mWorld.Paused.Value}");
 			SaveGame();
 		}
 	}
 
-#if ANDROID
-	private void OnAndroidActivityPaused(object sender, EventArgs args)
+	private void StartSaveStressThreadIfRequested()
 	{
-		if (mState != GameState.SinglePlayerGame || mWorld?.Region == null)
+		string raw = Environment.GetEnvironmentVariable("GNOMORIA_SAVE_STRESS_MS");
+		if (string.IsNullOrEmpty(raw) || !int.TryParse(raw, out int intervalMs) || intervalMs <= 0)
 		{
 			return;
 		}
-		mResumeAfterBackground = !mWorld.Paused.Value;
-		mWorld.Paused.Value = true;
-		if ((mTask == null || mTask.IsCompleted) && !string.IsNullOrEmpty(mCurrentWorld))
+		Console.WriteLine($"[stress] save thread armed intervalMs={intervalMs}");
+		Thread thread = new Thread((ThreadStart)delegate
 		{
-			Console.WriteLine($"[lifecycle] app paused: autosave {mCurrentWorld}");
-			SaveGame();
+			while (true)
+			{
+				Thread.Sleep(intervalMs);
+				try
+				{
+					SaveGame();
+				}
+				catch (Exception ex)
+				{
+					Console.WriteLine("[stress] save error: " + ex);
+				}
+			}
+		});
+		thread.IsBackground = true;
+		thread.Name = "SaveStress";
+		thread.Start();
+	}
+
+#if ANDROID
+	private void OnAndroidActivityPaused(object sender, EventArgs args)
+	{
+		lock (mStateLock)
+		{
+			if (mInBackground)
+			{
+				return;
+			}
+			mInBackground = true;
+			if (mState != GameState.SinglePlayerGame || mWorld?.Region == null)
+			{
+				return;
+			}
+			mResumeAfterBackground = !mWorld.Paused.Value;
+			mWorld.Paused.Value = true;
+			if (!string.IsNullOrEmpty(mCurrentWorld))
+			{
+				Console.WriteLine($"[lifecycle] app paused: autosave {mCurrentWorld}");
+				// Snapshot is captured under mStateLock on this thread; file
+				// compression/write continues in the serialized save worker.
+				SaveGame();
+			}
 		}
 	}
 
 	private void OnAndroidActivityResumed(object sender, EventArgs args)
 	{
-		if (mResumeAfterBackground && mState == GameState.SinglePlayerGame && mWorld != null)
+		lock (mStateLock)
 		{
-			mWorld.Paused.Value = false;
+			mInBackground = false;
+			if (mResumeAfterBackground && mState == GameState.SinglePlayerGame && mWorld != null)
+			{
+				mWorld.Paused.Value = false;
+			}
+			mResumeAfterBackground = false;
 		}
-		mResumeAfterBackground = false;
 	}
 #endif
 
@@ -885,6 +1025,16 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	protected override void Draw(GameTime gameTime)
 	{
+		// Same lock as Update: background/lifecycle snapshot capture must not
+		// read live collections while Draw touches map state (HasBeenDrawn etc).
+		lock (mStateLock)
+		{
+			DrawFrame(gameTime);
+		}
+	}
+
+	private void DrawFrame(GameTime gameTime)
+	{
 		if (mDeviceIsResetting)
 		{
 			return;
@@ -892,6 +1042,13 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		if (mBenchDays > 0f && !mBenchDraw)
 		{
 			return;
+		}
+		FreezeWatchdog.Stage("Draw");
+		bool traceDraw = sTrace;
+		mTraceDrawFrame++;
+		if (traceDraw)
+		{
+			Console.WriteLine($"[frame {mTraceDrawFrame}] draw start state={mState} task={(mTask != null)}");
 		}
 		long drawStart = 0L;
 		if (Perf.Enabled)
@@ -911,6 +1068,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				Perf.sUiDraw += Perf.Now() - perfDrawStart;
 				Perf.cDrawFrames++;
 			}
+			if (traceDraw)
+			{
+				Console.WriteLine("[frame] begin draw ok");
+			}
 		}
 		catch (Exception ex)
 		{
@@ -922,11 +1083,20 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			return;
 		}
 		base.GraphicsDevice.Clear(Color.Black);
+		if (traceDraw)
+		{
+			Console.WriteLine("[frame] cleared");
+		}
 		if (mState == GameState.SinglePlayerGame || mState == GameState.GameOver || mState == GameState.DemoOver || (mState == GameState.MainMenu && mTask == null))
 		{
+			FreezeWatchdog.Stage("Draw.world");
 			try
 			{
 				spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, null, null, mPartialTint, mCamera.Transform);
+				if (traceDraw)
+				{
+					Console.WriteLine("[frame] world draw begin mTask=" + (mTask != null));
+				}
 				if (Perf.Enabled)
 				{
 					long t = Perf.Now();
@@ -936,6 +1106,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 				else
 				{
 					mWorld.Draw(spriteBatch);
+				}
+				if (traceDraw)
+				{
+					Console.WriteLine("[frame] world draw end");
 				}
 				if (Perf.Enabled)
 				{
@@ -962,6 +1136,11 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			}
 		}
 		base.Draw(gameTime);
+		if (traceDraw)
+		{
+			Console.WriteLine($"[frame {mTraceDrawFrame}] base draw done");
+		}
+		FreezeWatchdog.Stage("Draw.guiEnd");
 		if (Perf.Enabled)
 		{
 			long tGui = Perf.Now();
@@ -972,8 +1151,13 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			mGuiManager.EndDraw();
 		}
+		if (traceDraw)
+		{
+			Console.WriteLine($"[frame {mTraceDrawFrame}] gui end done");
+		}
 		DrawDisplayDiagnostics(gameTime);
 #if ANDROID
+		FreezeWatchdog.Stage("Draw.mobileUI");
 		Game.GUI.Mobile.MobileUI.Instance?.Draw(gameTime);
 #endif
 		if (Perf.Enabled)
@@ -1236,63 +1420,143 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	public Task SaveGame(bool fallenKingdom = false)
 	{
-		mTask = Task.Factory.StartNew(delegate
-		{
-			Save(fallenKingdom);
-		}, "SaveGame");
-		return mTask;
-	}
-
-	private void Save(bool fallenKingdom = false)
-	{
-		Console.WriteLine("Save started...");
-		string text = (fallenKingdom ? SaveFolderPath("OldWorlds\\") : SaveFolderPath("Worlds\\"));
-		string text2 = (fallenKingdom ? GetFallenKingdomName() : mCurrentWorld);
-		FileStream fileStream = null;
+		// Capture a consistent snapshot on the game thread (or under the
+		// state lock if called from the Android lifecycle callback). All
+		// serialization touches live collections, so this part must never
+		// run on a background thread while the simulation is mutating them.
+		byte[] headerBytes;
+		byte[] dataBytes;
+		string targetPath;
 		try
 		{
-			fileStream = new FileStream(text + "temp", FileMode.Create, FileAccess.Write);
-			using (BinaryWriter writer = new BinaryWriter(fileStream, System.Text.Encoding.UTF8, leaveOpen: true))
+			lock (mStateLock)
 			{
-				GameSaveHeader gameSaveHeader = new GameSaveHeader();
-				gameSaveHeader.SaveFileVersion = GameSaveHeader.CurrentVersion;
-				gameSaveHeader.FactionName = Instance.World.AIDirector.PlayerFaction.Name;
-				gameSaveHeader.Day = Instance.Region.Day;
-				gameSaveHeader.LastPlayed = DateTime.Now;
-				gameSaveHeader.ModFolders = new List<ModFolder>(mGameDefs.ModFolders);
-				gameSaveHeader.Serialize(writer);
-				writer.Flush();
+				if (mWorld == null || mWorld.Region == null || mEntityManager == null || mCamera == null)
+				{
+					return Task.CompletedTask;
+				}
+				string folder = fallenKingdom ? SaveFolderPath("OldWorlds\\") : SaveFolderPath("Worlds\\");
+				string fileName = fallenKingdom ? GetFallenKingdomName() : mCurrentWorld;
+				if (string.IsNullOrEmpty(fileName))
+				{
+					return Task.CompletedTask;
+				}
+				targetPath = folder + fileName;
+				using (MemoryStream headerStream = new MemoryStream())
+				{
+					using (BinaryWriter headerWriter = new BinaryWriter(headerStream, Encoding.UTF8, leaveOpen: true))
+					{
+						GameSaveHeader gameSaveHeader = new GameSaveHeader();
+						gameSaveHeader.SaveFileVersion = GameSaveHeader.CurrentVersion;
+						gameSaveHeader.FactionName = mWorld.AIDirector.PlayerFaction.Name;
+						gameSaveHeader.Day = Region.Day;
+						gameSaveHeader.LastPlayed = DateTime.Now;
+						gameSaveHeader.ModFolders = new List<ModFolder>(mGameDefs.ModFolders);
+						gameSaveHeader.Serialize(headerWriter);
+						headerWriter.Flush();
+					}
+					headerBytes = headerStream.ToArray();
+				}
+				using (MemoryStream dataStream = new MemoryStream())
+				{
+					using (BinaryWriter dataWriter = new BinaryWriter(dataStream, Encoding.UTF8, leaveOpen: true))
+					{
+						mCamera.Serialize(dataWriter);
+						mEntityManager.Serialize(dataWriter);
+						mWorld.Serialize(dataWriter);
+						dataWriter.Flush();
+					}
+					dataBytes = dataStream.ToArray();
+				}
 			}
-			string dataPath = text + "data";
-			using (FileStream fileStream2 = new FileStream(dataPath, FileMode.Create, FileAccess.ReadWrite))
-			{
-				using BinaryWriter writer2 = new BinaryWriter(fileStream2, System.Text.Encoding.UTF8, leaveOpen: true);
-				mCamera.Serialize(writer2);
-				mEntityManager.Serialize(writer2);
-				mWorld.Serialize(writer2);
-				writer2.Flush();
-				fileStream2.Flush();
-			}
-			using (FileStream dataStream = new FileStream(dataPath, FileMode.Open, FileAccess.Read))
-			using (GZipStream gzip = new GZipStream(fileStream, CompressionLevel.Optimal, leaveOpen: true))
-			{
-				dataStream.CopyTo(gzip);
-			}
-			fileStream.Flush();
-			fileStream.Close();
-			File.Delete(text + text2);
-			File.Move(text + "temp", text + text2);
-			Console.WriteLine($"[save] {text + text2} bytes={new FileInfo(text + text2).Length} day={Instance.Region.Day}");
 		}
-		finally
+		catch (Exception ex)
 		{
-			fileStream?.Dispose();
-			if (File.Exists(text + "temp"))
+			Console.WriteLine("[save] snapshot failed: " + ex);
+			FreezeWatchdog.Write("[save] snapshot failed: " + ex);
+			return Task.CompletedTask;
+		}
+
+		int sequence = Interlocked.Increment(ref mSaveSequence);
+		string tempPath = targetPath + "." + sequence + ".tmp";
+		PendingSave pending = new PendingSave
+		{
+			HeaderBuffer = headerBytes,
+			DataBuffer = dataBytes,
+			TempPath = tempPath,
+			TargetPath = targetPath
+		};
+		lock (mSaveLock)
+		{
+			// Latest snapshot wins: an older pending write is dropped (its temp
+			// file was never created). At most one writer thread runs.
+			mPendingSave = pending;
+			if (!mSaveWorkerRunning)
 			{
-				File.Delete(text + "temp");
+				mSaveWorkerRunning = true;
+				mSaveWorkerTask = Task.Factory.StartNew(SavePump, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 			}
-			File.Delete(text + "data");
-			Console.WriteLine("Save ended...");
+			return mSaveWorkerTask;
+		}
+	}
+
+	private void SavePump()
+	{
+		while (true)
+		{
+			PendingSave pending;
+			lock (mSaveLock)
+			{
+				pending = mPendingSave;
+				mPendingSave = null;
+				if (pending == null)
+				{
+					mSaveWorkerRunning = false;
+					return;
+				}
+			}
+			WriteSaveSnapshot(pending.HeaderBuffer, pending.DataBuffer, pending.TempPath, pending.TargetPath);
+		}
+	}
+
+	private int mSaveSequence;
+
+	private void WriteSaveSnapshot(byte[] headerBytes, byte[] dataBytes, string tempPath, string targetPath)
+	{
+		long started = Environment.TickCount64;
+		try
+		{
+			using (FileStream fileStream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+			{
+				fileStream.Write(headerBytes, 0, headerBytes.Length);
+				using (GZipStream gzip = new GZipStream(fileStream, CompressionLevel.Optimal, leaveOpen: true))
+				{
+					gzip.Write(dataBytes, 0, dataBytes.Length);
+				}
+				fileStream.Flush();
+			}
+			File.Move(tempPath, targetPath, overwrite: true);
+			long elapsed = Environment.TickCount64 - started;
+			Console.WriteLine($"[save] {targetPath} bytes={dataBytes.Length} writeMs={elapsed}");
+			if (elapsed > 2000L)
+			{
+				FreezeWatchdog.Write($"[save] slow write {elapsed}ms {targetPath}");
+			}
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine("[save] failed: " + ex);
+			FreezeWatchdog.Write("[save] failed: " + ex);
+			try
+			{
+				if (File.Exists(tempPath))
+				{
+					File.Delete(tempPath);
+				}
+			}
+			catch
+			{
+			}
 		}
 	}
 
