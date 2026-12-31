@@ -836,16 +836,18 @@ public sealed class MobileCanvas : IDisposable
 			DrawGlyph(icon, new Rectangle(iconRect.Left + Ux(12), iconRect.Top + Ux(12), iconRect.Width - Ux(24), iconRect.Height - Ux(24)), MobileColors.Accent);
 			textLeft = rect.Left + Ux(96);
 		}
-		int rightReserve = 0;
+		int chevronReserve = chevron ? Ux(52) : 0;
+		int rightReserve = chevronReserve;
 		if (!string.IsNullOrEmpty(value))
 		{
 			float vW = Measure(value, SizeBodyPx, MobileTextStyle.Regular).X;
-			rightReserve = (int)vW + Ux(24);
-			TextIn(value, new Rectangle(rect.Right - rightReserve - Ux(6), rect.Top, rightReserve, rect.Height), SizeBodyPx, MobileTextStyle.Regular, MobileColors.Muted, 2);
+			int valueW = (int)Math.Ceiling(vW);
+			rightReserve += valueW + Ux(24);
+			int valueRight = rect.Right - chevronReserve - (chevron ? Ux(24) : Ux(8));
+			TextIn(value, new Rectangle(valueRight - valueW - Ux(6), rect.Top, valueW + Ux(6), rect.Height), SizeBodyPx, MobileTextStyle.Regular, MobileColors.Muted, 2);
 		}
 		if (chevron)
 		{
-			rightReserve += Ux(52);
 			int cx = rect.Right - Ux(48);
 			int cy = rect.Top + rect.Height / 2;
 			float arm = Ux(14);
@@ -858,8 +860,8 @@ public sealed class MobileCanvas : IDisposable
 		{
 			float titleSize = SizeBodyPx;
 			float subSize = SizeSmallPx;
-			float titleH = LineHeight(titleSize);
-			float subH = LineHeight(subSize);
+			float titleH = LineHeight(titleSize, MobileTextStyle.Regular);
+			float subH = LineHeight(subSize, MobileTextStyle.Regular);
 			float total = titleH + subH;
 			float top = rect.Top + (rect.Height - total) * 0.5f;
 			TextIn(title, new Rectangle(textLeft, (int)top, titleWidth, (int)titleH + Ux(4)), titleSize, MobileTextStyle.Regular, MobileColors.Text);

@@ -87,6 +87,8 @@ public sealed class MobileUI
 
 	private float mToastUntil;
 
+	private bool mShotHookApplied;
+
 	private Notification mLastNotification;
 
 	private Task mPendingExit;
@@ -530,6 +532,7 @@ public sealed class MobileUI
 		{
 			TrackNotifications();
 		}
+		ApplyShotHook();
 		if (mPendingExit != null && mPendingExit.IsCompleted)
 		{
 			mPendingExit = null;
@@ -538,6 +541,142 @@ public sealed class MobileUI
 		mDragZones.Clear();
 		mDragZones.AddRange(mLastZones);
 		UpdateTouch();
+	}
+
+	private void ApplyShotHook()
+	{
+		if (mShotHookApplied)
+		{
+			return;
+		}
+		string screen = Environment.GetEnvironmentVariable("GNOMORIA_SHOT");
+		if (string.IsNullOrEmpty(screen) || screen == "menu")
+		{
+			mShotHookApplied = true;
+			return;
+		}
+		if (screen == "newgame" || screen == "load" || screen == "options")
+		{
+			if (mMode != Mode.MainMenu || mPages.Count == 0)
+			{
+				return;
+			}
+			try
+			{
+				if (screen == "newgame")
+				{
+					PushPage(new NewGamePage(this));
+				}
+				else if (screen == "load")
+				{
+					PushPage(new LoadPage(this, fallen: false));
+				}
+				else
+				{
+					PushPage(new OptionsPage(this));
+				}
+				mShotHookApplied = true;
+				System.Console.WriteLine("[shot] opened " + screen);
+			}
+			catch (Exception ex)
+			{
+				mShotHookApplied = true;
+				System.Console.WriteLine("[shot] failed " + screen + ": " + ex.Message);
+			}
+			return;
+		}
+		if (mMode != Mode.InGame || mGame.World?.Region == null || mGame.Map == null || mGame.Fortress == null)
+		{
+			return;
+		}
+		if (mPages.Count > 0 || mSheet != SheetKind.None)
+		{
+			return;
+		}
+		try
+		{
+			switch (screen)
+			{
+			case "pause":
+				PushPage(new PausePage(this));
+				break;
+			case "tools":
+				OpenToolCategory(2);
+				break;
+			case "tile":
+			{
+				Vector3 pos = TileShotPosition();
+				OpenTileInfoSheet(pos);
+				System.Console.WriteLine("[shot] tile pos " + pos);
+				break;
+			}
+			case "folk":
+				PushPage(new PopulationPage(this));
+				break;
+			case "goods":
+				PushPage(new StocksPage(this));
+				break;
+			case "keep":
+				PushPage(new KingdomPage(this));
+				break;
+			case "army":
+				PushPage(new MilitaryPage(this));
+				break;
+			case "log":
+				PushPage(new EventsPage(this));
+				break;
+			case "character":
+			{
+				Character character = FirstPlayerCharacter();
+				if (character == null)
+				{
+					return;
+				}
+				PushPage(new CharacterPage(this, character));
+				System.Console.WriteLine("[shot] character " + character.Name());
+				break;
+			}
+			default:
+				System.Console.WriteLine("[shot] unknown screen " + screen);
+				break;
+			}
+			mShotHookApplied = true;
+			System.Console.WriteLine("[shot] opened " + screen);
+		}
+		catch (Exception ex2)
+		{
+			mShotHookApplied = true;
+			System.Console.WriteLine("[shot] failed " + screen + ": " + ex2.Message);
+		}
+	}
+
+	private Vector3 TileShotPosition()
+	{
+		Character character = FirstPlayerCharacter();
+		if (character != null)
+		{
+			Vector3 position = character.Position;
+			return new Vector3((int)position.X, (int)position.Y, (int)position.Z);
+		}
+		Map map = mGame.Map;
+		return new Vector3(map.mMapWidth / 2, map.mMapHeight / 2, mGame.Camera != null ? (int)mGame.Camera.Level.Value : 0);
+	}
+
+	private Character FirstPlayerCharacter()
+	{
+		Faction faction = mGame.World?.AIDirector?.PlayerFaction;
+		if (faction == null)
+		{
+			return null;
+		}
+		foreach (KeyValuePair<uint, Character> member in faction.Members)
+		{
+			if (member.Value != null)
+			{
+				return member.Value;
+			}
+		}
+		return null;
 	}
 
 	private void TrackNotifications()
@@ -914,7 +1053,7 @@ public sealed class MobileUI
 		ResetSheetScroll();
 	}
 
-	private void OpenToolCategory(int index)
+	public void OpenToolCategory(int index)
 	{
 		mSheet = SheetKind.Tools;
 		mToolCategory = index;
@@ -948,7 +1087,7 @@ public sealed class MobileUI
 		ResetSheetScroll();
 	}
 
-	private void OpenTileInfoSheet(Vector3 pos)
+	public void OpenTileInfoSheet(Vector3 pos)
 	{
 		mSheet = SheetKind.Tile;
 		mTilePos = pos;
