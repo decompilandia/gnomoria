@@ -1,0 +1,56 @@
+--- a/Gnomoria/Game.GUI/InGameHUD.cs
++++ b/Gnomoria/Game.GUI/InGameHUD.cs
+@@ -48,6 +48,10 @@
+ 		mPauseMenu = null;
+ 		mSavingMenu = null;
+ 		PushWindow(mHUD);
++#if ANDROID
++		mHUD.Visible = false;
++		Mobile.MobileUI.Instance?.OnEnterGame();
++#endif
+ 		mActiveWindow = new List<Window>();
+ 		mTask = null;
+ 		mSaveWhenReady = false;
+@@ -64,12 +68,26 @@
+ 
+ 	private void Graphics_DeviceReset(object sender, System.EventArgs e)
+ 	{
++#if ANDROID
++		Layout();
++#endif
+ 		if (mPausedPanel != null)
+ 		{
+ 			mPausedPanel.Width = mPausedPanel.Manager.ScreenWidth;
+ 			mPausedPanel.Height = mPausedPanel.Manager.ScreenHeight;
+ 		}
+ 	}
++
++#if ANDROID
++	private void Layout()
++	{
++		mHUD.Layout();
++		foreach (Window window in mActiveWindow)
++		{
++			MobileLayout.PrepareWindow(window);
++		}
++	}
++#endif
+ 
+ 	public override void Update(float dt)
+ 	{
+@@ -168,6 +186,15 @@
+ 
+ 	public void ShowWindow(Window window, bool pause = true)
+ 	{
++#if ANDROID
++		if (window != null && Mobile.MobileUI.Instance != null)
++		{
++			Mobile.MobileUI.Instance.HandleWindow(window, pause);
++			window.Close();
++			window.Dispose();
++			return;
++		}
++#endif
+ 		Window activeWindow = ActiveWindow;
+ 		if (activeWindow != null)
+ 		{

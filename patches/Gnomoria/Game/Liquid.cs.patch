@@ -1,0 +1,88 @@
+--- a/Gnomoria/Game/Liquid.cs
++++ b/Gnomoria/Game/Liquid.cs
+@@ -9,6 +9,24 @@
+ 
+ public class Liquid : GameEntity
+ {
++	private static readonly Vector3[] sNeighbors = new Vector3[4]
++	{
++		new Vector3(0f, -1f, 0f),
++		new Vector3(-1f, 0f, 0f),
++		new Vector3(1f, 0f, 0f),
++		new Vector3(0f, 1f, 0f)
++	};
++
++	private static readonly Vector3[] sNeighbors6 = new Vector3[6]
++	{
++		new Vector3(0f, -1f, 0f),
++		new Vector3(-1f, 0f, 0f),
++		new Vector3(1f, 0f, 0f),
++		new Vector3(0f, 1f, 0f),
++		new Vector3(0f, 0f, 1f),
++		new Vector3(0f, 0f, -1f)
++	};
++
+ 	private string mMaterialID;
+ 
+ 	private float mAmount;
+@@ -328,20 +346,12 @@
+ 				}
+ 			}
+ 		}
+-		Vector3[] array = new Vector3[4]
+-		{
+-			new Vector3(0f, -1f, 0f),
+-			new Vector3(-1f, 0f, 0f),
+-			new Vector3(1f, 0f, 0f),
+-			new Vector3(0f, 1f, 0f)
+-		};
+ 		int num3 = 1;
+ 		float num4 = num;
+ 		float num5 = mMaxAmount;
+-		Vector3[] array2 = array;
+-		foreach (Vector3 vector2 in array2)
+-		{
+-			Vector3 pos = vector2 + Position;
++		for (int i = 0; i < sNeighbors.Length; i++)
++		{
++			Vector3 pos = sNeighbors[i] + Position;
+ 			MapCell cell3 = map.GetCell(pos);
+ 			if (cell3 != null && !cell3.BlocksMovement())
+ 			{
+@@ -356,9 +366,9 @@
+ 		float num6 = num4 / (float)num3;
+ 		float val = num5 / (float)num3;
+ 		mMaxAmount = Math.Max(val, 1f);
+-		array2 = array;
+-		foreach (Vector3 vector2 in array2)
+-		{
++		for (int i = 0; i < sNeighbors.Length; i++)
++		{
++			Vector3 vector2 = sNeighbors[i];
+ 			Vector3 pos = vector2 + Position;
+ 			MapCell cell3 = map.GetCell(pos);
+ 			if (cell3 == null || cell3.BlocksMovement())
+@@ -628,20 +638,10 @@
+ 
+ 	public void ActivateNeighbours()
+ 	{
+-		Vector3[] array = new Vector3[6]
+-		{
+-			new Vector3(0f, -1f, 0f),
+-			new Vector3(-1f, 0f, 0f),
+-			new Vector3(1f, 0f, 0f),
+-			new Vector3(0f, 1f, 0f),
+-			new Vector3(0f, 0f, 1f),
+-			new Vector3(0f, 0f, -1f)
+-		};
+ 		Map map = GnomanEmpire.Instance.Map;
+-		Vector3[] array2 = array;
+-		foreach (Vector3 vector in array2)
+-		{
+-			MapCell cell = map.GetCell(Position + vector);
++		for (int i = 0; i < sNeighbors6.Length; i++)
++		{
++			MapCell cell = map.GetCell(Position + sNeighbors6[i]);
+ 			if (cell != null && cell.Liquid != null)
+ 			{
+ 				cell.Liquid.Activate();

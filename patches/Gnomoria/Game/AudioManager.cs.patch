@@ -1,0 +1,375 @@
+--- a/Gnomoria/Game/AudioManager.cs
++++ b/Gnomoria/Game/AudioManager.cs
+@@ -1,5 +1,6 @@
+ using System;
+ using System.Collections.Generic;
++using System.Threading;
+ using GameLibrary;
+ using IrrKlang;
+ using Microsoft.Xna.Framework;
+@@ -31,6 +32,19 @@
+ 	private float mFadeTime;
+ 
+ 	private bool mFadeOut;
++
++	private const int AudioBootstrapTimeoutMs = 4000;
++
++	private readonly object mAudioLock = new object();
++
++	// 0 = inicializando em background, 1 = pronto, 2 = desativado.
++	private volatile int mAudioState;
++
++	private long mAudioBootstrapStart;
++
++	private string mPendingSongName;
++
++	private float mPendingSongFadeIn;
+ 
+ 	public float MusicVolume
+ 	{
+@@ -77,17 +91,152 @@
+ 		mFadeTimer = 0f;
+ 		mFadeTime = 0f;
+ 		mFadeOut = false;
+-		try
+-		{
+-			mAudioEngine = new ISoundEngine(0);
+-			Console.WriteLine($"Audio Engine Driver: {mAudioEngine.Name}");
+-		}
+-		catch
+-		{
+-			mAudioEngine = null;
++		mAudioState = 2;
++		mAudioEngine = null;
++		if (Environment.GetEnvironmentVariable("GNOMORIA_NO_AUDIO") == "1")
++		{
++			Console.WriteLine("[audio] disabled via GNOMORIA_NO_AUDIO");
++		}
++		else if (OperatingSystem.IsAndroid())
++		{
++			StartAudioBootstrap();
++		}
++		else
++		{
++			try
++			{
++				mAudioEngine = new ISoundEngine(0);
++				mAudioState = 1;
++				Console.WriteLine($"Audio Engine Driver: {mAudioEngine.Name}");
++			}
++			catch (Exception ex)
++			{
++				mAudioEngine = null;
++				Console.WriteLine($"[audio] init failed: {ex.GetType().Name}: {ex.Message}");
++			}
+ 		}
+ 		mCurrentSong = null;
+ 		mCurrentSongName = null;
++	}
++
++	private void StartAudioBootstrap()
++	{
++		ISoundEngine engine;
++		try
++		{
++			engine = new ISoundEngine(0);
++		}
++		catch (Exception ex)
++		{
++			Console.WriteLine($"[audio] init failed: {ex.GetType().Name}: {ex.Message}");
++			return;
++		}
++		mAudioEngine = engine;
++		mAudioState = 0;
++		mAudioBootstrapStart = Environment.TickCount64;
++		Console.WriteLine($"[audio] Android: bootstrap em background (timeout {AudioBootstrapTimeoutMs}ms)");
++		Thread thread = new Thread((ThreadStart)delegate
++		{
++			AudioBootstrapWorker(engine);
++		});
++		thread.IsBackground = true;
++		thread.Name = "AudioBootstrap";
++		thread.Start();
++	}
++
++	private void AudioBootstrapWorker(ISoundEngine engine)
++	{
++		bool ok = false;
++		try
++		{
++			Console.WriteLine("[audio] bootstrap: warmup OpenAL (WAV + stream)...");
++			ok = engine.Warmup();
++			Console.WriteLine("[audio] bootstrap: warmup " + (ok ? "ok" : "falhou"));
++		}
++		catch (Exception ex)
++		{
++			Console.WriteLine($"[audio] bootstrap failed: {ex.GetType().Name}: {ex.Message}");
++		}
++		lock (mAudioLock)
++		{
++			if (mAudioState != 0)
++			{
++				// Watchdog ja desativou; nao ressuscita o audio.
++				return;
++			}
++			if (ok)
++			{
++				mAudioState = 1;
++			}
++			else
++			{
++				mAudioState = 2;
++				mAudioEngine = null;
++			}
++		}
++		Console.WriteLine(ok ? "[audio] pronto" : "[audio] desativado (warmup falhou)");
++	}
++
++	private void CheckAudioBootstrapTimeout()
++	{
++		if (mAudioState != 0)
++		{
++			return;
++		}
++		long elapsed = Environment.TickCount64 - mAudioBootstrapStart;
++		if (elapsed < AudioBootstrapTimeoutMs)
++		{
++			return;
++		}
++		lock (mAudioLock)
++		{
++			if (mAudioState != 0)
++			{
++				return;
++			}
++			mAudioState = 2;
++			mAudioEngine = null;
++		}
++		Console.WriteLine($"[audio] bootstrap timeout ({elapsed}ms); audio desativado");
++		GameDiagnostics.ReportStage("audio: timeout, desativado");
++	}
++
++	private void UpdatePendingSong()
++	{
++		if (mAudioState != 1)
++		{
++			return;
++		}
++		string songName = null;
++		float fadeIn = 0f;
++		lock (mAudioLock)
++		{
++			if (!string.IsNullOrEmpty(mPendingSongName))
++			{
++				songName = mPendingSongName;
++				fadeIn = mPendingSongFadeIn;
++				mPendingSongName = null;
++			}
++		}
++		if (songName != null)
++		{
++			PlaySong(songName, fadeIn);
++		}
++	}
++
++	private void DisableAudio(string where, Exception ex)
++	{
++		if (mAudioEngine != null)
++		{
++			Console.WriteLine($"[audio] disabled at {where}: {ex.GetType().Name}: {ex.Message}");
++		}
++		mAudioState = 2;
++		mAudioEngine = null;
++		mCurrentSong = null;
++		lock (mAudioLock)
++		{
++			mPendingSongName = null;
++		}
+ 	}
+ 
+ 	private void BuildEventTable()
+@@ -121,12 +270,18 @@
+ 
+ 	public void Update(float dt)
+ 	{
++		CheckAudioBootstrapTimeout();
++		UpdatePendingSong();
+ 		UpdateSongs(dt);
+ 		UpdateSFX(dt);
+ 	}
+ 
+ 	private void UpdateSongs(float dt)
+ 	{
++		if (mAudioState != 1 || mAudioEngine == null)
++		{
++			return;
++		}
+ 		if (mCurrentSong == null || mCurrentSong.Finished)
+ 		{
+ 			if (mSongStack.Count > 0)
+@@ -173,20 +328,43 @@
+ 
+ 	private void UpdateSFX(float dt)
+ 	{
+-		mAudioEngine.Update();
++		if (mAudioState == 1 && mAudioEngine != null)
++		{
++			mAudioEngine.Update();
++		}
+ 	}
+ 
+ 	public void PlaySong(string songName, float fadeIn = 0f)
+ 	{
+-		if (mAudioEngine == null)
++		if (mAudioState == 0)
++		{
++			lock (mAudioLock)
++			{
++				mPendingSongName = songName;
++				mPendingSongFadeIn = fadeIn;
++			}
++			GameDiagnostics.ReportStage("audio: musica enfileirada (" + songName + ")");
++			return;
++		}
++		if (mAudioState != 1 || mAudioEngine == null)
+ 		{
+ 			return;
+ 		}
+ 		if (mCurrentSong == null || mCurrentSong.Finished)
+ 		{
+-			mCurrentSong = mAudioEngine.Play2D(GetSongPath(songName), loop: false, pause: true);
++			GameDiagnostics.ReportStage("audio: iniciando musica " + songName + "...");
++			try
++			{
++				mCurrentSong = mAudioEngine.Play2D(GetSongPath(songName), loop: false, pause: true);
++			}
++			catch (Exception ex)
++			{
++				DisableAudio("PlaySong", ex);
++				return;
++			}
+ 			if (mCurrentSong != null)
+ 			{
++				Console.WriteLine($"[audio] PlaySong {songName} length={mCurrentSong.PlayLength}ms");
+ 				if (fadeIn > 0f)
+ 				{
+ 					mFadeOut = false;
+@@ -228,11 +406,23 @@
+ 
+ 	private void PlaySameSong()
+ 	{
+-		if (mCurrentSong != null && !mCurrentSong.Finished && mAudioEngine != null)
++		if (mAudioState == 1 && mAudioEngine != null && mCurrentSong != null && !mCurrentSong.Finished)
+ 		{
+ 			uint playPosition = mCurrentSong.PlayPosition;
+ 			mCurrentSong.Stop();
+-			mCurrentSong = mAudioEngine.Play2D(GetSongPath(mCurrentSongName), loop: false, pause: true);
++			try
++			{
++				mCurrentSong = mAudioEngine.Play2D(GetSongPath(mCurrentSongName), loop: false, pause: true);
++			}
++			catch (Exception ex)
++			{
++				DisableAudio("PlaySameSong", ex);
++				return;
++			}
++			if (mCurrentSong == null)
++			{
++				return;
++			}
+ 			mCurrentSong.PlayPosition = playPosition;
+ 			mCurrentSong.Volume = mMusicVolume;
+ 			mCurrentSong.Paused = false;
+@@ -282,7 +472,7 @@
+ 
+ 	private string GetSongPath(string songName)
+ 	{
+-		return "Content/Audio/Music/" + GetSongFolder() + SongTitle(songName) + ".ogg";
++		return GamePaths.Content("Audio/Music/" + GetSongFolder() + SongTitle(songName) + ".ogg");
+ 	}
+ 
+ 	private string GetSongFolder()
+@@ -318,7 +508,7 @@
+ 
+ 	private string GetSFXPath(string sfxName)
+ 	{
+-		return "Content/Audio/SFX/" + sfxName + ".wav";
++		return GamePaths.Content("Audio/SFX/" + sfxName + ".wav");
+ 	}
+ 
+ 	public void FadeOutSong(string songName, float fadeTime)
+@@ -371,32 +561,61 @@
+ 
+ 	private void PlaySFX2D(string sfxName)
+ 	{
+-		if (mAudioEngine != null)
+-		{
+-			float num = 0.5f;
+-			ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
+-			sound.Volume = mSFXVolume * num;
+-			sound.Paused = false;
++		if (mAudioState == 1 && mAudioEngine != null)
++		{
++			try
++			{
++				float num = 0.5f;
++				ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
++				if (sound != null)
++				{
++					sound.Volume = mSFXVolume * num;
++					sound.Paused = false;
++				}
++			}
++			catch (Exception ex)
++			{
++				DisableAudio("PlaySFX2D", ex);
++			}
+ 		}
+ 	}
+ 
+ 	private void PlaySFX3D(string sfxName, Vector3 position)
+ 	{
+-		if (mAudioEngine != null)
+-		{
+-			ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
+-			sound.Volume = ComputeAdjustedSFXVolume(position);
+-			sound.Paused = false;
++		if (mAudioState == 1 && mAudioEngine != null)
++		{
++			try
++			{
++				ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
++				if (sound != null)
++				{
++					sound.Volume = ComputeAdjustedSFXVolume(position);
++					sound.Paused = false;
++				}
++			}
++			catch (Exception ex)
++			{
++				DisableAudio("PlaySFX3D", ex);
++			}
+ 		}
+ 	}
+ 
+ 	public ISound CreateSFX(string sfxName, Vector3 position)
+ 	{
+-		if (mAudioEngine == null)
++		if (mAudioState != 1 || mAudioEngine == null)
+ 		{
+ 			return null;
+ 		}
+-		ISound sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
++		ISound sound;
++		try
++		{
++			sound = mAudioEngine.Play2D(GetSFXPath(sfxName), loop: false, pause: true);
++		}
++		catch (Exception ex)
++		{
++			DisableAudio("CreateSFX", ex);
++			return null;
++		}
+ 		if (sound != null)
+ 		{
+ 			sound.Volume = ComputeAdjustedSFXVolume(position);

@@ -1,0 +1,71 @@
+--- a/Gnomoria/Game.GUI/GuiManager.cs
++++ b/Gnomoria/Game.GUI/GuiManager.cs
+@@ -38,7 +38,7 @@
+ 	{
+ 		GnomanEmpire instance = GnomanEmpire.Instance;
+ 		mUIManager = new Manager(instance, instance.Graphics, "Default");
+-		mUIManager.SkinDirectory = "./Content/UI";
++		mUIManager.SkinDirectory = GamePaths.Content("UI");
+ 		mUIManager.AutoCreateRenderTarget = false;
+ 		mMouseOver = false;
+ 		Initialize();
+@@ -48,7 +48,7 @@
+ 	{
+ 		mUIManager.Initialize();
+ 		mUIManager.RenderTarget = mUIManager.CreateRenderTarget();
+-		mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.ScreenWidth / (float)mUIManager.TargetWidth, (float)mUIManager.ScreenHeight / (float)mUIManager.TargetHeight);
++		mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.BackBufferWidth / (float)mUIManager.TargetWidth, (float)mUIManager.BackBufferHeight / (float)mUIManager.TargetHeight);
+ 		mUIManager.ToolTipDelay = 100;
+ 		mUIManager.MenuDelay = 0;
+ 		mRootControl = new Window(mUIManager);
+@@ -81,7 +81,7 @@
+ 	{
+ 		GnomanEmpire instance = GnomanEmpire.Instance;
+ 		mUIManager = new Manager(instance, instance.Graphics, "Default");
+-		mUIManager.SkinDirectory = "./Content/UI";
++		mUIManager.SkinDirectory = GamePaths.Content("UI");
+ 		mUIManager.AutoCreateRenderTarget = false;
+ 		mMouseOver = false;
+ 	}
+@@ -92,7 +92,7 @@
+ 		{
+ 			mUIManager.RenderTarget.Dispose();
+ 			mUIManager.RenderTarget = mUIManager.CreateRenderTarget();
+-			mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.ScreenWidth / (float)mUIManager.TargetWidth, (float)mUIManager.ScreenHeight / (float)mUIManager.TargetHeight);
++			mUIManager.Input.InputOffset = new InputOffset(0, 0, (float)mUIManager.BackBufferWidth / (float)mUIManager.TargetWidth, (float)mUIManager.BackBufferHeight / (float)mUIManager.TargetHeight);
+ 		}
+ 		if (mRootControl != null)
+ 		{
+@@ -121,6 +121,12 @@
+ 
+ 	public void Add(Control control)
+ 	{
++#if ANDROID
++		if (control is Window window)
++		{
++			MobileLayout.PrepareWindow(window);
++		}
++#endif
+ 		mUIManager.Add(control);
+ 	}
+ 
+@@ -136,6 +142,19 @@
+ 
+ 	public void Update(GameTime gameTime)
+ 	{
++		if (Perf.Enabled)
++		{
++			long t = Perf.Now();
++			mUIManager.Update(gameTime);
++			Perf.sUIManagerUpdate += Perf.Now() - t;
++			if (mMenuStack != null)
++			{
++				long t2 = Perf.Now();
++				mMenuStack.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
++				Perf.sMenuUpdate += Perf.Now() - t2;
++			}
++			return;
++		}
+ 		mUIManager.Update(gameTime);
+ 		if (mMenuStack != null)
+ 		{

@@ -1,0 +1,93 @@
+--- a/Gnomoria/IrrKlang/ISound.cs
++++ b/Gnomoria/IrrKlang/ISound.cs
+@@ -2,6 +2,7 @@
+ using System.Diagnostics;
+ using System.Runtime.InteropServices;
+ using Microsoft.Xna.Framework.Audio;
++using NVorbis;
+ 
+ namespace IrrKlang;
+ 
+@@ -17,7 +18,8 @@
+ 
+ 	private DynamicSoundEffectInstance soundStream;
+ 
+-	private IntPtr vorbisFile;
++	private VorbisReader vorbisReader;
++	private float[] floatBuffer = new float[48000];
+ 
+ 	private static byte[] vorbisBuffer = new byte[192000];
+ 
+@@ -82,9 +84,8 @@
+ 			sfiTime.Reset();
+ 			arbitraryStart = TimeSpan.FromMilliseconds(value);
+ 			soundStream.Stop();
+-			Vorbisfile.ov_time_seek(vorbisFile, (double)value / 1000.0);
+-			soundStream.Play();
+-			sfiTime.Start();
++			vorbisReader.TimePosition = TimeSpan.FromMilliseconds(value);
++			soundStream.Play(); sfiTime.Start();
+ 		}
+ 	}
+ 
+@@ -123,15 +124,12 @@
+ 		PlayLength = (uint)ms;
+ 	}
+ 
+-	public ISound(IntPtr vorbis)
++	public ISound(string path)
+ 	{
+-		vorbisFile = vorbis;
+-		PlayLength = (uint)Vorbisfile.ov_time_total(vorbisFile, 0) * 1000;
+-		Vorbisfile.vorbis_info vorbis_info = Vorbisfile.ov_info(vorbisFile, 0);
+-		soundStream = new DynamicSoundEffectInstance((int)vorbis_info.rate, (AudioChannels)vorbis_info.channels);
++		vorbisReader = new VorbisReader(path); PlayLength = (uint)vorbisReader.TotalTime.TotalMilliseconds;
++		soundStream = new DynamicSoundEffectInstance(vorbisReader.SampleRate, (AudioChannels)vorbisReader.Channels);
+ 		soundStream.BufferNeeded += QueueBuffer;
+-		soundStream.Play();
+-		sfiTime = Stopwatch.StartNew();
++		soundStream.Play(); sfiTime = Stopwatch.StartNew();
+ 		sfi = soundStream;
+ 	}
+ 
+@@ -142,7 +140,8 @@
+ 		{
+ 			soundStream.Dispose();
+ 			soundStream = null;
+-			Vorbisfile.ov_clear(ref vorbisFile);
++			vorbisReader?.Dispose();
++			vorbisReader = null;
+ 		}
+ 		else
+ 		{
+@@ -153,21 +152,19 @@
+ 
+ 	private void QueueBuffer(object sender, EventArgs e)
+ 	{
+-		int num = 0;
+-		int num2 = 0;
+-		do
+-		{
+-			num = (int)Vorbisfile.ov_read(vorbisFile, bufferPtr + num2, 4096, 0, 2, 1, out var _);
+-			num2 += num;
+-		}
+-		while (num > 0 && num2 < 187904);
+-		if (num2 == 0)
++		int read = vorbisReader.ReadSamples(floatBuffer, 0, floatBuffer.Length);
++		if (read == 0)
+ 		{
+ 			soundStream.BufferNeeded -= QueueBuffer;
++			return;
+ 		}
+-		else
++		int bytes = read * 2;
++		for (int i = 0; i < read; i++)
+ 		{
+-			soundStream.SubmitBuffer(vorbisBuffer, 0, num2);
++			short sample = (short)Math.Clamp(floatBuffer[i] * 32767f, -32768f, 32767f);
++			vorbisBuffer[i * 2] = (byte)(sample & 0xFF);
++			vorbisBuffer[i * 2 + 1] = (byte)((sample >> 8) & 0xFF);
+ 		}
++		soundStream.SubmitBuffer(vorbisBuffer, 0, bytes);
+ 	}
+ }

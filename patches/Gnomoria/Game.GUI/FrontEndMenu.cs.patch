@@ -1,0 +1,13 @@
+--- a/Gnomoria/Game.GUI/FrontEndMenu.cs
++++ b/Gnomoria/Game.GUI/FrontEndMenu.cs
+@@ -4,6 +4,10 @@
+ {
+ 	public FrontEndMenu()
+ 	{
++#if ANDROID
++		Mobile.MobileUI.Instance?.ShowMainMenu();
++#else
+ 		PushWindow(new MainMenuWindow(GnomanEmpire.Instance.GuiManager.Manager));
++#endif
+ 	}
+ }

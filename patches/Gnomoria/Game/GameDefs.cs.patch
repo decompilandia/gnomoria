@@ -1,0 +1,11 @@
+--- a/Gnomoria/Game/GameDefs.cs
++++ b/Gnomoria/Game/GameDefs.cs
+@@ -538,7 +538,7 @@
+ 			SpriteDef[] array2 = array;
+ 			foreach (SpriteDef spriteDef in array2)
+ 			{
+-				AddSpriteDef(spriteDef, "Content", BaseModFolder.SteamWorkshopItemID);
++				AddSpriteDef(spriteDef, GamePaths.ContentRoot, BaseModFolder.SteamWorkshopItemID);
+ 			}
+ 		}
+ 		else if (BaseModFolder.SteamWorkshopItemID == 0)

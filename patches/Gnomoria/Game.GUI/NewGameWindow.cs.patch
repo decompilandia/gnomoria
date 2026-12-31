@@ -1,0 +1,276 @@
+--- a/Gnomoria/Game.GUI/NewGameWindow.cs
++++ b/Gnomoria/Game.GUI/NewGameWindow.cs
+@@ -16,9 +16,12 @@
+ 		: base(manager)
+ 	{
+ 		Init();
+-		Width = Manager.ScreenWidth;
+-		Height = Manager.ScreenHeight;
++		Width = Manager.TargetWidth;
++		Height = Manager.TargetHeight;
+ 		Color = Color.Transparent;
++#if ANDROID
++		BuildMobile(manager);
++#else
+ 		mControlPanel = new RaisedPanel(Manager);
+ 		mControlPanel.Width = 400;
+ 		mControlPanel.Height = 0;
+@@ -210,7 +213,240 @@
+ 				}
+ 			}
+ 		};
+-	}
++#endif
++	}
++
++#if ANDROID
++	private Label MobileLabel(string text, int x, int y, int width, ref int nextY)
++	{
++		Label label = new Label(Manager);
++		label.Init();
++		label.Left = x;
++		label.Top = y;
++		label.Width = width;
++		label.Height = 26;
++		label.Text = text;
++		label.Margins = new Margins(0, 0, 0, 0);
++		mControlPanel.Add(label);
++		nextY = y + label.Height + 4;
++		return label;
++	}
++
++	private void BuildMobile(Manager manager)
++	{
++		mControlPanel = new RaisedPanel(Manager);
++		mControlPanel.Init();
++		mControlPanel.Width = Math.Min(Manager.TargetWidth - 8, 420);
++		mControlPanel.Height = Manager.TargetHeight - 12;
++		mControlPanel.AutoScroll = true;
++		mControlPanel.HorizontalScrollBarEnabled = false;
++		mControlPanel.VerticalScrollBarShow = false;
++		Add(mControlPanel);
++		mWorldOptions = new CreateWorldOptions();
++		int x = 4;
++		int width = Math.Max(120, mControlPanel.ClientWidth - 24);
++		int y = 4;
++		MobileLabel("Kingdom Name", x, y, width, ref y);
++		GameDefs gameDefs = GnomanEmpire.Instance.GameDefs;
++		List<FactionDef> playerFactions = gameDefs.GetPlayerFactions();
++		string languageID = playerFactions[0].LanguageID;
++		TextBox factionNameBox = new TextBox(Manager);
++		factionNameBox.Init();
++		factionNameBox.Left = x;
++		factionNameBox.Top = y;
++		factionNameBox.Width = width;
++		factionNameBox.Height = 36;
++		factionNameBox.Text = gameDefs.LanguageSettings.RandomFactionName(languageID);
++		mWorldOptions.KingdomName = factionNameBox.Text;
++		factionNameBox.TextChanged += delegate
++		{
++			mWorldOptions.KingdomName = factionNameBox.Text;
++		};
++		mControlPanel.Add(factionNameBox);
++		y += factionNameBox.Height + 8;
++		Button button = new Button(Manager);
++		button.Init();
++		button.Left = x;
++		button.Top = y;
++		button.Width = width;
++		button.Height = 38;
++		button.Margins = new Margins(0, 0, 0, 0);
++		button.Text = "Randomize Name";
++		button.Click += delegate
++		{
++			factionNameBox.Text = gameDefs.LanguageSettings.RandomFactionName(languageID);
++			mWorldOptions.KingdomName = factionNameBox.Text;
++		};
++		mControlPanel.Add(button);
++		y += button.Height + 14;
++		MobileLabel("Kingdom Size", x, y, width, ref y);
++		ComboBox sizeBox = new ComboBox(Manager);
++		sizeBox.Init();
++		sizeBox.Left = x;
++		sizeBox.Top = y;
++		sizeBox.Width = width;
++		sizeBox.Height = 36;
++		sizeBox.Margins = new Margins(0, 0, 0, 0);
++		sizeBox.MaxItems = 5;
++		sizeBox.Items.AddRange(new string[5] { "Tiny", "Small", "Standard", "Large", "Huge" });
++		sizeBox.ItemIndexChanged += delegate
++		{
++			switch (sizeBox.ItemIndex)
++			{
++			case 0:
++				mWorldOptions.SizeX = 64;
++				mWorldOptions.SizeY = 64;
++				break;
++			case 1:
++				mWorldOptions.SizeX = 96;
++				mWorldOptions.SizeY = 96;
++				break;
++			case 2:
++				mWorldOptions.SizeX = 128;
++				mWorldOptions.SizeY = 128;
++				break;
++			case 3:
++				mWorldOptions.SizeX = 160;
++				mWorldOptions.SizeY = 160;
++				break;
++			case 4:
++				mWorldOptions.SizeX = 192;
++				mWorldOptions.SizeY = 192;
++				break;
++			case 5:
++				mWorldOptions.SizeX = 32;
++				mWorldOptions.SizeY = 32;
++				break;
++			}
++		};
++		sizeBox.ItemIndex = 2;
++		mControlPanel.Add(sizeBox);
++		y += sizeBox.Height + 14;
++		MobileLabel("Difficulty", x, y, width, ref y);
++		ComboBox gameModeBox = new ComboBox(Manager);
++		gameModeBox.Init();
++		gameModeBox.Left = x;
++		gameModeBox.Top = y;
++		gameModeBox.Width = width;
++		gameModeBox.Height = 36;
++		gameModeBox.Margins = new Margins(0, 0, 0, 0);
++		gameModeBox.Items.AddRange(new string[5] { "Peaceful", "Easy", "Normal", "Hard", "Sudden Death" });
++		gameModeBox.ItemIndexChanged += delegate
++		{
++			switch (gameModeBox.ItemIndex)
++			{
++			case 0:
++				mWorldOptions.DifficultySettings.SetDifficulty(GameMode.Peaceful);
++				break;
++			case 1:
++				mWorldOptions.DifficultySettings.SetDifficulty(GameMode.Easy);
++				break;
++			case 2:
++				mWorldOptions.DifficultySettings.SetDifficulty(GameMode.Normal);
++				break;
++			case 3:
++				mWorldOptions.DifficultySettings.SetDifficulty(GameMode.Hard);
++				break;
++			case 4:
++				mWorldOptions.DifficultySettings.SetDifficulty(GameMode.SuddenDeath);
++				break;
++			}
++		};
++		gameModeBox.ItemIndex = 2;
++		mControlPanel.Add(gameModeBox);
++		y += gameModeBox.Height + 18;
++		Button button3 = new Button(Manager);
++		button3.Init();
++		button3.Left = x;
++		button3.Top = y;
++		button3.Width = width;
++		button3.Height = 40;
++		button3.Margins = new Margins(0, 0, 0, 0);
++		button3.Text = "Generate";
++		button3.Click += OnGenerate;
++		mControlPanel.Add(button3);
++		y += button3.Height + 8;
++		Button button4 = new Button(Manager);
++		button4.Init();
++		button4.Left = x;
++		button4.Top = y;
++		button4.Width = width;
++		button4.Height = 38;
++		button4.Margins = new Margins(0, 0, 0, 0);
++		button4.Text = "Advanced Setup";
++		button4.Click += delegate
++		{
++			GnomanEmpire.Instance.GuiManager.MenuStack.PushWindow(new AdvancedSetupWindow(GnomanEmpire.Instance.GuiManager.Manager, mWorldOptions));
++		};
++		mControlPanel.Add(button4);
++		y += button4.Height + 8;
++		Button button2 = new Button(Manager);
++		button2.Init();
++		button2.Left = x;
++		button2.Top = y;
++		button2.Width = width;
++		button2.Height = 38;
++		button2.Margins = new Margins(0, 0, 0, 0);
++		button2.Text = "Back";
++		button2.Click += OnBack;
++		mControlPanel.Add(button2);
++		y += button2.Height + 8;
++		mControlPanel.Height = Math.Min(y, Manager.TargetHeight - 12);
++		GnomanEmpire.Instance.GuiManager.Add(this);
++		CenterPanel();
++		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
++		base.VisibleChanged += delegate
++		{
++			if (Visible)
++			{
++				factionNameBox.Text = mWorldOptions.KingdomName;
++				switch (mWorldOptions.SizeX)
++				{
++				case 64:
++					sizeBox.ItemIndex = 0;
++					break;
++				case 96:
++					sizeBox.ItemIndex = 1;
++					break;
++				case 128:
++					sizeBox.ItemIndex = 2;
++					break;
++				case 160:
++					sizeBox.ItemIndex = 3;
++					break;
++				case 192:
++					sizeBox.ItemIndex = 4;
++					break;
++				case 32:
++					sizeBox.ItemIndex = 5;
++					break;
++				}
++				switch (mWorldOptions.DifficultySettings.Difficulty)
++				{
++				case GameMode.Peaceful:
++					gameModeBox.ItemIndex = 0;
++					break;
++				case GameMode.Easy:
++					gameModeBox.ItemIndex = 1;
++					break;
++				case GameMode.Normal:
++					gameModeBox.ItemIndex = 2;
++					break;
++				case GameMode.Hard:
++					gameModeBox.ItemIndex = 3;
++					break;
++				case GameMode.SuddenDeath:
++					gameModeBox.ItemIndex = 4;
++					break;
++				case GameMode.Custom:
++					gameModeBox.Text = "Custom";
++					break;
++				}
++			}
++		};
++		mControlPanel.RefreshScrolling();
++	}
++#endif
+ 
+ 	protected override void Dispose(bool disposing)
+ 	{
+@@ -249,8 +485,16 @@
+ 
+ 	private void CenterPanel()
+ 	{
++#if ANDROID
++		mControlPanel.Width = Math.Min(Manager.TargetWidth - 8, 420);
++		mControlPanel.Height = Math.Min(mControlPanel.Height, Manager.TargetHeight - 12);
+ 		mControlPanel.Left = (Width - mControlPanel.Width) / 2;
+ 		mControlPanel.Top = (Height - mControlPanel.Height) / 2;
++		MobileLayout.Reflow(mControlPanel);
++#else
++		mControlPanel.Left = (Width - mControlPanel.Width) / 2;
++		mControlPanel.Top = (Height - mControlPanel.Height) / 2;
++#endif
+ 	}
+ 
+ 	private void Graphics_DeviceReset(object sender, System.EventArgs e)

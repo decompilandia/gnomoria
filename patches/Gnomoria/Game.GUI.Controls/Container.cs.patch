@@ -1,0 +1,15 @@
+--- a/Gnomoria/Game.GUI.Controls/Container.cs
++++ b/Gnomoria/Game.GUI.Controls/Container.cs
+@@ -416,6 +416,12 @@
+ 		sbHorz.Value = x;
+ 	}
+ 
++	public void RefreshScrolling()
++	{
++		CalcScrolling();
++		ClientArea?.Invalidate();
++	}
++
+ 	public virtual void ScrollTo(Control control)
+ 	{
+ 		if (control != null && ClientArea != null && ClientArea.Contains(control, recursively: true))

@@ -1,0 +1,52 @@
+--- a/Gnomoria/Game/InputManager.cs
++++ b/Gnomoria/Game/InputManager.cs
+@@ -1,3 +1,4 @@
++using System;
+ using Game.GUI;
+ using Microsoft.Xna.Framework;
+ using Microsoft.Xna.Framework.Input;
+@@ -12,6 +13,18 @@
+ 	private Vector2 mMousePosition;
+ 
+ 	private Vector2 mMouseDelta;
++
++	private int mLastTraceX = int.MinValue;
++
++	private int mLastTraceY = int.MinValue;
++
++	private bool mLastTraceLeft;
++
++	private bool mLastTraceRight;
++
++	private bool mLastTraceMiddle;
++
++	private string mLastTraceKeys = "";
+ 
+ 	public float MouseX
+ 	{
+@@ -72,6 +85,25 @@
+ 		mMousePosition.Y = mXnaInput.Mouse.Y();
+ 		mMouseDelta.X = mXnaInput.Mouse.DeltaX();
+ 		mMouseDelta.Y = mXnaInput.Mouse.DeltaY();
++		if (Environment.GetEnvironmentVariable("GNOMORIA_TRACE_INPUT") == "1")
++		{
++			MouseState mouse = mXnaInput.Mouse.State;
++			KeyboardState keyboard = mXnaInput.Keyboard.State;
++			bool left = mouse.LeftButton == ButtonState.Pressed;
++			bool right = mouse.RightButton == ButtonState.Pressed;
++			bool middle = mouse.MiddleButton == ButtonState.Pressed;
++			string keys = string.Join(",", keyboard.GetPressedKeys());
++			if (mouse.X != mLastTraceX || mouse.Y != mLastTraceY || left != mLastTraceLeft || right != mLastTraceRight || middle != mLastTraceMiddle || keys != mLastTraceKeys)
++			{
++				Console.WriteLine($"[input] mouse=({mouse.X},{mouse.Y}) left={left} right={right} middle={middle} keys=[{keys}]");
++				mLastTraceX = mouse.X;
++				mLastTraceY = mouse.Y;
++				mLastTraceLeft = left;
++				mLastTraceRight = right;
++				mLastTraceMiddle = middle;
++				mLastTraceKeys = keys;
++			}
++		}
+ 	}
+ 
+ 	public static MouseButtons SwapButton(MouseButtons button)

@@ -1,0 +1,27 @@
+--- a/Gnomoria/Game.GUI/ErrorCreatingWorkshopItemMenu.cs
++++ b/Gnomoria/Game.GUI/ErrorCreatingWorkshopItemMenu.cs
+@@ -1,3 +1,4 @@
++using System;
+ using Game.GUI.Controls;
+ using Microsoft.Xna.Framework;
+ 
+@@ -42,7 +43,19 @@
+ 
+ 	private void CenterPanel()
+ 	{
++#if ANDROID
++		int width = Math.Min(Manager.TargetWidth - 8, 420);
++		int height = Math.Min(Manager.TargetHeight - 12, Math.Max(mControlPanel.Height, 132));
++		mControlPanel.Width = width;
++		mControlPanel.Height = height;
++		mControlPanel.Left = (Manager.TargetWidth - width) / 2;
++		mControlPanel.Top = (Manager.TargetHeight - height) / 2;
++		mControlPanel.AutoScroll = true;
++		mControlPanel.HorizontalScrollBarEnabled = false;
++		MobileLayout.Reflow(mControlPanel);
++#else
+ 		mControlPanel.Left = (Width - mControlPanel.Width) / 2;
+ 		mControlPanel.Top = (Height - mControlPanel.Height) / 2;
++#endif
+ 	}
+ }

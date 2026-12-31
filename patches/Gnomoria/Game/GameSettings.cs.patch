@@ -1,0 +1,107 @@
+--- a/Gnomoria/Game/GameSettings.cs
++++ b/Gnomoria/Game/GameSettings.cs
+@@ -64,6 +64,8 @@
+ 
+ 	private const string FullScreenIdentifier = "FullScreenMode";
+ 
++	private const string UIScaleIdentifier = "UIScale";
++
+ 	private const string VSyncIdentifier = "VerticalSync";
+ 
+ 	private const string MusicVolumeIdentifier = "MusicVolume";
+@@ -168,6 +170,8 @@
+ 
+ 	private int mScreenHeight;
+ 
++	private float mUIScale;
++
+ 	private FullScreenMode mFullScreen;
+ 
+ 	private bool mVSync;
+@@ -443,6 +447,22 @@
+ 		set
+ 		{
+ 			mScreenHeight = value;
++		}
++	}
++
++	public float UIScale
++	{
++		get
++		{
++#if ANDROID
++			if (mUIScale > 0f)
++			{
++				return mUIScale;
++			}
++			return Gnomoria.Android.AndroidDisplay.UIScale;
++#else
++			return 1f;
++#endif
+ 		}
+ 	}
+ 
+@@ -529,6 +549,11 @@
+ 		mShowPatrolRoute = true;
+ 		mScreenWidth = 1024;
+ 		mScreenHeight = 768;
++#if ANDROID
++		mUIScale = 0f;
++#else
++		mUIScale = 1f;
++#endif
+ 		mFullScreen = FullScreenMode.Windowed;
+ 		mVSync = false;
+ 		mMusicVolume = 1f;
+@@ -566,6 +591,22 @@
+ 	public void ApplyDisplayChanges()
+ 	{
+ 		GraphicsDeviceManager graphics = GnomanEmpire.Instance.Graphics;
++#if ANDROID
++		// CurrentDisplayMode pode ainda conter a orientacao antiga durante OnCreate.
++		// A Activity captura os pixels reais da janela antes de Run().
++		if (Gnomoria.Android.AndroidDisplay.Width > 0 && Gnomoria.Android.AndroidDisplay.Height > 0)
++		{
++			mScreenWidth = Gnomoria.Android.AndroidDisplay.Width;
++			mScreenHeight = Gnomoria.Android.AndroidDisplay.Height;
++		}
++		else
++		{
++			Rectangle clientBounds = GnomanEmpire.Instance.Window.ClientBounds;
++			mScreenWidth = clientBounds.Width;
++			mScreenHeight = clientBounds.Height;
++		}
++		graphics.IsFullScreen = true;
++#else
+ 		switch (mFullScreen)
+ 		{
+ 		case FullScreenMode.Windowed:
+@@ -589,6 +630,7 @@
+ 			break;
+ 		}
+ 		}
++#endif
+ 		graphics.PreferredBackBufferWidth = mScreenWidth;
+ 		graphics.PreferredBackBufferHeight = mScreenHeight;
+ 		graphics.SynchronizeWithVerticalRetrace = mVSync;
+@@ -976,6 +1018,12 @@
+ 			}
+ 			break;
+ 		}
++		case "UIScale":
++			if (array.Length > 1 && float.TryParse(array[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var uiScale))
++			{
++				mUIScale = MathHelper.Clamp(uiScale, 0f, 4f);
++			}
++			break;
+ 		case "VerticalSync":
+ 			if (array.Length > 1)
+ 			{
+@@ -1432,6 +1480,7 @@
+ 			streamWriter.WriteLine(string.Format("{0} = {1}", "Width", mScreenWidth));
+ 			streamWriter.WriteLine(string.Format("{0} = {1}", "Height", mScreenHeight));
+ 			streamWriter.WriteLine(string.Format("{0} = {1}", "FullScreenMode", (int)mFullScreen));
++			streamWriter.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0} = {1}", "UIScale", mUIScale));
+ 			streamWriter.WriteLine(string.Format("{0} = {1}", "VerticalSync", mVSync));
+ 			streamWriter.WriteLine("");
+ 			streamWriter.WriteLine("[Audio]");

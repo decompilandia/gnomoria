@@ -1,0 +1,14 @@
+--- a/Gnomoria/Game.GUI.Controls/TabPage.cs
++++ b/Gnomoria/Game.GUI.Controls/TabPage.cs
+@@ -27,4 +27,11 @@
+ 		}
+ 		headerRect = new Rectangle(prev.Right + offset.X, prev.Top, num, prev.Height);
+ 	}
++
++#if ANDROID
++	protected internal void SetHeaderRect(Rectangle rect)
++	{
++		headerRect = rect;
++	}
++#endif
+ }

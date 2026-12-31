@@ -1,0 +1,39 @@
+--- a/Gnomoria/Game/JobBoard.cs
++++ b/Gnomoria/Game/JobBoard.cs
+@@ -327,9 +327,20 @@
+ 		return list;
+ 	}
+ 
+-	public List<Job> GetGroupedBuildJobs(Character character)
+-	{
+-		List<Job> list = new List<Job>();
++	public void AppendGroupedMiningJobs(Character character, List<Job> list)
++	{
++		foreach (OrderedJobGroup mDigJobGroup in mDigJobGroups)
++		{
++			Job job = mDigJobGroup.GetJob(character);
++			if (job != null)
++			{
++				list.Add(job);
++			}
++		}
++	}
++
++	public void AppendGroupedBuildJobs(Character character, List<Job> list)
++	{
+ 		foreach (OrderedJobGroup mBuildJobGroup in mBuildJobGroups)
+ 		{
+ 			Job job = mBuildJobGroup.GetJob(character);
+@@ -338,6 +349,12 @@
+ 				list.Add(job);
+ 			}
+ 		}
++	}
++
++	public List<Job> GetGroupedBuildJobs(Character character)
++	{
++		List<Job> list = new List<Job>();
++		AppendGroupedBuildJobs(character, list);
+ 		return list;
+ 	}
+ 

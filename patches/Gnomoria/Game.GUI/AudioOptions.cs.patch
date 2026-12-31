@@ -1,0 +1,12 @@
+--- a/Gnomoria/Game.GUI/AudioOptions.cs
++++ b/Gnomoria/Game.GUI/AudioOptions.cs
+@@ -101,6 +101,9 @@
+ 		button.Top = Height - ClientMargins.Vertical - button.Height - button.Margins.Bottom;
+ 		button.Click += OnBack;
+ 		Add(button);
++#if ANDROID
++		MobileLayout.StackSettings(this, hideBack: true);
++#endif
+ 	}
+ 
+ 	private void OnBack(object sender, EventArgs eventArgs)

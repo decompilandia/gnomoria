@@ -1,0 +1,45 @@
+--- a/Gnomoria/Game/World.cs
++++ b/Gnomoria/Game/World.cs
+@@ -140,11 +140,31 @@
+ 	{
+ 		if (mAIDirector != null)
+ 		{
+-			mAIDirector.Update(dt);
++			if (Perf.Enabled)
++			{
++				long t = Perf.Now();
++				mAIDirector.Update(dt);
++				Perf.sAI += Perf.Now() - t;
++				Perf.cAI++;
++			}
++			else
++			{
++				mAIDirector.Update(dt);
++			}
+ 		}
+ 		if (mRegion != null)
+ 		{
+-			mRegion.Update(dt);
++			if (Perf.Enabled)
++			{
++				long t = Perf.Now();
++				mRegion.Update(dt);
++				Perf.sRegion += Perf.Now() - t;
++				Perf.cRegion++;
++			}
++			else
++			{
++				mRegion.Update(dt);
++			}
+ 		}
+ 		InputManager inputManager = GnomanEmpire.Instance.InputManager;
+ 		if (!GnomanEmpire.Instance.GuiManager.MouseOver && inputManager.IsActionFired(KeyboardActions.Pause) && !GnomanEmpire.Instance.IsGameOver())
+@@ -168,7 +188,7 @@
+ 	public Texture2D GetTilesheet()
+ 	{
+ 		string text = "Sprites/default.png";
+-		text = ((!GnomanEmpire.Instance.GameDefs.IsVanillaFile(text, out var newPath, addExtension: false)) ? newPath : ("Content/" + text));
++		text = ((!GnomanEmpire.Instance.GameDefs.IsVanillaFile(text, out var newPath, addExtension: false)) ? newPath : GamePaths.Content(text));
+ 		FileStream stream = new FileStream(text, FileMode.Open, FileAccess.Read);
+ 		return Texture2D.FromStream(GnomanEmpire.Instance.GraphicsDevice, stream);
+ 	}

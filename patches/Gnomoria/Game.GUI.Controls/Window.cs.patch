@@ -1,0 +1,59 @@
+--- a/Gnomoria/Game.GUI.Controls/Window.cs
++++ b/Gnomoria/Game.GUI.Controls/Window.cs
+@@ -1,3 +1,4 @@
++using System;
+ using Microsoft.Xna.Framework;
+ using Microsoft.Xna.Framework.Graphics;
+ 
+@@ -178,12 +179,25 @@
+ 	public override void Init()
+ 	{
+ 		base.Init();
++#if ANDROID
++		MinimumWidth = 100;
++		MinimumHeight = 75;
++		HorizontalScrollBarEnabled = false;
++		Resizable = false;
++#endif
+ 		SkinLayer skinLayer = btnClose.Skin.Layers["Control"];
+ 		btnClose.Width = skinLayer.Width - btnClose.Skin.OriginMargins.Horizontal;
+ 		btnClose.Height = skinLayer.Height - btnClose.Skin.OriginMargins.Vertical;
+ 		btnClose.Left = OriginWidth - Skin.OriginMargins.Right - btnClose.Width + skinLayer.OffsetX;
+ 		btnClose.Top = Skin.OriginMargins.Top + skinLayer.OffsetY;
+ 		btnClose.Anchor = Anchors.Top | Anchors.Right;
++#if ANDROID
++		int closeSize = 32;
++		btnClose.Width = closeSize;
++		btnClose.Height = closeSize;
++		btnClose.Left = OriginWidth - Skin.OriginMargins.Right - closeSize - 2;
++		btnClose.Top = Math.Max(0, (Skin.Layers["Caption"].Height - closeSize) / 2);
++#endif
+ 	}
+ 
+ 	protected internal override void InitSkin()
+@@ -192,6 +206,14 @@
+ 		Skin = new SkinControl(Manager.Skin.Controls["Window"]);
+ 		AdjustMargins();
+ 	}
++
++#if ANDROID
++	public override void ShowModal()
++	{
++		MobileLayout.PrepareWindow(this);
++		base.ShowModal();
++	}
++#endif
+ 
+ 	private void btnClose_SkinChanged(object sender, EventArgs e)
+ 	{
+@@ -294,8 +316,8 @@
+ 
+ 	public virtual void Center()
+ 	{
+-		Left = Manager.ScreenWidth / 2 - Width / 2;
+-		Top = (Manager.ScreenHeight - Height) / 2;
++		Left = Manager.TargetWidth / 2 - Width / 2;
++		Top = (Manager.TargetHeight - Height) / 2;
+ 	}
+ 
+ 	protected override void OnResize(ResizeEventArgs e)

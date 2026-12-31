@@ -1,0 +1,12 @@
+--- a/Gnomoria/Game.GUI/DisplayOptions.cs
++++ b/Gnomoria/Game.GUI/DisplayOptions.cs
+@@ -188,6 +188,9 @@
+ 			GnomanEmpire.Instance.Camera.Update(1000f);
+ 		};
+ 		Add(button2);
++#if ANDROID
++		MobileLayout.StackSettings(this, hideBack: true);
++#endif
+ 	}
+ 
+ 	private void OnBack(object sender, Game.GUI.Controls.EventArgs eventArgs)

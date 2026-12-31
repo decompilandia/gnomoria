@@ -1,0 +1,981 @@
+--- a/Gnomoria/Game/GnomanEmpire.cs
++++ b/Gnomoria/Game/GnomanEmpire.cs
+@@ -1,6 +1,8 @@
+ using System;
+ using System.Collections.Generic;
++using System.Diagnostics;
+ using System.IO;
++using System.IO.Compression;
+ using System.Runtime.InteropServices;
+ using System.Security;
+ using System.Security.Permissions;
+@@ -69,7 +71,57 @@
+ 
+ 	private uint mLoadingSaveVersion;
+ 
++	private bool mAutoLoadStarted;
++
++	private float mTraceTimer;
++
++	private float mAutoSaveTimer;
++
++	private float mAutoSaveDelay = -1f;
++
++	private bool mAutoSaveDone;
++
++	private bool mFirstFrameReported;
++
++	private Texture2D mDiagnosticsBackground;
++
++	private double mDiagnosticsUntil;
++
+ 	private SteamManager mSteamManager;
++
++	private float mBenchDays;
++
++	private float mBenchWarmup;
++
++	private bool mBenchWarmed;
++
++	private float mBenchSpeed;
++
++	private bool mBenchDraw;
++
++	private bool mBenchActive;
++
++	private bool mBenchDone;
++
++	private bool mBenchExtraSpawned;
++
++	private int mBenchExtraGnomes;
++
++	private uint mBenchSeed;
++
++	private bool mBenchHasSeed;
++
++	private float mBenchStartTotal;
++
++	private long mBenchStartWall;
++
++	private long mBenchTicks;
++
++	private long mBenchAllocBytes;
++
++#if ANDROID
++	private bool mResumeAfterBackground;
++#endif
+ 
+ 	private static GnomanEmpire mInstance;
+ 
+@@ -232,6 +284,35 @@
+ 		mSteamManager = new SteamManager();
+ 		mSteamManager.Init();
+ 		mGraphics = new GraphicsDeviceManager(this);
++		string benchDaysEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_DAYS");
++		if (!string.IsNullOrEmpty(benchDaysEnv) && float.TryParse(benchDaysEnv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float benchDays) && benchDays > 0f)
++		{
++			mBenchDays = benchDays;
++			string benchSpeedEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_SPEED");
++			if (!string.IsNullOrEmpty(benchSpeedEnv) && float.TryParse(benchSpeedEnv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float benchSpeed) && benchSpeed > 0f)
++			{
++				mBenchSpeed = benchSpeed;
++			}
++			mBenchDraw = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_DRAW") == "1";
++			string warmupEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_WARMUP_DAYS");
++			if (!string.IsNullOrEmpty(warmupEnv) && float.TryParse(warmupEnv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float warmup) && warmup > 0f)
++			{
++				mBenchWarmup = warmup;
++			}
++			string extraEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_EXTRA_GNOMES");
++			if (!string.IsNullOrEmpty(extraEnv) && int.TryParse(extraEnv, out int extra))
++			{
++				mBenchExtraGnomes = extra;
++			}
++			mGraphics.SynchronizeWithVerticalRetrace = false;
++			Console.WriteLine($"[bench] armed days={mBenchDays} speed={(mBenchSpeed > 0f ? mBenchSpeed : -1f)} draw={mBenchDraw} extraGnomes={mBenchExtraGnomes} perf={Perf.Enabled}");
++		}
++		string seedEnv = Environment.GetEnvironmentVariable("GNOMORIA_SEED");
++		if (!string.IsNullOrEmpty(seedEnv) && uint.TryParse(seedEnv, out uint seedOverride))
++		{
++			mBenchSeed = seedOverride;
++			mBenchHasSeed = true;
++		}
+ 		mAudioManager = new AudioManager();
+ 		mDeviceIsResetting = false;
+ 		mGraphics.DeviceResetting += Graphics_DeviceResetting;
+@@ -242,48 +323,101 @@
+ 		mState = GameState.MainMenu;
+ 		mTask = null;
+ 		mGlobalRand = new Random();
+-		SimpleRNG.SetSeedFromSystemTime();
++		if (mBenchHasSeed)
++		{
++			mGlobalRand = new Random((int)mBenchSeed);
++			SimpleRNG.SetSeed(mBenchSeed, (mBenchSeed * 2654435761u) | 1u);
++		}
++		else
++		{
++			SimpleRNG.SetSeedFromSystemTime();
++		}
+ 		mLoadingSaveVersion = 0u;
+ 		base.Window.Title = "Gnomoria";
++#if ANDROID
++		// Android lifecycle: save + pause when the app goes to background,
++		// restore the previous pause state on return. Game-side hook only.
++		AndroidGameActivity.Paused += OnAndroidActivityPaused;
++		AndroidGameActivity.Resumed += OnAndroidActivityResumed;
++#endif
+ 	}
+ 
+ 	protected override void Initialize()
+ 	{
+-		mSettings = new GameSettings();
+-		mSettings.ApplyDisplayChanges();
+-		mInputManager = new InputManager();
+-		mSettings.ApplyControlChanges();
+-		mGuiManager = new GuiManager();
+-		mGuiManager.CreateMainMenu();
+-		mGameDefs = new GameDefs();
+-		mCamera = new Camera();
+-		mWorld = new World();
+-		mWorld.CreateWorld();
+-		mSampleTime = 0.0;
+-		mNumberOfFrames = 0f;
+-		base.Initialize();
+-	}
+-
+-	protected override void OnExiting(object sender, EventArgs args)
+-	{
++		try
++		{
++			GameDiagnostics.ReportStage("inicializando...");
++			mSettings = new GameSettings();
++			if (mBenchDays > 0f)
++			{
++				mSettings.AutoSaveOnDay = 0u;
++			}
++			mSettings.ApplyDisplayChanges();
++			ReportDisplayDiagnostics();
++			GameDiagnostics.ReportStage("carregando interface...");
++			mInputManager = new InputManager();
++			mSettings.ApplyControlChanges();
++			mGuiManager = new GuiManager();
++#if ANDROID
++			Game.GUI.Mobile.MobileUI.Install(this);
++#endif
++			mGuiManager.CreateMainMenu();
++			GameDiagnostics.ReportStage("gerando mundo...");
++			mGameDefs = new GameDefs();
++			mCamera = new Camera();
++			mWorld = new World();
++			mWorld.CreateWorld();
++			mSampleTime = 0.0;
++			mNumberOfFrames = 0f;
++			GameDiagnostics.ReportStage("carregando recursos...");
++			base.Initialize();
++		}
++		catch (Exception ex)
++		{
++			GameDiagnostics.ReportError(ex);
++			throw;
++		}
++	}
++
++	protected override void OnExiting(object sender, Microsoft.Xna.Framework.ExitingEventArgs args)
++	{
++		if (!mBenchDone)
++		{
++			Perf.Report();
++		}
+ 		base.OnExiting(sender, args);
+ 		mSteamManager.Shutdown();
+ 	}
+ 
+ 	protected override void LoadContent()
+ 	{
+-		spriteBatch = new SpriteBatch(base.GraphicsDevice);
+-		mPartialTint = base.Content.Load<Effect>("PartialTint");
+-		mEntityManager = new GameEntityManager();
+-		mGameDefs.ReadDefs();
+-		mAudioManager.LoadContent();
+-		mSettings.ApplyAudioChanges();
+-		mAudioManager.PlaySong("title");
+-		CreateWorldOptions createWorldOptions = new CreateWorldOptions();
+-		createWorldOptions.SizeX = 32;
+-		createWorldOptions.SizeY = 32;
+-		createWorldOptions.SizeZ = 32;
+-		PreviewMap(createWorldOptions);
++		try
++		{
++			GameDiagnostics.ReportStage("carregando conteudo...");
++			spriteBatch = new SpriteBatch(base.GraphicsDevice);
++			mPartialTint = base.Content.Load<Effect>("PartialTint");
++			mEntityManager = new GameEntityManager();
++			GameDiagnostics.ReportStage("lendo definicoes...");
++			mGameDefs.ReadDefs();
++			GameDiagnostics.ReportStage("carregando audio...");
++			mAudioManager.LoadContent();
++			GameDiagnostics.ReportStage("aplicando audio...");
++			mSettings.ApplyAudioChanges();
++			GameDiagnostics.ReportStage("iniciando musica...");
++			mAudioManager.PlaySong("title");
++			GameDiagnostics.ReportStage("gerando preview...");
++			CreateWorldOptions createWorldOptions = new CreateWorldOptions();
++			createWorldOptions.SizeX = 32;
++			createWorldOptions.SizeY = 32;
++			createWorldOptions.SizeZ = 32;
++			PreviewMap(createWorldOptions);
++			GameDiagnostics.ReportStage("conteudo carregado");
++		}
++		catch (Exception ex)
++		{
++			GameDiagnostics.ReportError(ex);
++			throw;
++		}
+ 	}
+ 
+ 	protected override void UnloadContent()
+@@ -293,10 +427,47 @@
+ 	protected override void Update(GameTime gameTime)
+ 	{
+ 		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
++		long perfFrameStart = 0L;
++		long perfFrameAlloc = 0L;
++		if (Perf.Enabled)
++		{
++			perfFrameStart = Perf.Now();
++			perfFrameAlloc = Perf.Alloc();
++		}
+ 		UpdateFPS(dt);
+-		mInputManager.Update(gameTime);
+-		mGuiManager.Update(gameTime);
+-		mAudioManager.Update(dt);
++#if ANDROID
++		Game.GUI.Mobile.MobileUI.Instance?.Update(gameTime);
++#endif
++		if (Perf.Enabled)
++		{
++			long t = Perf.Now();
++			mInputManager.Update(gameTime);
++			Perf.sInputUpdate += Perf.Now() - t;
++		}
++		else
++		{
++			mInputManager.Update(gameTime);
++		}
++		if (Perf.Enabled)
++		{
++			long t = Perf.Now();
++			mGuiManager.Update(gameTime);
++			Perf.sGuiUpdate += Perf.Now() - t;
++		}
++		else
++		{
++			mGuiManager.Update(gameTime);
++		}
++		if (Perf.Enabled)
++		{
++			long t = Perf.Now();
++			mAudioManager.Update(dt);
++			Perf.sAudioUpdate += Perf.Now() - t;
++		}
++		else
++		{
++			mAudioManager.Update(dt);
++		}
+ 		mSteamManager.Update();
+ 		if (mTask != null && mTask.IsCompleted)
+ 		{
+@@ -320,20 +491,26 @@
+ 		{
+ 			mGuiManager.Clear();
+ 			mGuiManager.Initialize();
++#if ANDROID
++			Game.GUI.Mobile.MobileUI.OnGuiReset();
++#endif
+ 			CleanUpMap();
+ 			mGameDefs.SetBaseMod(new ModFolder());
+-			mGameDefs.ReadDefs();
+-			mState = GameState.MainMenu;
++			mGameDefs.ReadDefs(); mState = GameState.MainMenu;
+ 			mGuiManager.CreateMainMenu();
+ 			CreateWorldOptions createWorldOptions = new CreateWorldOptions();
+ 			createWorldOptions.SizeX = 32;
+ 			createWorldOptions.SizeY = 32;
+ 			createWorldOptions.SizeZ = 32;
+-			PreviewMap(createWorldOptions);
+-			break;
++			PreviewMap(createWorldOptions); break;
+ 		}
+ 		}
+ 		base.Update(gameTime);
++		if (Perf.Enabled)
++		{
++			Perf.sFrameAlloc += Perf.Alloc() - perfFrameAlloc;
++			Perf.sFrameTotal += Perf.Now() - perfFrameStart;
++		}
+ 	}
+ 
+ 	private void UpdateFPS(float dt)
+@@ -348,16 +525,71 @@
+ 		}
+ 	}
+ 
++	private bool mAutoStarted;
++
+ 	private void UpdateMainMenu(float dt)
+ 	{
++		// Teste headless: GNOMORIA_LOAD=1 carrega ultimo save; GNOMORIA_AUTOSTART=1 gera mundo padrao.
++		if (!mAutoLoadStarted && Environment.GetEnvironmentVariable("GNOMORIA_LOAD") == "1" && (mTask == null || mTask.IsCompleted))
++		{
++			mAutoLoadStarted = true;
++			string filename = Environment.GetEnvironmentVariable("GNOMORIA_LOAD_FILE");
++			if (string.IsNullOrEmpty(filename))
++			{
++				string dir = SaveFolderPath("Worlds\\");
++				string[] files = Directory.GetFiles(dir, "world*.sav");
++				Array.Sort(files);
++				filename = files.Length > 0 ? Path.GetFileName(files[files.Length - 1]) : "world01.sav";
++			}
++			Console.WriteLine("[autoload] StartLoadingGame " + filename);
++			StartLoadingGame(filename);
++			return;
++		}
++		if (!mAutoStarted && Environment.GetEnvironmentVariable("GNOMORIA_AUTOSTART") == "1" && (mTask == null || mTask.IsCompleted))
++		{
++			mAutoStarted = true;
++			CreateWorldOptions options = new CreateWorldOptions();
++			options.KingdomName = "Teste";
++			if (mBenchHasSeed)
++			{
++				options.Seed = mBenchSeed;
++			}
++			Console.WriteLine("[autostart] StartNewGame seed=" + options.Seed);
++			StartNewGame(options);
++		}
+ 	}
+ 
+ 	private void UpdatePlaying(float dt)
+ 	{
+ 		if (mTask == null)
+ 		{
++			float realDt = dt;
++			bool bench = mBenchDays > 0f;
++			if (bench)
++			{
++				dt = 1f / 60f;
++			}
++			if (Environment.GetEnvironmentVariable("GNOMORIA_UNPAUSE") == "1" && mWorld.Paused.Value)
++			{
++				mWorld.Paused.Value = false;
++				Console.WriteLine($"[unpause] day={mWorld.Region?.Day} time={mWorld.Region?.TimeString()}");
++			}
++			UpdateTrace(realDt);
++			UpdateAutoSave(realDt);
++			bool countTick = bench && mBenchActive && mBenchWarmed && !mBenchDone;
++			long tickStart = countTick && Perf.Enabled ? Perf.Now() : 0L;
++			long allocStart = countTick ? Perf.Alloc() : 0L;
+ 			float dt2 = dt * (float)mWorld.GameSpeed;
+-			mWorld.Update(dt2);
++			if (Perf.Enabled)
++			{
++				long t = Perf.Now();
++				mWorld.Update(dt2);
++				Perf.sWorldUpdate += Perf.Now() - t;
++			}
++			else
++			{
++				mWorld.Update(dt2);
++			}
+ 			if (!mWorld.Paused)
+ 			{
+ 				mEntityManager.Update(dt2);
+@@ -366,10 +598,261 @@
+ 			{
+ 				mEntityManager.Update(0f);
+ 			}
++			if (countTick)
++			{
++				long allocDelta = Perf.Alloc() - allocStart;
++				mBenchAllocBytes += allocDelta;
++				mBenchTicks++;
++				if (Perf.Enabled)
++				{
++					Perf.sTotalAlloc += allocDelta;
++					Perf.sUpdateTotal += Perf.Now() - tickStart;
++					Perf.cUpdates++;
++				}
++			}
++			if (bench && !mBenchDone)
++			{
++				if (!mBenchActive)
++				{
++					if (mBenchExtraGnomes > 0 && !mBenchExtraSpawned)
++					{
++						Faction playerFaction = mWorld.AIDirector?.PlayerFaction;
++						if (playerFaction != null && playerFaction.Members.Count > 0)
++						{
++							SpawnBenchExtraGnomes(playerFaction, mBenchExtraGnomes);
++							mBenchExtraSpawned = true;
++						}
++						else
++						{
++							mCamera.Update(dt);
++							return;
++						}
++					}
++					if (!mWorld.Paused)
++					{
++						if (mBenchSpeed > 0f)
++						{
++							mWorld.GameSpeed.Value = mBenchSpeed;
++						}
++						else
++						{
++							mWorld.GameSpeed.Value = (float)Math.Max(1u, mSettings.MaxTimeScale);
++						}
++						mBenchActive = true;
++						mBenchStartTotal = mWorld.Region.TotalTime();
++						mBenchStartWall = Perf.Now();
++						Perf.Reset();
++						mBenchWarmed = mBenchWarmup <= 0f;
++						Console.WriteLine($"[bench] start day={mWorld.Region.Day} time={mWorld.Region.TimeString()} speed={mWorld.GameSpeed.Value} entities={mEntityManager.Entities.Count} gnomes={(mWorld.AIDirector?.PlayerFaction?.Members.Count ?? 0)} warmup={mBenchWarmup}");
++					}
++				}
++				else if (!mBenchWarmed)
++				{
++					if (mWorld.Region.TotalTime() >= mBenchStartTotal + mBenchWarmup)
++					{
++						mBenchWarmed = true;
++						mBenchStartTotal = mWorld.Region.TotalTime();
++						mBenchStartWall = Perf.Now();
++						mBenchTicks = 0L;
++						mBenchAllocBytes = 0L;
++						Perf.Reset();
++						Console.WriteLine($"[bench] warmup done day={mWorld.Region.Day} time={mWorld.Region.TimeString()} entities={mEntityManager.Entities.Count} gnomes={(mWorld.AIDirector?.PlayerFaction?.Members.Count ?? 0)}");
++					}
++				}
++				else if (mWorld.Region.TotalTime() >= mBenchStartTotal + mBenchDays)
++				{
++					FinishBench();
++					return;
++				}
++			}
+ 			mCamera.Update(dt);
+ 		}
+ 	}
+ 
++	private void SpawnBenchExtraGnomes(Faction faction, int count)
++	{
++		Map map = GnomanEmpire.Instance.Map;
++		Vector3 basePos = default(Vector3);
++		bool haveBase = false;
++		GameLibrary.RaceClassDef baseClass = null;
++		string baseRaceID = null;
++		foreach (KeyValuePair<uint, Character> member in faction.Members)
++		{
++			basePos = member.Value.Position;
++			baseClass = member.Value.RaceClassDef;
++			baseRaceID = member.Value.RaceID;
++			haveBase = true;
++			break;
++		}
++		if (haveBase && baseClass == null && faction.FactionDef != null && faction.FactionDef.Squads != null)
++		{
++			foreach (SquadDef squad in faction.FactionDef.Squads)
++			{
++				if (squad.Classes == null)
++				{
++					continue;
++				}
++				foreach (GameLibrary.RaceClassDef candidate in squad.Classes)
++				{
++					if (candidate != null && (baseRaceID == null || candidate.RaceID == baseRaceID))
++					{
++						baseClass = candidate;
++						break;
++					}
++				}
++				if (baseClass != null)
++				{
++					break;
++				}
++			}
++		}
++		if (!haveBase || baseClass == null)
++		{
++			return;
++		}
++		int spawned = 0;
++		for (int radius = 1; radius < 64 && spawned < count; radius++)
++		{
++			for (int dx = -radius; dx <= radius && spawned < count; dx++)
++			{
++				for (int dy = -radius; dy <= radius && spawned < count; dy++)
++				{
++					if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
++					{
++						continue;
++					}
++					Vector3 pos = new Vector3(basePos.X + dx, basePos.Y + dy, basePos.Z);
++					MapCell cell = map.GetCell(pos);
++					if (cell == null || !map.IsWalkable(pos) || cell.Characters.Count > 0)
++					{
++						continue;
++					}
++					faction.SpawnMember(pos, baseClass);
++					spawned++;
++				}
++			}
++		}
++		Console.WriteLine($"[bench] spawned extra gnomes={spawned} requested={count} factionMembers={faction.Members.Count}");
++	}
++
++	private ulong BenchSignature()
++	{
++		List<uint> ids = new List<uint>(mEntityManager.Entities.Keys);
++		ids.Sort();
++		ulong hash = 1469598103934665603UL;
++		foreach (uint id in ids)
++		{
++			GameEntity ent = mEntityManager.Entities[id];
++			hash = (hash ^ id) * 1099511628211UL;
++			hash = (hash ^ (uint)ent.TypeID()) * 1099511628211UL;
++			hash = (hash ^ (uint)(int)ent.Position.X) * 1099511628211UL;
++			hash = (hash ^ (uint)(int)ent.Position.Y) * 1099511628211UL;
++			hash = (hash ^ (uint)(int)ent.Position.Z) * 1099511628211UL;
++			if (ent is Character ch)
++			{
++				string job = ch.Job?.GetType().Name ?? "-";
++				for (int i = 0; i < job.Length; i++)
++				{
++					hash = (hash ^ job[i]) * 1099511628211UL;
++				}
++				hash = (hash ^ (uint)job.Length) * 1099511628211UL;
++			}
++		}
++		return hash;
++	}
++
++	private void FinishBench()
++	{
++		mBenchDone = true;
++		double seconds = (double)(Perf.Now() - mBenchStartWall) / (double)Stopwatch.Frequency;
++		double tps = seconds > 0.0 ? (double)mBenchTicks / seconds : 0.0;
++		Region region = mWorld.Region;
++		int gnomes = mWorld.AIDirector?.PlayerFaction?.Members.Count ?? 0;
++		Console.WriteLine($"[bench] RESULT days={mBenchDays} ticks={mBenchTicks} seconds={seconds:0.000} ticks_per_sec={tps:0.0} alloc_total={mBenchAllocBytes} alloc_per_tick={(mBenchTicks > 0 ? mBenchAllocBytes / mBenchTicks : 0)} day={region.Day} time={region.TimeString()} entities={mEntityManager.Entities.Count} gnomes={gnomes} signature={BenchSignature():x16}");
++		Perf.Report();
++		Exit();
++	}
++
++	private void UpdateTrace(float dt)
++	{
++		if (Environment.GetEnvironmentVariable("GNOMORIA_TRACE") != "1" || mWorld?.Region == null)
++		{
++			return;
++		}
++		mTraceTimer += dt;
++		if (mTraceTimer < 5f)
++		{
++			return;
++		}
++		mTraceTimer = 0f;
++		Region region = mWorld.Region;
++		string gnomes = "";
++		Faction playerFaction = mWorld.AIDirector?.PlayerFaction;
++		if (playerFaction != null)
++		{
++			int shown = 0;
++			foreach (KeyValuePair<uint, Character> member in playerFaction.Members)
++			{
++				if (shown >= 5)
++				{
++					break;
++				}
++				Character c = member.Value;
++				string job = c.Job?.GetType().Name ?? "-";
++				gnomes += $"{member.Key}@({c.Position.X:0},{c.Position.Y:0},{c.Position.Z:0}):{job} ";
++				shown++;
++			}
++		}
++		Console.WriteLine($"[trace] day={region.Day} time={region.TimeString()} t={region.Time.Value:0.0} paused={mWorld.Paused.Value} fps={mSampledFPS} gnomes={playerFaction?.Members.Count} {gnomes}");
++	}
++
++	private void UpdateAutoSave(float dt)
++	{
++		if (mAutoSaveDone || Environment.GetEnvironmentVariable("GNOMORIA_SAVE") != "1" || mWorld?.Region == null)
++		{
++			return;
++		}
++		if (mAutoSaveDelay < 0f)
++		{
++			string delay = Environment.GetEnvironmentVariable("GNOMORIA_SAVE_DELAY");
++			mAutoSaveDelay = float.TryParse(delay, out float parsed) ? parsed : 10f;
++			Console.WriteLine($"[autosave] armed delay={mAutoSaveDelay}");
++		}
++		mAutoSaveTimer += dt;
++		if (mAutoSaveTimer >= mAutoSaveDelay)
++		{
++			mAutoSaveDone = true;
++			Console.WriteLine($"[autosave] trigger world={mCurrentWorld} day={mWorld.Region.Day} time={mWorld.Region.TimeString()} paused={mWorld.Paused.Value}");
++			SaveGame();
++		}
++	}
++
++#if ANDROID
++	private void OnAndroidActivityPaused(object sender, EventArgs args)
++	{
++		if (mState != GameState.SinglePlayerGame || mWorld?.Region == null)
++		{
++			return;
++		}
++		mResumeAfterBackground = !mWorld.Paused.Value;
++		mWorld.Paused.Value = true;
++		if ((mTask == null || mTask.IsCompleted) && !string.IsNullOrEmpty(mCurrentWorld))
++		{
++			Console.WriteLine($"[lifecycle] app paused: autosave {mCurrentWorld}");
++			SaveGame();
++		}
++	}
++
++	private void OnAndroidActivityResumed(object sender, EventArgs args)
++	{
++		if (mResumeAfterBackground && mState == GameState.SinglePlayerGame && mWorld != null)
++		{
++			mWorld.Paused.Value = false;
++		}
++		mResumeAfterBackground = false;
++	}
++#endif
++
+ 	private void UpdateLoading(float dt)
+ 	{
+ 		if (mLoadScreen == null)
+@@ -403,13 +886,33 @@
+ 		{
+ 			return;
+ 		}
++		if (mBenchDays > 0f && !mBenchDraw)
++		{
++			return;
++		}
++		long drawStart = 0L;
++		if (Perf.Enabled)
++		{
++			drawStart = Perf.Now();
++		}
+ 		try
+ 		{
++			long perfDrawStart = 0L;
++			if (Perf.Enabled)
++			{
++				perfDrawStart = Perf.Now();
++			}
+ 			mGuiManager.BeginDraw(gameTime);
++			if (Perf.Enabled)
++			{
++				Perf.sUiDraw += Perf.Now() - perfDrawStart;
++				Perf.cDrawFrames++;
++			}
+ 		}
+ 		catch (Exception ex)
+ 		{
+ 			Console.WriteLine(ex.Message);
++			GameDiagnostics.ReportError(ex);
+ 			base.GraphicsDevice.SetRenderTarget(null);
+ 			base.GraphicsDevice.Clear(Color.Black);
+ 			base.Draw(gameTime);
+@@ -421,18 +924,101 @@
+ 			try
+ 			{
+ 				spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, null, null, mPartialTint, mCamera.Transform);
+-				mWorld.Draw(spriteBatch);
+-				spriteBatch.End();
+-			}
+-			catch
+-			{
+-				int num = 0;
+-				num++;
+-				spriteBatch.End();
++				if (Perf.Enabled)
++				{
++					long t = Perf.Now();
++					mWorld.Draw(spriteBatch);
++					Perf.sWorldDraw += Perf.Now() - t;
++				}
++				else
++				{
++					mWorld.Draw(spriteBatch);
++				}
++				if (Perf.Enabled)
++				{
++					long tEnd = Perf.Now();
++					spriteBatch.End();
++					Perf.sSpriteEnd += Perf.Now() - tEnd;
++				}
++				else
++				{
++					spriteBatch.End();
++				}
++			}
++			catch (Exception ex)
++			{
++				GameDiagnostics.ReportError(ex);
++				Console.WriteLine(ex.Message);
++				try
++				{
++					spriteBatch.End();
++				}
++				catch
++				{
++				}
+ 			}
+ 		}
+ 		base.Draw(gameTime);
+-		mGuiManager.EndDraw();
++		if (Perf.Enabled)
++		{
++			long tGui = Perf.Now();
++			mGuiManager.EndDraw();
++			Perf.sGuiEnd += Perf.Now() - tGui;
++		}
++		else
++		{
++			mGuiManager.EndDraw();
++		}
++		DrawDisplayDiagnostics(gameTime);
++#if ANDROID
++		Game.GUI.Mobile.MobileUI.Instance?.Draw(gameTime);
++#endif
++		if (Perf.Enabled)
++		{
++			Perf.sDrawTotal += Perf.Now() - drawStart;
++		}
++		if (!mFirstFrameReported)
++		{
++			mFirstFrameReported = true;
++			GameDiagnostics.ReportStage("primeiro frame");
++		}
++	}
++
++	private void ReportDisplayDiagnostics()
++	{
++#if ANDROID
++		DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
++		PresentationParameters presentation = base.GraphicsDevice.PresentationParameters;
++		mSettings.ScreenWidth = presentation.BackBufferWidth;
++		mSettings.ScreenHeight = presentation.BackBufferHeight;
++		XnaInput.MouseHelper.ConfigureTouchMapping(base.GraphicsDevice);
++		mDiagnosticsUntil = 12.0;
++		mDiagnosticsBackground = new Texture2D(base.GraphicsDevice, 1, 1);
++		mDiagnosticsBackground.SetData(new Color[1] { new Color(0, 0, 0, 190) });
++		GameDiagnostics.ReportStage($"display={display.Width}x{display.Height} backbuffer={presentation.BackBufferWidth}x{presentation.BackBufferHeight}");
++#endif
++	}
++
++	private void DrawDisplayDiagnostics(GameTime gameTime)
++	{
++#if ANDROID
++		if (Environment.GetEnvironmentVariable("GNOMORIA_DEBUG_OVERLAY") != "1")
++		{
++			return;
++		}
++		if (gameTime.TotalGameTime.TotalSeconds > mDiagnosticsUntil || mGuiManager.Manager.Skin.Fonts.Count == 0)
++		{
++			return;
++		}
++		PresentationParameters presentation = base.GraphicsDevice.PresentationParameters;
++		string text = $"DISPLAY {GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width}x{GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height}  BACKBUFFER {presentation.BackBufferWidth}x{presentation.BackBufferHeight}";
++		SpriteFont font = mGuiManager.Manager.Skin.Fonts[0].Resource;
++		Vector2 size = font.MeasureString(text);
++		spriteBatch.Begin();
++		spriteBatch.Draw(mDiagnosticsBackground, new Rectangle(4, 4, (int)size.X + 16, (int)size.Y + 12), Color.White);
++		spriteBatch.DrawString(font, text, new Vector2(12f, 10f), Color.White);
++		spriteBatch.End();
++#endif
+ 	}
+ 
+ 	public void MoveToMainMenu()
+@@ -486,8 +1072,7 @@
+ 		}
+ 		CleanUpMap();
+ 		mGameDefs.SetModFolders(worldOptions.ModFolders);
+-		mGameDefs.ReadDefs();
+-		mState = GameState.Loading;
++		mGameDefs.ReadDefs(); mState = GameState.Loading;
+ 		mLoadScreen = new CreateWorldLoadScreen(mGuiManager.Manager, worldOptions);
+ 		mGuiManager.MenuStack.PushWindow(mLoadScreen);
+ 	}
+@@ -591,6 +1176,10 @@
+ 		catch
+ 		{
+ 		}
++		if (!string.IsNullOrEmpty(GamePaths.SaveRoot))
++		{
++			return GamePaths.SaveRoot;
++		}
+ 		string text4 = SDL.SDL_GetPlatform();
+ 		if (text4.Equals("Linux"))
+ 		{
+@@ -639,10 +1228,7 @@
+ 				return false;
+ 			}
+ 		}
+-		PermissionSet permissionSet = new PermissionSet(PermissionState.None);
+-		FileIOPermission perm = new FileIOPermission(FileIOPermissionAccess.Write, directory);
+-		permissionSet.AddPermission(perm);
+-		return permissionSet.IsSubsetOf(AppDomain.CurrentDomain.PermissionSet);
++		return true; // CAS removido no .NET moderno
+ 	}
+ 
+ 	public Task SaveGame(bool fallenKingdom = false)
+@@ -663,9 +1249,8 @@
+ 		try
+ 		{
+ 			fileStream = new FileStream(text + "temp", FileMode.Create, FileAccess.Write);
+-			using (new MemoryStream())
+-			{
+-				BinaryWriter writer = new BinaryWriter(fileStream);
++			using (BinaryWriter writer = new BinaryWriter(fileStream, System.Text.Encoding.UTF8, leaveOpen: true))
++			{
+ 				GameSaveHeader gameSaveHeader = new GameSaveHeader();
+ 				gameSaveHeader.SaveFileVersion = GameSaveHeader.CurrentVersion;
+ 				gameSaveHeader.FactionName = Instance.World.AIDirector.PlayerFaction.Name;
+@@ -673,21 +1258,28 @@
+ 				gameSaveHeader.LastPlayed = DateTime.Now;
+ 				gameSaveHeader.ModFolders = new List<ModFolder>(mGameDefs.ModFolders);
+ 				gameSaveHeader.Serialize(writer);
+-				fileStream.Flush();
+-			}
+-			using (FileStream fileStream2 = new FileStream(text + "data", FileMode.Create, FileAccess.ReadWrite))
+-			{
+-				BinaryWriter writer2 = new BinaryWriter(fileStream2);
++				writer.Flush();
++			}
++			string dataPath = text + "data";
++			using (FileStream fileStream2 = new FileStream(dataPath, FileMode.Create, FileAccess.ReadWrite))
++			{
++				using BinaryWriter writer2 = new BinaryWriter(fileStream2, System.Text.Encoding.UTF8, leaveOpen: true);
+ 				mCamera.Serialize(writer2);
+ 				mEntityManager.Serialize(writer2);
+ 				mWorld.Serialize(writer2);
++				writer2.Flush();
+ 				fileStream2.Flush();
+-				Execute7za(" a \"" + text + "compressed\" \"" + text + "data\"", text + "compressed.7z", fileStream);
+-				fileStream.Flush();
+-			}
++			}
++			using (FileStream dataStream = new FileStream(dataPath, FileMode.Open, FileAccess.Read))
++			using (GZipStream gzip = new GZipStream(fileStream, CompressionLevel.Optimal, leaveOpen: true))
++			{
++				dataStream.CopyTo(gzip);
++			}
++			fileStream.Flush();
+ 			fileStream.Close();
+ 			File.Delete(text + text2);
+ 			File.Move(text + "temp", text + text2);
++			Console.WriteLine($"[save] {text + text2} bytes={new FileInfo(text + text2).Length} day={Instance.Region.Day}");
+ 		}
+ 		finally
+ 		{
+@@ -738,24 +1330,45 @@
+ 		try
+ 		{
+ 			fileStream = new FileStream(text + fileName, FileMode.Open, FileAccess.Read);
+-			using FileStream fileStream2 = new FileStream(text + "temp", FileMode.Create, FileAccess.ReadWrite);
+-			BinaryReader reader = new BinaryReader(fileStream);
++			using BinaryReader reader = new BinaryReader(fileStream, System.Text.Encoding.UTF8, leaveOpen: true);
+ 			GameSaveHeader gameSaveHeader = new GameSaveHeader(reader);
+ 			mLoadingSaveVersion = gameSaveHeader.SaveFileVersion;
+ 			mGameDefs.SetModFolders(gameSaveHeader.ModFolders);
+-			byte[] array = new byte[fileStream.Length];
+-			fileStream.Read(array, 0, array.Length);
+-			File.WriteAllBytes(text + "compressed.7z", array);
+-			Execute7za(" e -o\"" + text + "\" \"" + text + "compressed.7z\"", text + "data", fileStream2);
+-			File.Delete(text + "compressed.7z");
+-			fileStream2.Position = 0L;
+-			BinaryReader reader2 = new BinaryReader(fileStream2);
++			long headerEnd = fileStream.Position;
++			int payloadLength = (int)(fileStream.Length - headerEnd);
++			byte[] payload = new byte[payloadLength];
++			int totalRead = 0;
++			while (totalRead < payloadLength)
++			{
++				int read = fileStream.Read(payload, totalRead, payloadLength - totalRead);
++				if (read <= 0)
++				{
++					break;
++				}
++				totalRead += read;
++			}
++			byte[] data;
++			if (payload.Length >= 2 && payload[0] == 0x1f && payload[1] == 0x8b)
++			{
++				using MemoryStream input = new MemoryStream(payload, 0, totalRead);
++				using GZipStream gzip = new GZipStream(input, CompressionMode.Decompress);
++				using MemoryStream output = new MemoryStream();
++				gzip.CopyTo(output);
++				data = output.ToArray();
++			}
++			else
++			{
++				throw new InvalidDataException($"Unsupported save payload (expected gzip, got {totalRead} bytes)");
++			}
++			Console.WriteLine($"[load] {text + fileName} bytes={new FileInfo(text + fileName).Length} version={mLoadingSaveVersion} day={gameSaveHeader.Day} payload={totalRead} data={data.Length}");
+ 			if (mTask != null && !mTask.IsCompleted)
+ 			{
+ 				mTask.Wait();
+ 			}
+ 			CleanUpMap();
+ 			mGameDefs.ReadDefs(packTexture: false);
++			using MemoryStream dataStream = new MemoryStream(data);
++			using BinaryReader reader2 = new BinaryReader(dataStream);
+ 			mCamera = new Camera(reader2);
+ 			mEntityManager = new GameEntityManager(reader2);
+ 			mWorld.LoadWorld(reader2);
+@@ -768,7 +1381,6 @@
+ 		{
+ 			fileStream?.Dispose();
+ 		}
+-		File.Delete(text + "temp");
+ 	}
+ 
+ 	private void FixSave()
+@@ -933,6 +1545,7 @@
+ 	private void Graphics_DeviceReset(object sender, EventArgs e)
+ 	{
+ 		mDeviceIsResetting = false;
++		ReportDisplayDiagnostics();
+ 	}
+ 
+ 	public static double MappedNormalDistribution(int min, int max, float mean, float deviation)
+@@ -965,28 +1578,4 @@
+ 		return mGlobalRand.NextDouble() * (max - min) + min;
+ 	}
+ 
+-	private static void Execute7za(string command, string extraFile, FileStream dest)
+-	{
+-		string text = SDL.SDL_GetPlatform();
+-		string text2;
+-		if (text.Equals("Linux"))
+-		{
+-			text2 = ((IntPtr.Size != 8) ? "lib" : "lib64");
+-		}
+-		else
+-		{
+-			if (!text.Equals("Mac OS X"))
+-			{
+-				throw new NotSupportedException("Unhandled SDL2 platform!");
+-			}
+-			text2 = "osx";
+-		}
+-		system(text2 + "/7za" + command);
+-		byte[] array = File.ReadAllBytes(extraFile);
+-		dest.Write(array, 0, array.Length);
+-		File.Delete(extraFile);
+-	}
+-
+-	[DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)]
+-	private static extern void system([MarshalAs(UnmanagedType.LPStr)] string cmd);
+ }

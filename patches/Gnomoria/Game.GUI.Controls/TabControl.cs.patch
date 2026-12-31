@@ -1,0 +1,97 @@
+--- a/Gnomoria/Game.GUI.Controls/TabControl.cs
++++ b/Gnomoria/Game.GUI.Controls/TabControl.cs
+@@ -1,3 +1,4 @@
++using System;
+ using System.Collections.Generic;
+ using Microsoft.Xna.Framework;
+ using Microsoft.Xna.Framework.Graphics;
+@@ -104,6 +105,9 @@
+ 		{
+ 			return;
+ 		}
++#if ANDROID
++		LayoutMobileHeaders(rect, skinLayer2);
++#else
+ 		Rectangle prev = new Rectangle(rect.Left, rect.Top + skinLayer2.OffsetY, 0, skinLayer2.Height);
+ 		for (int i = 0; i < tabPages.Count; i++)
+ 		{
+@@ -116,6 +120,7 @@
+ 			}
+ 			tabPages[i].CalcRect(prev, resource, contentMargins, offset, i == 0);
+ 		}
++#endif
+ 		for (int i = tabPages.Count - 1; i >= 0; i--)
+ 		{
+ 			int index = (tabPages[i].Enabled ? skinLayer2.States.Enabled.Index : skinLayer2.States.Disabled.Index);
+@@ -147,6 +152,61 @@
+ 		tabPage.Text = text;
+ 		return tabPage;
+ 	}
++
++#if ANDROID
++	private void LayoutMobileHeaders(Rectangle rect, SkinLayer headerLayer)
++	{
++		int headerHeight = Math.Max(headerLayer.Height, 36);
++		int x = rect.Left;
++		int y = rect.Top + headerLayer.OffsetY;
++		int rows = 1;
++		int rowStart = rect.Left;
++		for (int i = 0; i < tabPages.Count; i++)
++		{
++			int width = (int)Math.Ceiling(headerLayer.Text.Font.Resource.MeasureString(tabPages[i].Text).X) + headerLayer.ContentMargins.Horizontal;
++			width = Math.Max(width, 44);
++			if (x > rowStart && x + width > rect.Right)
++			{
++				x = rect.Left;
++				y += headerHeight;
++				rows++;
++			}
++			tabPages[i].SetHeaderRect(new Rectangle(x, y, width, headerHeight));
++			x += width;
++		}
++		int baseTop = Math.Max(0, Skin.ClientMargins.Top - headerLayer.Height);
++		int top = baseTop + rows * headerHeight;
++		if (ClientMargins.Top != top)
++		{
++			ClientMargins = new Margins(Skin.ClientMargins.Left, top, Skin.ClientMargins.Right, Skin.ClientMargins.Bottom);
++			if (ClientArea != null)
++			{
++				ClientArea.Left = ClientLeft;
++				ClientArea.Top = ClientTop;
++				ClientArea.Width = ClientWidth;
++				ClientArea.Height = ClientHeight;
++			}
++		}
++	}
++
++	public void RefreshMobileLayout()
++	{
++		if (Skin == null || ClientArea == null || tabPages.Count == 0 || Skin.Layers["Header"] == null)
++		{
++			return;
++		}
++		int left = (Root != null) ? OriginLeft - Root.AbsoluteLeft : OriginLeft;
++		int top = (Root != null) ? OriginTop - Root.AbsoluteTop : OriginTop;
++		Rectangle rect = new Rectangle(left, top, OriginWidth, OriginHeight);
++		LayoutMobileHeaders(rect, Skin.Layers["Header"]);
++	}
++
++	protected override void OnResize(ResizeEventArgs e)
++	{
++		base.OnResize(e);
++		RefreshMobileLayout();
++	}
++#endif
+ 
+ 	public virtual TabPage AddPage()
+ 	{
+@@ -162,6 +222,9 @@
+ 		Add(tabPage, client: true);
+ 		tabPages.Add(tabPage);
+ 		tabPages[0].Visible = true;
++#if ANDROID
++		RefreshMobileLayout();
++#endif
+ 		return tabPage;
+ 	}
+ 

@@ -1,0 +1,18 @@
+--- a/Gnomoria/Game.GUI/RightClickMenu.cs
++++ b/Gnomoria/Game.GUI/RightClickMenu.cs
+@@ -292,6 +292,15 @@
+ 		}
+ 	}
+ 
++	public void Dispose()
++	{
++		if (mFloorMenu != null)
++		{
++			mFloorMenu.Dispose();
++			mFloorMenu = null;
++		}
++	}
++
+ 	private void OnSpawnItem(object sender, EventArgs eventArgs)
+ 	{
+ 		InGameHUD hUD = GnomanEmpire.Instance.GuiManager.HUD;

@@ -1,0 +1,51 @@
+--- a/Gnomoria/Gnomoria.csproj
++++ b/Gnomoria/Gnomoria.csproj
+@@ -3,30 +3,25 @@
+     <AssemblyName>Gnomoria</AssemblyName>
+     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+     <OutputType>Exe</OutputType>
+-    <TargetFramework>net40</TargetFramework>
+-    <PlatformTarget>x86</PlatformTarget>
++    <TargetFramework>net8.0</TargetFramework>
++    <LangVersion>latest</LangVersion>
++    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
++    <Nullable>disable</Nullable>
++    <ImplicitUsings>disable</ImplicitUsings>
+   </PropertyGroup>
+-  <PropertyGroup>
+-    <LangVersion>11.0</LangVersion>
+-    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+-  </PropertyGroup>
+-  <PropertyGroup />
+-  <ItemGroup />
+   <ItemGroup>
+-    <Reference Include="FNA">
+-      <HintPath>game/FNA.dll</HintPath>
+-    </Reference>
+-    <Reference Include="System.Xml">
+-      <HintPath>game/System.Xml.dll</HintPath>
+-    </Reference>
+-    <Reference Include="System.Core">
+-      <HintPath>game/System.Core.dll</HintPath>
+-    </Reference>
+-    <Reference Include="gnomorialib">
+-      <HintPath>game/gnomorialib.dll</HintPath>
+-    </Reference>
+-    <Reference Include="Steamworks.NET">
+-      <HintPath>game/Steamworks.NET.dll</HintPath>
+-    </Reference>
++    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.2.1105" />
++    <ProjectReference Include="../gnomorialib/gnomorialib.csproj" />
+   </ItemGroup>
+-</Project>+  <Target Name="UpdateOpenALLinux" AfterTargets="Build" Condition="'$(OS)' == 'Unix'">
++    <Copy SourceFiles="$(MSBuildProjectDirectory)/Native/linux-x64/libopenal.so.1" DestinationFiles="$(OutDir)runtimes/linux-x64/native/libopenal.so.1" SkipUnchangedFiles="false" />
++  </Target>
++  <Target Name="CopyMobileContent" AfterTargets="Build">
++    <ItemGroup>
++      <MobileFontFiles Include="$(MSBuildProjectDirectory)/Content-src/Fonts/**/*" />
++      <MobileUIFiles Include="$(MSBuildProjectDirectory)/Content-src/UI/**/*" />
++    </ItemGroup>
++    <Copy SourceFiles="@(MobileFontFiles)" DestinationFiles="@(MobileFontFiles->'$(OutDir)Content/Fonts/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
++    <Copy SourceFiles="@(MobileUIFiles)" DestinationFiles="@(MobileUIFiles->'$(OutDir)Content/UI/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
++  </Target>
++</Project>

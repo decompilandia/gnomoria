@@ -1,0 +1,63 @@
+--- a/Gnomoria/Game.GUI/TileSelectionManager.cs
++++ b/Gnomoria/Game.GUI/TileSelectionManager.cs
+@@ -127,12 +127,30 @@
+ 	public void HandleInput(float dt)
+ 	{
+ 		GuiManager guiManager = GnomanEmpire.Instance.GuiManager;
++		InputManager inputManager = GnomanEmpire.Instance.InputManager;
++#if ANDROID
++		if (XnaInput.MouseHelper.MultiTouchActive)
++		{
++			if (inputManager.IsReleased(MouseButtons.Left) && mDragging)
++			{
++				mNextActionPos = mSelectionStartPos;
++				AddJobsFromSelection();
++				return;
++			}
++			if (inputManager.IsReleased(MouseButtons.Left) && mSelecting && !mDragging)
++			{
++				mNextActionPos = mSelectionStartPos;
++				AddJobsFromSelection();
++			}
++			ClearHoveredCell();
++			return;
++		}
++#endif
+ 		if (guiManager.MouseOver)
+ 		{
+ 			ClearHoveredCell();
+ 			return;
+ 		}
+-		InputManager inputManager = GnomanEmpire.Instance.InputManager;
+ 		if (mNextJob == JobType.Invalid)
+ 		{
+ 			if (inputManager.IsPressed(MouseButtons.Left))
+@@ -145,7 +163,8 @@
+ 				{
+ 					Map map = GnomanEmpire.Instance.Map;
+ 					Camera camera = GnomanEmpire.Instance.Camera;
+-					CreateViewTileUI(map.GetCell(camera.PickCellToGround()));
++					Vector3 cellPos = camera.PickCellToGround();
++					CreateViewTileUI(map.GetCell(cellPos), cellPos);
+ 				}
+ 				mRightClickMenuWasVisible = false;
+ 				ClearSelection();
+@@ -2337,10 +2356,17 @@
+ 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(buildConstructionUI);
+ 	}
+ 
+-	private void CreateViewTileUI(MapCell cell)
++	private void CreateViewTileUI(MapCell cell, Vector3 cellPos)
+ 	{
+ 		if (cell != null)
+ 		{
++#if ANDROID
++			if (Mobile.MobileUI.Instance != null)
++			{
++				Mobile.MobileUI.Instance.OpenCellSheet(cellPos);
++				return;
++			}
++#endif
+ 			GuiManager guiManager = GnomanEmpire.Instance.GuiManager;
+ 			ViewTileUI viewTileUI = new ViewTileUI(guiManager.Manager, cell);
+ 			viewTileUI.Left = guiManager.Manager.ScreenWidth - viewTileUI.Width - viewTileUI.Margins.Right;

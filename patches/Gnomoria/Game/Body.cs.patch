@@ -1,0 +1,44 @@
+--- a/Gnomoria/Game/Body.cs
++++ b/Gnomoria/Game/Body.cs
+@@ -49,6 +49,8 @@
+ 	private List<Weapon> mNaturalWeapons;
+ 
+ 	private Dictionary<HealthStatusAilment, HealthStatusEffect> mStatusEffects;
++
++	private readonly List<HealthStatusAilment> mExpiredStatusEffects = new List<HealthStatusAilment>();
+ 
+ 	private int mRaceVisualIndex;
+ 
+@@ -654,17 +656,21 @@
+ 		{
+ 			mLungCapacity = 100f;
+ 		}
+-		List<HealthStatusAilment> list = new List<HealthStatusAilment>();
+-		foreach (KeyValuePair<HealthStatusAilment, HealthStatusEffect> mStatusEffect in mStatusEffects)
+-		{
+-			if (mStatusEffect.Value.Update(dt))
+-			{
+-				list.Add(mStatusEffect.Key);
+-			}
+-		}
+-		foreach (HealthStatusAilment item in list)
+-		{
+-			mStatusEffects.Remove(item);
++		if (mStatusEffects.Count > 0)
++		{
++			List<HealthStatusAilment> list = mExpiredStatusEffects;
++			list.Clear();
++			foreach (KeyValuePair<HealthStatusAilment, HealthStatusEffect> mStatusEffect in mStatusEffects)
++			{
++				if (mStatusEffect.Value.Update(dt))
++				{
++					list.Add(mStatusEffect.Key);
++				}
++			}
++			foreach (HealthStatusAilment item in list)
++			{
++				mStatusEffects.Remove(item);
++			}
+ 		}
+ 		for (int i = 0; i < mFarmedItemRegrowTimes.Count; i++)
+ 		{
