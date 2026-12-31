@@ -637,6 +637,21 @@ public class StockManager
 
 	public Job FindStockJob(Character character)
 	{
+		if (!Perf.Enabled)
+		{
+			return FindStockJobCore(character);
+		}
+		long t = Perf.Now();
+		long a = Perf.Alloc();
+		Job result = FindStockJobCore(character);
+		Perf.sStockSearch += Perf.Now() - t;
+		Perf.sStockSearchAlloc += Perf.Alloc() - a;
+		Perf.cStockSearch++;
+		return result;
+	}
+
+	private Job FindStockJobCore(Character character)
+	{
 		IOrderedEnumerable<KeyValuePair<uint, Stockpile>> orderedEnumerable = from stockPile in mStockpiles
 			orderby stockPile.Value.Priority, stockPile.Value.Distance(character.Position)
 			select stockPile;

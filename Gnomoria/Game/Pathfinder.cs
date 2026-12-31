@@ -129,6 +129,40 @@ public class Pathfinder
 
 	private bool mPathing;
 
+	private readonly PriorityQueue<float, PathfinderNode> mPathQueue = new PriorityQueue<float, PathfinderNode>();
+
+	private readonly Dictionary<PathfinderNode, PathfinderNode> mPathOpen = new Dictionary<PathfinderNode, PathfinderNode>();
+
+	private readonly HashSet<PathfinderNode> mPathClosed = new HashSet<PathfinderNode>();
+
+	private readonly PriorityQueue<float, NavGraphPathNode> mNavQueue = new PriorityQueue<float, NavGraphPathNode>();
+
+	private readonly Dictionary<NavGraphPathNode, NavGraphPathNode> mNavOpen = new Dictionary<NavGraphPathNode, NavGraphPathNode>();
+
+	private readonly HashSet<NavGraphPathNode> mNavClosed = new HashSet<NavGraphPathNode>();
+
+	private static readonly Vector3[] sNeighbors10 = new Vector3[10]
+	{
+		new Vector3(-1f, -1f, 0f),
+		new Vector3(0f, -1f, 0f),
+		new Vector3(1f, -1f, 0f),
+		new Vector3(-1f, 0f, 0f),
+		new Vector3(1f, 0f, 0f),
+		new Vector3(-1f, 1f, 0f),
+		new Vector3(0f, 1f, 0f),
+		new Vector3(1f, 1f, 0f),
+		new Vector3(0f, 0f, 1f),
+		new Vector3(0f, 0f, -1f)
+	};
+
+	private static readonly Vector3[] sAdjacentOffsets = new Vector3[4]
+	{
+		new Vector3(-1f, 0f, 0f),
+		new Vector3(0f, -1f, 0f),
+		new Vector3(1f, 0f, 0f),
+		new Vector3(0f, 1f, 0f)
+	};
+
 	public Vector3 EndPosition => mEndPos;
 
 	public bool Adjacent => mAdjacentPos;
@@ -154,6 +188,19 @@ public class Pathfinder
 
 	public bool FindDryLand(Vector3 start)
 	{
+		if (!Perf.Enabled)
+		{
+			return FindDryLandCore(start);
+		}
+		long t = Perf.Now();
+		bool result = FindDryLandCore(start);
+		Perf.sFindDryLand += Perf.Now() - t;
+		Perf.cFindDryLand++;
+		return result;
+	}
+
+	private bool FindDryLandCore(Vector3 start)
+	{
 		mNavPath = null;
 		mAdjacentPos = false;
 		mPathing = false;
@@ -171,9 +218,12 @@ public class Pathfinder
 			mNavPath.Add(cell.NavGraphNode);
 			return FindPath(start, mEndPos);
 		}
-		PriorityQueue<float, NavGraphPathNode> priorityQueue = new PriorityQueue<float, NavGraphPathNode>();
-		SortedDictionary<NavGraphPathNode, NavGraphPathNode> sortedDictionary = new SortedDictionary<NavGraphPathNode, NavGraphPathNode>();
-		SortedDictionary<NavGraphPathNode, NavGraphPathNode> sortedDictionary2 = new SortedDictionary<NavGraphPathNode, NavGraphPathNode>();
+		PriorityQueue<float, NavGraphPathNode> priorityQueue = mNavQueue;
+		Dictionary<NavGraphPathNode, NavGraphPathNode> sortedDictionary = mNavOpen;
+		HashSet<NavGraphPathNode> sortedDictionary2 = mNavClosed;
+		priorityQueue.Clear();
+		sortedDictionary.Clear();
+		sortedDictionary2.Clear();
 		NavGraphPathNode navGraphPathNode = new NavGraphPathNode(cell.NavGraphNode);
 		navGraphPathNode.mHeuristicCost = 0f;
 		navGraphPathNode.mDistanceCost = 0f;
@@ -184,14 +234,14 @@ public class Pathfinder
 		{
 			navGraphPathNode = priorityQueue.Dequeue().Value;
 			sortedDictionary.Remove(navGraphPathNode);
-			sortedDictionary2.Add(navGraphPathNode, navGraphPathNode);
+			sortedDictionary2.Add(navGraphPathNode);
 			foreach (NavGraphNode connection in navGraphPathNode.mNode.Connections)
 			{
 				NavGraphPathNode navGraphPathNode2 = new NavGraphPathNode(connection);
 				navGraphPathNode2.mClosestPoint = navGraphPathNode2.mNode.ClosestPoint(navGraphPathNode.mClosestPoint);
 				navGraphPathNode2.mDistanceCost = navGraphPathNode.mDistanceCost + Vector3.DistanceSquared(navGraphPathNode2.mClosestPoint, navGraphPathNode.mClosestPoint);
 				navGraphPathNode2.mHeuristicCost = 0f;
-				if (sortedDictionary2.ContainsKey(navGraphPathNode2))
+				if (sortedDictionary2.Contains(navGraphPathNode2))
 				{
 					continue;
 				}
@@ -213,6 +263,19 @@ public class Pathfinder
 	}
 
 	public bool CanReach(Vector3 start, Vector3 end, bool adjacent)
+	{
+		if (!Perf.Enabled)
+		{
+			return CanReachCore(start, end, adjacent);
+		}
+		long t = Perf.Now();
+		bool result = CanReachCore(start, end, adjacent);
+		Perf.sCanReach += Perf.Now() - t;
+		Perf.cCanReach++;
+		return result;
+	}
+
+	private bool CanReachCore(Vector3 start, Vector3 end, bool adjacent)
 	{
 		Map map = GnomanEmpire.Instance.Map;
 		MapCell cell = map.GetCell(start);
@@ -248,6 +311,21 @@ public class Pathfinder
 	}
 
 	public bool FindNavPath(Vector3 start, Vector3 end, bool adjacent)
+	{
+		if (!Perf.Enabled)
+		{
+			return FindNavPathCore(start, end, adjacent);
+		}
+		long t = Perf.Now();
+		long a = Perf.Alloc();
+		bool result = FindNavPathCore(start, end, adjacent);
+		Perf.sPathFindNav += Perf.Now() - t;
+		Perf.sPathAlloc += Perf.Alloc() - a;
+		Perf.cPathFindNav++;
+		return result;
+	}
+
+	private bool FindNavPathCore(Vector3 start, Vector3 end, bool adjacent)
 	{
 		if (!CanReach(start, end, adjacent))
 		{
@@ -294,9 +372,12 @@ public class Pathfinder
 				return false;
 			}
 		}
-		PriorityQueue<float, NavGraphPathNode> priorityQueue = new PriorityQueue<float, NavGraphPathNode>();
-		SortedDictionary<NavGraphPathNode, NavGraphPathNode> sortedDictionary = new SortedDictionary<NavGraphPathNode, NavGraphPathNode>();
-		SortedDictionary<NavGraphPathNode, NavGraphPathNode> sortedDictionary2 = new SortedDictionary<NavGraphPathNode, NavGraphPathNode>();
+		PriorityQueue<float, NavGraphPathNode> priorityQueue = mNavQueue;
+		Dictionary<NavGraphPathNode, NavGraphPathNode> sortedDictionary = mNavOpen;
+		HashSet<NavGraphPathNode> sortedDictionary2 = mNavClosed;
+		priorityQueue.Clear();
+		sortedDictionary.Clear();
+		sortedDictionary2.Clear();
 		NavGraphPathNode navGraphPathNode = new NavGraphPathNode(cell.NavGraphNode);
 		NavGraphPathNode other = ((cell2 != null) ? new NavGraphPathNode(cell2.NavGraphNode) : null);
 		navGraphPathNode.mHeuristicCost = Vector3.Distance(start, mEndPos) + Math.Abs(start.X * mEndPos.Y - start.Y * mEndPos.Z - start.Z * mEndPos.X) * 0.001f;
@@ -308,14 +389,14 @@ public class Pathfinder
 		{
 			navGraphPathNode = priorityQueue.Dequeue().Value;
 			sortedDictionary.Remove(navGraphPathNode);
-			sortedDictionary2.Add(navGraphPathNode, navGraphPathNode);
+			sortedDictionary2.Add(navGraphPathNode);
 			foreach (NavGraphNode connection in navGraphPathNode.mNode.Connections)
 			{
 				NavGraphPathNode navGraphPathNode2 = new NavGraphPathNode(connection);
 				navGraphPathNode2.mClosestPoint = navGraphPathNode2.mNode.ClosestPoint(navGraphPathNode.mClosestPoint);
 				navGraphPathNode2.mDistanceCost = navGraphPathNode.mDistanceCost + Vector3.Distance(navGraphPathNode2.mClosestPoint, navGraphPathNode.mClosestPoint);
 				navGraphPathNode2.mHeuristicCost = Vector3.Distance(navGraphPathNode2.mClosestPoint, mEndPos);
-				if (sortedDictionary2.ContainsKey(navGraphPathNode2))
+				if (sortedDictionary2.Contains(navGraphPathNode2))
 				{
 					continue;
 				}
@@ -373,6 +454,21 @@ public class Pathfinder
 
 	public bool FindPath(Vector3 start, Vector3 end)
 	{
+		if (!Perf.Enabled)
+		{
+			return FindPathCore(start, end);
+		}
+		long t = Perf.Now();
+		long a = Perf.Alloc();
+		bool result = FindPathCore(start, end);
+		Perf.sPathFind += Perf.Now() - t;
+		Perf.sPathAlloc += Perf.Alloc() - a;
+		Perf.cPathFind++;
+		return result;
+	}
+
+	private bool FindPathCore(Vector3 start, Vector3 end)
+	{
 		mPath = null;
 		if ((start == end && !mAdjacentPos) || (mAdjacentPos && mEndPos == end && IsAdjacent(end, start)))
 		{
@@ -383,9 +479,12 @@ public class Pathfinder
 		}
 		Map map = GnomanEmpire.Instance.Map;
 		GameEntityManager entityManager = GnomanEmpire.Instance.EntityManager;
-		PriorityQueue<float, PathfinderNode> priorityQueue = new PriorityQueue<float, PathfinderNode>();
-		SortedDictionary<PathfinderNode, PathfinderNode> sortedDictionary = new SortedDictionary<PathfinderNode, PathfinderNode>();
-		SortedDictionary<PathfinderNode, PathfinderNode> sortedDictionary2 = new SortedDictionary<PathfinderNode, PathfinderNode>();
+		PriorityQueue<float, PathfinderNode> priorityQueue = mPathQueue;
+		Dictionary<PathfinderNode, PathfinderNode> sortedDictionary = mPathOpen;
+		HashSet<PathfinderNode> sortedDictionary2 = mPathClosed;
+		priorityQueue.Clear();
+		sortedDictionary.Clear();
+		sortedDictionary2.Clear();
 		PathfinderNode pathfinderNode = new PathfinderNode(start);
 		pathfinderNode.mHeuristicCost = Vector3.Distance(start, end) + Math.Abs(start.X * end.Y - start.Y * end.Z - start.Z * end.X) * 0.001f;
 		pathfinderNode.mDistanceCost = 0f;
@@ -397,24 +496,12 @@ public class Pathfinder
 		{
 			navGraphNode2 = mNavPath[1];
 		}
-		Vector3[] array = new Vector3[10]
-		{
-			new Vector3(-1f, -1f, 0f),
-			new Vector3(0f, -1f, 0f),
-			new Vector3(1f, -1f, 0f),
-			new Vector3(-1f, 0f, 0f),
-			new Vector3(1f, 0f, 0f),
-			new Vector3(-1f, 1f, 0f),
-			new Vector3(0f, 1f, 0f),
-			new Vector3(1f, 1f, 0f),
-			new Vector3(0f, 0f, 1f),
-			new Vector3(0f, 0f, -1f)
-		};
+		Vector3[] array = sNeighbors10;
 		while (sortedDictionary.Count > 0)
 		{
 			pathfinderNode = priorityQueue.Dequeue().Value;
 			sortedDictionary.Remove(pathfinderNode);
-			sortedDictionary2.Add(pathfinderNode, pathfinderNode);
+			sortedDictionary2.Add(pathfinderNode);
 			for (int i = 0; i < array.Length; i++)
 			{
 				Vector3 position = pathfinderNode.mPosition + array[i];
@@ -457,7 +544,7 @@ public class Pathfinder
 				}
 				pathfinderNode2.mHeuristicCost = Vector3.Distance(pathfinderNode2.mPosition, end) + Math.Abs(pathfinderNode2.mPosition.X * end.Y - pathfinderNode2.mPosition.Y * end.Z - pathfinderNode2.mPosition.Z * end.X) * 0.001f;
 				pathfinderNode2.mDistanceCost = pathfinderNode.mDistanceCost + Vector3.Distance(pathfinderNode2.mPosition, pathfinderNode.mPosition);
-				if (sortedDictionary2.ContainsKey(pathfinderNode2))
+				if (sortedDictionary2.Contains(pathfinderNode2))
 				{
 					continue;
 				}
@@ -486,7 +573,7 @@ public class Pathfinder
 				}
 				else
 				{
-					sortedDictionary2.Add(pathfinderNode2, pathfinderNode2);
+					sortedDictionary2.Add(pathfinderNode2);
 				}
 			}
 		}
@@ -520,17 +607,9 @@ public class Pathfinder
 
 	public static bool ContainsAdjacentSpot(NavGraphNode node, Vector3 pos)
 	{
-		Vector3[] array = new Vector3[4]
+		for (int i = 0; i < sAdjacentOffsets.Length; i++)
 		{
-			new Vector3(-1f, 0f, 0f),
-			new Vector3(0f, -1f, 0f),
-			new Vector3(1f, 0f, 0f),
-			new Vector3(0f, 1f, 0f)
-		};
-		Vector3[] array2 = array;
-		foreach (Vector3 vector in array2)
-		{
-			if (node.Contains(vector + pos))
+			if (node.Contains(sAdjacentOffsets[i] + pos))
 			{
 				return true;
 			}
@@ -541,20 +620,28 @@ public class Pathfinder
 	public static bool IsAdjacentToNavGraph(Vector3 pos, uint startGraphID)
 	{
 		Map map = GnomanEmpire.Instance.Map;
-		MapCell[] array = new MapCell[4]
+		int z = (int)pos.Z;
+		int y = (int)pos.Y;
+		int x = (int)pos.X;
+		MapCell mapCell = map.GetCell(z, y, x - 1);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
 		{
-			map.GetCell((int)pos.Z, (int)pos.Y, (int)pos.X - 1),
-			map.GetCell((int)pos.Z, (int)pos.Y, (int)pos.X + 1),
-			map.GetCell((int)pos.Z, (int)pos.Y - 1, (int)pos.X),
-			map.GetCell((int)pos.Z, (int)pos.Y + 1, (int)pos.X)
-		};
-		MapCell[] array2 = array;
-		foreach (MapCell mapCell in array2)
+			return true;
+		}
+		mapCell = map.GetCell(z, y, x + 1);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
 		{
-			if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
-			{
-				return true;
-			}
+			return true;
+		}
+		mapCell = map.GetCell(z, y - 1, x);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
+		{
+			return true;
+		}
+		mapCell = map.GetCell(z, y + 1, x);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
+		{
+			return true;
 		}
 		return false;
 	}
@@ -562,21 +649,31 @@ public class Pathfinder
 	private void FixAdjacentNavNodes(Vector3 pos, uint startGraphID)
 	{
 		Map map = GnomanEmpire.Instance.Map;
-		MapCell[] array = new MapCell[4]
+		int z = (int)pos.Z;
+		int y = (int)pos.Y;
+		int x = (int)pos.X;
+		MapCell mapCell = map.GetCell(z, y, x - 1);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
 		{
-			map.GetCell((int)pos.Z, (int)pos.Y, (int)pos.X - 1),
-			map.GetCell((int)pos.Z, (int)pos.Y, (int)pos.X + 1),
-			map.GetCell((int)pos.Z, (int)pos.Y - 1, (int)pos.X),
-			map.GetCell((int)pos.Z, (int)pos.Y + 1, (int)pos.X)
-		};
-		MapCell[] array2 = array;
-		foreach (MapCell mapCell in array2)
+			map.NavGraph.GenerateNewNavGraphID(mapCell.NavGraphNode);
+			return;
+		}
+		mapCell = map.GetCell(z, y, x + 1);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
 		{
-			if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
-			{
-				map.NavGraph.GenerateNewNavGraphID(mapCell.NavGraphNode);
-				break;
-			}
+			map.NavGraph.GenerateNewNavGraphID(mapCell.NavGraphNode);
+			return;
+		}
+		mapCell = map.GetCell(z, y - 1, x);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
+		{
+			map.NavGraph.GenerateNewNavGraphID(mapCell.NavGraphNode);
+			return;
+		}
+		mapCell = map.GetCell(z, y + 1, x);
+		if (mapCell != null && mapCell.NavGraphNode != null && mapCell.NavGraphNode.NavGraphID == startGraphID)
+		{
+			map.NavGraph.GenerateNewNavGraphID(mapCell.NavGraphNode);
 		}
 	}
 

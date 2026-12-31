@@ -14,25 +14,48 @@ namespace Game;
 
 public class Map
 {
+	private struct DrawCell
+	{
+		public Vector3 Position;
+
+		public float Rank;
+	}
+
 	private class RenderTask
 	{
 		private Rectangle mRange;
 
-		public List<MapPos> mPositions;
+		public List<DrawCell> mPositions = new List<DrawCell>();
 
-		public RenderTask(Rectangle range)
+		private CameraOrientation mOrientation;
+
+		private int mCameraLevel;
+
+		private float mMapWidth;
+
+		private float mMapHeight;
+
+		private Vector2 mRotDiag;
+
+		private Vector2 mRotDir0;
+
+		private Vector2 mRotDir1;
+
+		private Vector2 mRotDir2;
+
+		private Vector2 mRotDir3;
+
+		private Vector2 mRotDir4;
+
+		private Vector2 mRotDir5;
+
+		public void Reset(Rectangle range)
 		{
 			mRange = range;
-			mPositions = new List<MapPos>();
+			mPositions.Clear();
 		}
 
-		public static void Run(object task)
-		{
-			RenderTask renderTask = (RenderTask)task;
-			renderTask.Render();
-		}
-
-		private void Render()
+		public void Render()
 		{
 			Camera camera = GnomanEmpire.Instance.Camera;
 			GameSettings settings = GnomanEmpire.Instance.Settings;
@@ -40,6 +63,17 @@ public class Map
 			Map map = GnomanEmpire.Instance.Map;
 			int num = (int)(map.TileSet.mTileSize.X * camera.Zoom);
 			int num2 = (int)(map.TileSet.mTileSize.Y * camera.Zoom);
+			mOrientation = camera.Orientation;
+			mCameraLevel = camera.Level;
+			mMapWidth = map.mMapWidth;
+			mMapHeight = map.mMapHeight;
+			mRotDiag = camera.RotateMapVector(new Vector2(1f, 1f));
+			mRotDir0 = camera.RotateMapVector(new Vector2(0f, 1f));
+			mRotDir1 = camera.RotateMapVector(new Vector2(1f, 0f));
+			mRotDir2 = camera.RotateMapVector(new Vector2(-1f, 0f));
+			mRotDir3 = camera.RotateMapVector(new Vector2(0f, -1f));
+			mRotDir4 = camera.RotateMapVector(new Vector2(1f, 1f));
+			mRotDir5 = camera.RotateMapVector(new Vector2(-1f, -1f));
 			for (int i = mRange.Top; i < mRange.Bottom; i++)
 			{
 				for (int j = mRange.Left; j < mRange.Right; j++)
@@ -53,13 +87,43 @@ public class Map
 			}
 		}
 
+		private void AddPosition(Vector3 position, List<DrawCell> list)
+		{
+			float x;
+			float y;
+			switch (mOrientation)
+			{
+			case CameraOrientation.FrontRight:
+				x = mMapHeight - position.Y;
+				y = position.X;
+				break;
+			case CameraOrientation.BackRight:
+				x = mMapWidth - position.X;
+				y = mMapHeight - position.Y;
+				break;
+			case CameraOrientation.BackLeft:
+				x = position.Y;
+				y = mMapWidth - position.X;
+				break;
+			default:
+				x = position.X;
+				y = position.Y;
+				break;
+			}
+			float rank = x + y * mMapWidth - position.Z * mMapWidth * mMapHeight;
+			list.Add(new DrawCell
+			{
+				Position = position,
+				Rank = rank
+			});
+		}
+
 		private void FindCells(int col, int row, int level, Map map)
 		{
 			bool flag = true;
 			bool flag2 = true;
-			Camera camera = GnomanEmpire.Instance.Camera;
-			Vector2 vector = camera.RotateMapVector(new Vector2(1f, 1f));
-			int num = camera.Level;
+			Vector2 vector = mRotDiag;
+			int num = mCameraLevel;
 			bool flag3 = false;
 			bool flag4 = ((vector.X < 0f) ? (col >= map.mMapWidth) : (col < 0));
 			bool flag5 = ((vector.Y < 0f) ? (row >= map.mMapHeight) : (row < 0));
@@ -84,20 +148,18 @@ public class Map
 			}
 			if ((cell.IsVisible && cell.BlocksVerticalLOS()) || (!cell.IsVisible && map.OpaqueHiddenBlocks && (!flag3 || !cell.IsAir())))
 			{
-				MapPos item = new MapPos(new Vector3(col, row, level), map.mMapWidth, map.mMapHeight);
 				if (!cell.HasBeenDrawn)
 				{
-					mPositions.Add(item);
+					AddPosition(new Vector3(col, row, level), mPositions);
 					cell.HasBeenDrawn = true;
 				}
 				return;
 			}
 			if ((!cell.BlocksVerticalLOS() || (!cell.IsVisible && !map.OpaqueHiddenBlocks)) && cell.HasStuffToDraw())
 			{
-				MapPos item = new MapPos(new Vector3(col, row, level), map.mMapWidth, map.mMapHeight);
 				if (!cell.HasBeenDrawn)
 				{
-					mPositions.Add(item);
+					AddPosition(new Vector3(col, row, level), mPositions);
 					cell.HasBeenDrawn = true;
 				}
 			}
@@ -105,26 +167,20 @@ public class Map
 			row -= (int)vector.Y;
 			level++;
 			bool flag6 = (level - num) % 4 == 0;
-			Vector2 dir = new Vector2(0f, 1f);
-			Vector2 dir2 = new Vector2(1f, 0f);
-			Vector2 dir3 = new Vector2(-1f, 0f);
-			Vector2 dir4 = new Vector2(0f, -1f);
-			Vector2 dir5 = new Vector2(1f, 1f);
-			Vector2 dir6 = new Vector2(-1f, -1f);
 			while (flag || flag2)
 			{
 				if (flag)
 				{
-					flag = CheckSideCell(col, row, level, cell, dir);
+					flag = CheckSideCell(col, row, level, cell, mRotDir0);
 				}
 				if (flag2)
 				{
-					flag2 = CheckSideCell(col, row, level, cell, dir2);
+					flag2 = CheckSideCell(col, row, level, cell, mRotDir1);
 				}
-				CheckSideCell(col, row, level, cell, dir3);
-				CheckSideCell(col, row, level, cell, dir4);
-				CheckSideCell(col, row, level, cell, dir5);
-				CheckSideCell(col, row, level, cell, dir6);
+				CheckSideCell(col, row, level, cell, mRotDir2);
+				CheckSideCell(col, row, level, cell, mRotDir3);
+				CheckSideCell(col, row, level, cell, mRotDir4);
+				CheckSideCell(col, row, level, cell, mRotDir5);
 				if (!flag && !flag2)
 				{
 					continue;
@@ -136,10 +192,9 @@ public class Map
 				}
 				if ((cell.IsVisible && cell.BlocksVerticalLOS()) || (!cell.IsVisible && map.OpaqueHiddenBlocks && (!flag3 || !cell.IsAir())))
 				{
-					MapPos item = new MapPos(new Vector3(col, row, level), map.mMapWidth, map.mMapHeight);
 					if (!cell.HasBeenDrawn)
 					{
-						mPositions.Add(item);
+						AddPosition(new Vector3(col, row, level), mPositions);
 						cell.HasBeenDrawn = true;
 					}
 					if (!flag6)
@@ -166,11 +221,9 @@ public class Map
 			}
 		}
 
-		private bool CheckSideCell(int col, int row, int level, MapCell cell, Vector2 dir)
+		private bool CheckSideCell(int col, int row, int level, MapCell cell, Vector2 vector)
 		{
 			Map map = GnomanEmpire.Instance.Map;
-			Camera camera = GnomanEmpire.Instance.Camera;
-			Vector2 vector = camera.RotateMapVector(dir);
 			Vector3 vector2 = new Vector3((float)col + vector.X, (float)row + vector.Y, level);
 			MapCell cell2 = map.GetCell(vector2);
 			if (cell2 == null || cell2.HasBeenDrawn)
@@ -182,30 +235,27 @@ public class Map
 			{
 				if (cell2.BlocksLOS())
 				{
-					MapPos item = new MapPos(vector2, map.mMapWidth, map.mMapHeight);
 					if (!cell2.HasBeenDrawn)
 					{
-						mPositions.Add(item);
+						AddPosition(vector2, mPositions);
 						cell2.HasBeenDrawn = true;
 					}
 					return false;
 				}
 				if (cell2.HasStuffToDraw())
 				{
-					MapPos item = new MapPos(vector2, map.mMapWidth, map.mMapHeight);
 					if (!cell2.HasBeenDrawn)
 					{
-						mPositions.Add(item);
+						AddPosition(vector2, mPositions);
 						cell2.HasBeenDrawn = true;
 					}
 				}
 			}
 			else if (cell2 != null && cell2.HasStuffToDraw())
 			{
-				MapPos item = new MapPos(vector2, map.mMapWidth, map.mMapHeight);
 				if (!cell2.HasBeenDrawn)
 				{
-					mPositions.Add(item);
+					AddPosition(vector2, mPositions);
 					cell2.HasBeenDrawn = true;
 				}
 			}
@@ -214,6 +264,16 @@ public class Map
 	}
 
 	private TileSet mTileSet;
+
+	private RenderTask[] mRenderTasks = new RenderTask[16];
+
+	private Action<int> mRenderTaskAction;
+
+	private int mRenderTaskCount;
+
+	private DrawCell[] mDrawSortBuffer = new DrawCell[2048];
+
+	private DrawCell[] mDrawScratchBuffer = new DrawCell[2048];
 
 	public int mMapWidth;
 
@@ -298,6 +358,11 @@ public class Map
 		mMapDepth = 0;
 		mWorldSeed = 0u;
 		mRand = new Random();
+		string benchSeedEnv = Environment.GetEnvironmentVariable("GNOMORIA_SEED");
+		if (!string.IsNullOrEmpty(benchSeedEnv) && uint.TryParse(benchSeedEnv, out uint benchSeed))
+		{
+			mRand = new Random((int)(benchSeed ^ 0x5EED1234u));
+		}
 		mHalfWalls = false;
 		mShowAxles = false;
 		mShowDarkness = false;
@@ -742,31 +807,157 @@ public class Map
 
 	public void DrawIsometric(SpriteBatch spriteBatch)
 	{
+		long perfStart = 0L;
+		if (Perf.Enabled)
+		{
+			perfStart = Perf.Now();
+		}
 		Rectangle rectangle = GnomanEmpire.Instance.Camera.SafeIsometricTileRange();
 		Camera camera = GnomanEmpire.Instance.Camera;
 		int num = camera.Level;
 		int num2 = (int)((float)rectangle.Width / 4f) + 1;
 		int num3 = (int)((float)rectangle.Height / 4f) + 1;
-		RenderTask[] array = new RenderTask[16];
-		Task[] array2 = new Task[16];
 		int num4 = 0;
 		for (int i = rectangle.Top; i < rectangle.Bottom; i += num3)
 		{
 			for (int j = rectangle.Left; j < rectangle.Right; j += num2)
 			{
-				array[num4] = new RenderTask(new Rectangle(j, i, num2, num3));
-				array2[num4] = Task.Factory.StartNew(RenderTask.Run, array[num4]);
+				if (num4 >= mRenderTasks.Length)
+				{
+					Array.Resize(ref mRenderTasks, mRenderTasks.Length * 2);
+				}
+				RenderTask renderTask = mRenderTasks[num4];
+				if (renderTask == null)
+				{
+					renderTask = new RenderTask();
+					mRenderTasks[num4] = renderTask;
+				}
+				renderTask.Reset(new Rectangle(j, i, num2, num3));
 				num4++;
 			}
 		}
-		Task.WaitAll(array2);
-		IOrderedEnumerable<MapPos> orderedEnumerable = from m in array.SelectMany((RenderTask m) => m.mPositions)
-			orderby m.mRank
-			select m;
-		foreach (MapPos item in orderedEnumerable)
+		mRenderTaskCount = num4;
+		mRenderTaskAction ??= RenderTaskAt;
+		if (num4 == 1)
 		{
-			DrawBlocks(spriteBatch, (int)item.mPosition.X, (int)item.mPosition.Y, (int)item.mPosition.Z, camera.MapIndexToScreenCoords(item.mPosition));
+			mRenderTasks[0].Render();
 		}
+		else if (num4 > 1)
+		{
+			Parallel.For(0, num4, mRenderTaskAction);
+		}
+		int total = 0;
+		if (Perf.Enabled)
+		{
+			Perf.sRenderTask += Perf.Now() - perfStart;
+			Perf.cRenderTasks += num4;
+			for (int k = 0; k < num4; k++)
+			{
+				int count = mRenderTasks[k].mPositions.Count;
+				Perf.cMapPositions += count;
+				total += count;
+			}
+		}
+		else
+		{
+			for (int k = 0; k < num4; k++)
+			{
+				total += mRenderTasks[k].mPositions.Count;
+			}
+		}
+		EnsureDrawBuffers(total);
+		int offset = 0;
+		for (int k = 0; k < num4; k++)
+		{
+			List<DrawCell> positions = mRenderTasks[k].mPositions;
+			for (int l = 0; l < positions.Count; l++)
+			{
+				mDrawSortBuffer[offset++] = positions[l];
+			}
+		}
+		DrawCell[] sorted = SortDrawCells(total);
+		for (int k = 0; k < total; k++)
+		{
+			DrawCell item = sorted[k];
+			if (Perf.Enabled)
+			{
+				long t = Perf.Now();
+				DrawBlocks(spriteBatch, (int)item.Position.X, (int)item.Position.Y, (int)item.Position.Z, camera.MapIndexToScreenCoords(item.Position));
+				Perf.sDrawBlocks += Perf.Now() - t;
+				Perf.cDrawBlocks++;
+			}
+			else
+			{
+				DrawBlocks(spriteBatch, (int)item.Position.X, (int)item.Position.Y, (int)item.Position.Z, camera.MapIndexToScreenCoords(item.Position));
+			}
+		}
+		if (Perf.Enabled)
+		{
+			Perf.sMapDraw += Perf.Now() - perfStart;
+		}
+	}
+
+	private void RenderTaskAt(int index)
+	{
+		mRenderTasks[index].Render();
+	}
+
+	private void EnsureDrawBuffers(int required)
+	{
+		if (mDrawSortBuffer.Length < required)
+		{
+			int newSize = mDrawSortBuffer.Length * 2;
+			while (newSize < required)
+			{
+				newSize *= 2;
+			}
+			mDrawSortBuffer = new DrawCell[newSize];
+			mDrawScratchBuffer = new DrawCell[newSize];
+		}
+	}
+
+	private DrawCell[] SortDrawCells(int count)
+	{
+		if (count <= 1)
+		{
+			return mDrawSortBuffer;
+		}
+		DrawCell[] src = mDrawSortBuffer;
+		DrawCell[] dst = mDrawScratchBuffer;
+		for (int width = 1; width < count; width *= 2)
+		{
+			for (int i = 0; i < count; i += width * 2)
+			{
+				int mid = Math.Min(i + width, count);
+				int end = Math.Min(i + width * 2, count);
+				int a = i;
+				int b = mid;
+				int outIndex = i;
+				while (a < mid && b < end)
+				{
+					if (src[b].Rank < src[a].Rank)
+					{
+						dst[outIndex++] = src[b++];
+					}
+					else
+					{
+						dst[outIndex++] = src[a++];
+					}
+				}
+				while (a < mid)
+				{
+					dst[outIndex++] = src[a++];
+				}
+				while (b < end)
+				{
+					dst[outIndex++] = src[b++];
+				}
+			}
+			DrawCell[] swap = src;
+			src = dst;
+			dst = swap;
+		}
+		return src;
 	}
 
 	private void DrawFloor(SpriteBatch spriteBatch, int col, int row, int level, Vector2 pos)

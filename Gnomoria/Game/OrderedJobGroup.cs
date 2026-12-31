@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,6 +14,19 @@ public class OrderedJobGroup
 	private List<OrderedJob> mInprogressJobs;
 
 	private JobType mType;
+
+	private struct JobSortEntry
+	{
+		public OrderedJob Job;
+
+		public uint Priority;
+
+		public float Distance;
+
+		public int Sequence;
+	}
+
+	private JobSortEntry[] mSortBuffer = new JobSortEntry[16];
 
 	public OrderedJobGroup(Rectangle rect, int z, JobType jobType, string constructionID = "CONSTRUCTIONID_NONE", CameraOrientation orientation = CameraOrientation.Count, List<JobComponent> components = null)
 	{
@@ -134,11 +148,44 @@ public class OrderedJobGroup
 				num = mInprogressJob.Priority;
 			}
 		}
-		IOrderedEnumerable<OrderedJob> orderedEnumerable = from job in mJobs
-			orderby job.Priority descending, Map.DistanceSquaredWithBias(character.Position, job.Position)
-			select job;
-		foreach (OrderedJob item in orderedEnumerable)
+		int count = mJobs.Count;
+		if (count == 0)
 		{
+			return null;
+		}
+		if (mSortBuffer.Length < count)
+		{
+			int newSize = mSortBuffer.Length * 2;
+			while (newSize < count)
+			{
+				newSize *= 2;
+			}
+			mSortBuffer = new JobSortEntry[newSize];
+		}
+		for (int i = 0; i < count; i++)
+		{
+			OrderedJob job = mJobs[i];
+			mSortBuffer[i] = new JobSortEntry
+			{
+				Job = job,
+				Priority = job.Priority,
+				Distance = Map.DistanceSquaredWithBias(character.Position, job.Position),
+				Sequence = i
+			};
+		}
+		for (int j = count / 2 - 1; j >= 0; j--)
+		{
+			SiftDown(j, count);
+		}
+		while (count > 0)
+		{
+			OrderedJob item = mSortBuffer[0].Job;
+			count--;
+			if (count > 0)
+			{
+				mSortBuffer[0] = mSortBuffer[count];
+				SiftDown(0, count);
+			}
 			if (item.Claimed || item.IsSuspended() || !character.Mind.AllowedToPerformJob(item) || item.Priority < num || (item.ToolRequired() && !character.Body.HasItem(item.ToolID) && !GnomanEmpire.Instance.Fortress.StockManager.IsItemAvailable(character.Position, item.ToolID, "MATERIALID_NONE")) || !item.CanReach(character) || !item.AllComponentsExist(character))
 			{
 				continue;
@@ -146,6 +193,49 @@ public class OrderedJobGroup
 			return item;
 		}
 		return null;
+	}
+
+	private static bool EntryLess(in JobSortEntry a, in JobSortEntry b)
+	{
+		if (a.Priority != b.Priority)
+		{
+			return a.Priority > b.Priority;
+		}
+		if (a.Distance < b.Distance)
+		{
+			return true;
+		}
+		if (a.Distance > b.Distance)
+		{
+			return false;
+		}
+		return a.Sequence < b.Sequence;
+	}
+
+	private void SiftDown(int index, int heapSize)
+	{
+		JobSortEntry item = mSortBuffer[index];
+		while (true)
+		{
+			int left = index * 2 + 1;
+			if (left >= heapSize)
+			{
+				break;
+			}
+			int right = left + 1;
+			int best = left;
+			if (right < heapSize && EntryLess(in mSortBuffer[right], in mSortBuffer[left]))
+			{
+				best = right;
+			}
+			if (!EntryLess(in mSortBuffer[best], in item))
+			{
+				break;
+			}
+			mSortBuffer[index] = mSortBuffer[best];
+			index = best;
+		}
+		mSortBuffer[index] = item;
 	}
 
 	public bool ClaimJob(OrderedJob job, Character character)

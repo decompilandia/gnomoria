@@ -431,6 +431,19 @@ public class NavGraph
 
 	public void ReestablishConnections(Vector3 pos)
 	{
+		if (!Perf.Enabled)
+		{
+			ReestablishConnectionsCore(pos);
+			return;
+		}
+		long t = Perf.Now();
+		ReestablishConnectionsCore(pos);
+		Perf.sNavReest += Perf.Now() - t;
+		Perf.cNavReest++;
+	}
+
+	private void ReestablishConnectionsCore(Vector3 pos)
+	{
 		Map map = GnomanEmpire.Instance.Map;
 		MapCell cell = map.GetCell(pos);
 		if (cell.NavGraphNode == null)
@@ -463,6 +476,19 @@ public class NavGraph
 
 	public void AddTile(Vector3 pos)
 	{
+		if (!Perf.Enabled)
+		{
+			AddTileCore(pos);
+			return;
+		}
+		long t = Perf.Now();
+		AddTileCore(pos);
+		Perf.sNavAdd += Perf.Now() - t;
+		Perf.cNavAdd++;
+	}
+
+	private void AddTileCore(Vector3 pos)
+	{
 		Map map = GnomanEmpire.Instance.Map;
 		MapCell cell = map.GetCell(pos);
 		if (cell.NavGraphNode != null)
@@ -487,6 +513,19 @@ public class NavGraph
 	}
 
 	public void RemoveTile(Vector3 pos)
+	{
+		if (!Perf.Enabled)
+		{
+			RemoveTileCore(pos);
+			return;
+		}
+		long t = Perf.Now();
+		RemoveTileCore(pos);
+		Perf.sNavRemove += Perf.Now() - t;
+		Perf.cNavRemove++;
+	}
+
+	private void RemoveTileCore(Vector3 pos)
 	{
 		Map map = GnomanEmpire.Instance.Map;
 		MapCell cell = map.GetCell(pos);

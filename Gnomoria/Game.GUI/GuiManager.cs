@@ -142,6 +142,19 @@ public class GuiManager
 
 	public void Update(GameTime gameTime)
 	{
+		if (Perf.Enabled)
+		{
+			long t = Perf.Now();
+			mUIManager.Update(gameTime);
+			Perf.sUIManagerUpdate += Perf.Now() - t;
+			if (mMenuStack != null)
+			{
+				long t2 = Perf.Now();
+				mMenuStack.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+				Perf.sMenuUpdate += Perf.Now() - t2;
+			}
+			return;
+		}
 		mUIManager.Update(gameTime);
 		if (mMenuStack != null)
 		{

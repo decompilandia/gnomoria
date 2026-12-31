@@ -327,9 +327,20 @@ public class JobBoard
 		return list;
 	}
 
-	public List<Job> GetGroupedBuildJobs(Character character)
+	public void AppendGroupedMiningJobs(Character character, List<Job> list)
 	{
-		List<Job> list = new List<Job>();
+		foreach (OrderedJobGroup mDigJobGroup in mDigJobGroups)
+		{
+			Job job = mDigJobGroup.GetJob(character);
+			if (job != null)
+			{
+				list.Add(job);
+			}
+		}
+	}
+
+	public void AppendGroupedBuildJobs(Character character, List<Job> list)
+	{
 		foreach (OrderedJobGroup mBuildJobGroup in mBuildJobGroups)
 		{
 			Job job = mBuildJobGroup.GetJob(character);
@@ -338,6 +349,12 @@ public class JobBoard
 				list.Add(job);
 			}
 		}
+	}
+
+	public List<Job> GetGroupedBuildJobs(Character character)
+	{
+		List<Job> list = new List<Job>();
+		AppendGroupedBuildJobs(character, list);
 		return list;
 	}
 

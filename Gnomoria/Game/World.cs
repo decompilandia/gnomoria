@@ -140,11 +140,31 @@ public class World
 	{
 		if (mAIDirector != null)
 		{
-			mAIDirector.Update(dt);
+			if (Perf.Enabled)
+			{
+				long t = Perf.Now();
+				mAIDirector.Update(dt);
+				Perf.sAI += Perf.Now() - t;
+				Perf.cAI++;
+			}
+			else
+			{
+				mAIDirector.Update(dt);
+			}
 		}
 		if (mRegion != null)
 		{
-			mRegion.Update(dt);
+			if (Perf.Enabled)
+			{
+				long t = Perf.Now();
+				mRegion.Update(dt);
+				Perf.sRegion += Perf.Now() - t;
+				Perf.cRegion++;
+			}
+			else
+			{
+				mRegion.Update(dt);
+			}
 		}
 		InputManager inputManager = GnomanEmpire.Instance.InputManager;
 		if (!GnomanEmpire.Instance.GuiManager.MouseOver && inputManager.IsActionFired(KeyboardActions.Pause) && !GnomanEmpire.Instance.IsGameOver())

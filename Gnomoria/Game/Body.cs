@@ -50,6 +50,8 @@ public class Body
 
 	private Dictionary<HealthStatusAilment, HealthStatusEffect> mStatusEffects;
 
+	private readonly List<HealthStatusAilment> mExpiredStatusEffects = new List<HealthStatusAilment>();
+
 	private int mRaceVisualIndex;
 
 	private Color mSkinColor;
@@ -654,17 +656,21 @@ public class Body
 		{
 			mLungCapacity = 100f;
 		}
-		List<HealthStatusAilment> list = new List<HealthStatusAilment>();
-		foreach (KeyValuePair<HealthStatusAilment, HealthStatusEffect> mStatusEffect in mStatusEffects)
+		if (mStatusEffects.Count > 0)
 		{
-			if (mStatusEffect.Value.Update(dt))
+			List<HealthStatusAilment> list = mExpiredStatusEffects;
+			list.Clear();
+			foreach (KeyValuePair<HealthStatusAilment, HealthStatusEffect> mStatusEffect in mStatusEffects)
 			{
-				list.Add(mStatusEffect.Key);
+				if (mStatusEffect.Value.Update(dt))
+				{
+					list.Add(mStatusEffect.Key);
+				}
 			}
-		}
-		foreach (HealthStatusAilment item in list)
-		{
-			mStatusEffects.Remove(item);
+			foreach (HealthStatusAilment item in list)
+			{
+				mStatusEffects.Remove(item);
+			}
 		}
 		for (int i = 0; i < mFarmedItemRegrowTimes.Count; i++)
 		{

@@ -241,12 +241,29 @@ public class GameEntityManager
 
 	public void Update(float dt)
 	{
-		ProcessSpawnList();
-		ProcessUpdateAddList();
-		ProcessUpdateList(dt);
-		ProcessMoveList();
-		ProcessUpdateRemoveList();
-		ProcessDeletionList();
+		if (Perf.Enabled)
+		{
+			long t = Perf.Now();
+			long a = Perf.Alloc();
+			ProcessSpawnList();
+			ProcessUpdateAddList();
+			ProcessUpdateList(dt);
+			ProcessMoveList();
+			ProcessUpdateRemoveList();
+			ProcessDeletionList();
+			Perf.sEntityUpdate += Perf.Now() - t;
+			Perf.sEntityAlloc += Perf.Alloc() - a;
+			Perf.cEntityUpdates++;
+		}
+		else
+		{
+			ProcessSpawnList();
+			ProcessUpdateAddList();
+			ProcessUpdateList(dt);
+			ProcessMoveList();
+			ProcessUpdateRemoveList();
+			ProcessDeletionList();
+		}
 	}
 
 	public void SpawnEntity(GameEntity gameEnt)
@@ -337,6 +354,19 @@ public class GameEntityManager
 
 	private void ProcessUpdateList(float dt)
 	{
+		if (Perf.Enabled)
+		{
+			foreach (GameEntity mUpdate in mUpdateList)
+			{
+				if (mUpdate.IsValid())
+				{
+					long t = Perf.Now();
+					mUpdate.Update(dt);
+					Perf.AddType(mUpdate.TypeID(), Perf.Now() - t);
+				}
+			}
+			return;
+		}
 		foreach (GameEntity mUpdate in mUpdateList)
 		{
 			if (mUpdate.IsValid())

@@ -86,6 +86,81 @@ public class Character : GameEntity
 
 	private List<Workshop> mWorkshops;
 
+	private readonly List<HealthStatusAilment> mBodyStatusSnapshot = new List<HealthStatusAilment>();
+
+	private readonly List<JobType> mJobTypeBuffer = new List<JobType>(20);
+
+	private readonly List<Job> mJobGroupBuffer = new List<Job>();
+
+	private JobCandidate[] mJobCandidates = new JobCandidate[16];
+
+	private int mJobCandidateCount;
+
+	private struct JobCandidate
+	{
+		public Job Job;
+
+		public float Distance;
+
+		public int Sequence;
+	}
+
+	private static readonly JobType[] MiningJobTypes = new JobType[8]
+	{
+		JobType.Mine,
+		JobType.MineStairsUp,
+		JobType.MineRampUp,
+		JobType.DigHole,
+		JobType.DigRampDown,
+		JobType.DigStairsDown,
+		JobType.RemoveFloor,
+		JobType.RemoveRamp
+	};
+
+	private static readonly JobType[] AgricultureJobTypes = new JobType[4]
+	{
+		JobType.FellTree,
+		JobType.CutClipping,
+		JobType.PlantTree,
+		JobType.Forage
+	};
+
+	private static readonly JobType[] BuildJobTypes = new JobType[18]
+	{
+		JobType.BuildWall,
+		JobType.BuildFloor,
+		JobType.BuildStairsUp,
+		JobType.BuildFloorStairsUp,
+		JobType.BuildStairsDown,
+		JobType.BuildScaffolding,
+		JobType.BuildRampUp,
+		JobType.BuildRampDown,
+		JobType.BuildDoor,
+		JobType.BuildWell,
+		JobType.BuildConstruction,
+		JobType.Deconstruct,
+		JobType.BuildWorkshop,
+		JobType.BuildMechanism,
+		JobType.ReplaceWall,
+		JobType.ReplaceFloor,
+		JobType.FillHole,
+		JobType.BuildTrough
+	};
+
+	private static readonly JobType[] MechanicJobTypes = new JobType[8]
+	{
+		JobType.TurnCrank,
+		JobType.ToggleEngine,
+		JobType.Refuel,
+		JobType.RefuelAutomaton,
+		JobType.RepairAutomaton,
+		JobType.FlipLever,
+		JobType.ReversePressurePlate,
+		JobType.ResetTrap
+	};
+
+	private static readonly JobType[] AlarmJobTypes = new JobType[1] { JobType.SoundAlarm };
+
 	public static bool DrawCharacterPaths = false;
 
 	public static bool TeleportCharacters = false;
@@ -761,6 +836,21 @@ public class Character : GameEntity
 
 	public override void Update(float dt)
 	{
+		if (!Perf.Enabled)
+		{
+			UpdateCore(dt);
+			return;
+		}
+		long t = Perf.Now();
+		long a = Perf.Alloc();
+		UpdateCore(dt);
+		Perf.sCharUpdate += Perf.Now() - t;
+		Perf.sCharAlloc += Perf.Alloc() - a;
+		Perf.cCharUpdates++;
+	}
+
+	private void UpdateCore(float dt)
+	{
 		if (mBody.IsDead)
 		{
 			return;
@@ -927,23 +1017,40 @@ public class Character : GameEntity
 
 	private bool UpdateBody(float dt)
 	{
-		List<HealthStatusAilment> list = new List<HealthStatusAilment>();
+		if (!Perf.Enabled)
+		{
+			return UpdateBodyCore(dt);
+		}
+		long t = Perf.Now();
+		long a = Perf.Alloc();
+		bool result = UpdateBodyCore(dt);
+		Perf.sUpdateBody += Perf.Now() - t;
+		Perf.sUpdateBodyAlloc += Perf.Alloc() - a;
+		Perf.cUpdateBody++;
+		return result;
+	}
+
+	private string StatusDisplayName()
+	{
+		return HasUniqueName() ? Name() : "The " + Name();
+	}
+
+	private bool UpdateBodyCore(float dt)
+	{
+		List<HealthStatusAilment> list = mBodyStatusSnapshot;
+		list.Clear();
 		foreach (HealthStatusAilment key in mBody.StatusEffects.Keys)
 		{
 			list.Add(key);
 		}
-		StringBuilder stringBuilder = new StringBuilder();
-		if (!HasUniqueName())
-		{
-			stringBuilder.Append("The ");
-		}
-		stringBuilder.Append(Name());
+		string statusName = null;
 		if (mBody.Update(dt))
 		{
+			statusName = StatusDisplayName();
 			NotificationManager notificationManager = GnomanEmpire.Instance.World.NotificationManager;
 			if (mBody.BloodLevel < 0f)
 			{
-				string text = $"{stringBuilder.ToString()} has bled to death.";
+				string text = $"{statusName} has bled to death.";
 				notificationManager.AddNotification(text, Position);
 				if (mCombatLog == null)
 				{
@@ -961,7 +1068,7 @@ public class Character : GameEntity
 			}
 			if (mBody.HungerLevel < 0f)
 			{
-				string text = $"{stringBuilder.ToString()} has starved to death.";
+				string text = $"{statusName} has starved to death.";
 				notificationManager.AddNotification(text, Position);
 				if (mCurrentTarget != null && mCombatLog != null)
 				{
@@ -970,7 +1077,7 @@ public class Character : GameEntity
 			}
 			if (mBody.ThirstLevel < 0f)
 			{
-				string text = $"{stringBuilder.ToString()} has died of thirst.";
+				string text = $"{statusName} has died of thirst.";
 				notificationManager.AddNotification(text, Position);
 				if (mCurrentTarget != null && mCombatLog != null)
 				{
@@ -979,7 +1086,7 @@ public class Character : GameEntity
 			}
 			if (mBody.LungCapacity < 0f)
 			{
-				string text = $"{stringBuilder.ToString()} has drowned.";
+				string text = $"{statusName} has drowned.";
 				notificationManager.AddNotification(text, Position);
 				if (mCurrentTarget != null && mCombatLog != null)
 				{
@@ -1004,35 +1111,36 @@ public class Character : GameEntity
 			{
 				continue;
 			}
+			statusName ??= StatusDisplayName();
 			switch (item)
 			{
 			case HealthStatusAilment.Unconcious:
-				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} regains conciousness."));
+				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} regains conciousness."));
 				break;
 			case HealthStatusAilment.Dazed:
-				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} is no longer dazed."));
+				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} is no longer dazed."));
 				break;
 			case HealthStatusAilment.Faint:
 				if (this is Automaton)
 				{
-					mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} is regaining power."));
+					mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} is regaining power."));
 				}
 				else
 				{
-					mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} is no longer faint."));
+					mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} is no longer faint."));
 				}
 				break;
 			case HealthStatusAilment.Winded:
-				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} catches {History.PossessivePronoun()} breath."));
+				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} catches {History.PossessivePronoun()} breath."));
 				break;
 			case HealthStatusAilment.Dizzy:
-				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} is no longer dizzy."));
+				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} is no longer dizzy."));
 				break;
 			case HealthStatusAilment.FallenOver:
-				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} gets up."));
+				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} gets up."));
 				break;
 			case HealthStatusAilment.Blind:
-				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{stringBuilder.ToString()} can see again."));
+				mCombatLog.Add(new CombatMessage(CombatMessageType.Status, $"{statusName} can see again."));
 				break;
 			}
 		}
@@ -1758,6 +1866,21 @@ public class Character : GameEntity
 
 	public bool FindJob()
 	{
+		if (!Perf.Enabled)
+		{
+			return FindJobCore();
+		}
+		long t = Perf.Now();
+		long a = Perf.Alloc();
+		bool result = FindJobCore();
+		Perf.sFindJob += Perf.Now() - t;
+		Perf.sFindJobAlloc += Perf.Alloc() - a;
+		Perf.cFindJob++;
+		return result;
+	}
+
+	private bool FindJobCore()
+	{
 		DropUnusableTools();
 		if (mCurrentNeedGoal != null)
 		{
@@ -1790,6 +1913,19 @@ public class Character : GameEntity
 	}
 
 	private bool FindJob(JobGroup jobGroup)
+	{
+		if (!Perf.Enabled)
+		{
+			return FindJobGroupCore(jobGroup);
+		}
+		long t = Perf.Now();
+		bool result = FindJobGroupCore(jobGroup);
+		Perf.sJobGroupTicks[(int)jobGroup] += Perf.Now() - t;
+		Perf.cJobGroupCounts[(int)jobGroup]++;
+		return result;
+	}
+
+	private bool FindJobGroupCore(JobGroup jobGroup)
 	{
 		switch (jobGroup)
 		{
@@ -1865,7 +2001,8 @@ public class Character : GameEntity
 
 	private List<JobType> GetJobTypeList(JobType[] jobTypeArray)
 	{
-		List<JobType> list = new List<JobType>();
+		List<JobType> list = mJobTypeBuffer;
+		list.Clear();
 		foreach (JobType jobType in jobTypeArray)
 		{
 			if (mMind.AllowedToPerformJobType(jobType))
@@ -1876,29 +2013,114 @@ public class Character : GameEntity
 		return list;
 	}
 
-	private bool FindMiningJob()
+	private bool IsJobTypeAllowed(JobType jobType)
 	{
-		List<JobType> jobTypes = GetJobTypeList(new JobType[8]
+		for (int i = 0; i < mJobTypeBuffer.Count; i++)
 		{
-			JobType.Mine,
-			JobType.MineStairsUp,
-			JobType.MineRampUp,
-			JobType.DigHole,
-			JobType.DigRampDown,
-			JobType.DigStairsDown,
-			JobType.RemoveFloor,
-			JobType.RemoveRamp
-		});
-		if (jobTypes.Count == 0)
+			if (mJobTypeBuffer[i] == jobType)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void EnsureJobCandidateCapacity(int required)
+	{
+		if (mJobCandidates.Length < required)
+		{
+			int newSize = mJobCandidates.Length * 2;
+			while (newSize < required)
+			{
+				newSize *= 2;
+			}
+			Array.Resize(ref mJobCandidates, newSize);
+		}
+	}
+
+	private void AddJobCandidate(Job job)
+	{
+		int index = mJobCandidateCount;
+		EnsureJobCandidateCapacity(index + 1);
+		mJobCandidates[index] = new JobCandidate
+		{
+			Job = job,
+			Distance = Map.DistanceSquaredWithBias(Position, job.Position),
+			Sequence = index
+		};
+		mJobCandidateCount = index + 1;
+	}
+
+	private int CollectOpenJobCandidates()
+	{
+		mJobCandidateCount = 0;
+		List<Job> jobs = GnomanEmpire.Instance.Fortress.JobBoard.Jobs;
+		for (int i = 0; i < jobs.Count; i++)
+		{
+			Job job = jobs[i];
+			if (IsJobTypeAllowed(job.Type))
+			{
+				AddJobCandidate(job);
+			}
+		}
+		return mJobCandidateCount;
+	}
+
+	private static bool JobCandidateLess(in JobCandidate a, in JobCandidate b)
+	{
+		if (a.Distance < b.Distance)
+		{
+			return true;
+		}
+		if (a.Distance > b.Distance)
 		{
 			return false;
 		}
-		IEnumerable<Job> first = GnomanEmpire.Instance.Fortress.JobBoard.Jobs.Where((Job job) => jobTypes.Contains(job.Type) ? true : false);
-		IOrderedEnumerable<Job> orderedEnumerable = from job in first.Concat(GnomanEmpire.Instance.Fortress.JobBoard.GetGroupedMiningJobs(this))
-			orderby Map.DistanceSquaredWithBias(Position, job.Position)
-			select job;
-		foreach (Job item in orderedEnumerable)
+		return a.Sequence < b.Sequence;
+	}
+
+	private void SiftDownJobCandidate(int index, int heapSize)
+	{
+		JobCandidate item = mJobCandidates[index];
+		while (true)
 		{
+			int left = index * 2 + 1;
+			if (left >= heapSize)
+			{
+				break;
+			}
+			int right = left + 1;
+			int smallest = left;
+			if (right < heapSize && JobCandidateLess(in mJobCandidates[right], in mJobCandidates[left]))
+			{
+				smallest = right;
+			}
+			if (!JobCandidateLess(in mJobCandidates[smallest], in item))
+			{
+				break;
+			}
+			mJobCandidates[index] = mJobCandidates[smallest];
+			index = smallest;
+		}
+		mJobCandidates[index] = item;
+	}
+
+	private bool TryClaimJobFromCandidates()
+	{
+		int heapSize = mJobCandidateCount;
+		for (int i = heapSize / 2 - 1; i >= 0; i--)
+		{
+			SiftDownJobCandidate(i, heapSize);
+		}
+		while (heapSize > 0)
+		{
+			Job item = mJobCandidates[0].Job;
+			heapSize--;
+			if (heapSize > 0)
+			{
+				mJobCandidates[0] = mJobCandidates[heapSize];
+				SiftDownJobCandidate(0, heapSize);
+			}
 			if (!mMind.AllowedToPerformJob(item) || item.IsSuspended() || SkillLevel(item.SkillUsed) < item.RequiredSkillLevel || (item.ToolRequired() && !mBody.HasItem(item.ToolID) && !GnomanEmpire.Instance.Fortress.StockManager.IsItemAvailable(Position, item.ToolID, "MATERIALID_NONE")) || !item.CanReach(this) || !item.AllComponentsExist(this) || !item.PathTo(this) || !GnomanEmpire.Instance.Fortress.JobBoard.ClaimJob(item, this))
 			{
 				continue;
@@ -1908,66 +2130,53 @@ public class Character : GameEntity
 			return true;
 		}
 		return false;
+	}
+
+	private bool FindMiningJob()
+	{
+		List<JobType> jobTypes = GetJobTypeList(MiningJobTypes);
+		if (jobTypes.Count == 0)
+		{
+			return false;
+		}
+		CollectOpenJobCandidates();
+		JobBoard jobBoard = GnomanEmpire.Instance.Fortress.JobBoard;
+		mJobGroupBuffer.Clear();
+		jobBoard.AppendGroupedMiningJobs(this, mJobGroupBuffer);
+		for (int i = 0; i < mJobGroupBuffer.Count; i++)
+		{
+			AddJobCandidate(mJobGroupBuffer[i]);
+		}
+		return TryClaimJobFromCandidates();
 	}
 
 	private bool FindAgricultureJob()
 	{
-		List<JobType> jobTypes = GetJobTypeList(new JobType[4]
-		{
-			JobType.FellTree,
-			JobType.CutClipping,
-			JobType.PlantTree,
-			JobType.Forage
-		});
+		List<JobType> jobTypes = GetJobTypeList(AgricultureJobTypes);
 		if (jobTypes.Count == 0)
 		{
 			return false;
 		}
-		return FindJobInList((Job job) => jobTypes.Contains(job.Type) ? true : false);
+		CollectOpenJobCandidates();
+		return TryClaimJobFromCandidates();
 	}
 
 	private bool FindBuildJob()
 	{
-		List<JobType> jobTypes = GetJobTypeList(new JobType[18]
-		{
-			JobType.BuildWall,
-			JobType.BuildFloor,
-			JobType.BuildStairsUp,
-			JobType.BuildFloorStairsUp,
-			JobType.BuildStairsDown,
-			JobType.BuildScaffolding,
-			JobType.BuildRampUp,
-			JobType.BuildRampDown,
-			JobType.BuildDoor,
-			JobType.BuildWell,
-			JobType.BuildConstruction,
-			JobType.Deconstruct,
-			JobType.BuildWorkshop,
-			JobType.BuildMechanism,
-			JobType.ReplaceWall,
-			JobType.ReplaceFloor,
-			JobType.FillHole,
-			JobType.BuildTrough
-		});
+		List<JobType> jobTypes = GetJobTypeList(BuildJobTypes);
 		if (jobTypes.Count == 0)
 		{
 			return false;
 		}
-		IEnumerable<Job> first = GnomanEmpire.Instance.Fortress.JobBoard.Jobs.Where((Job job) => jobTypes.Contains(job.Type) ? true : false);
-		IOrderedEnumerable<Job> orderedEnumerable = from job in first.Concat(GnomanEmpire.Instance.Fortress.JobBoard.GetGroupedBuildJobs(this))
-			orderby Map.DistanceSquaredWithBias(Position, job.Position)
-			select job;
-		foreach (Job item in orderedEnumerable)
+		CollectOpenJobCandidates();
+		JobBoard jobBoard = GnomanEmpire.Instance.Fortress.JobBoard;
+		mJobGroupBuffer.Clear();
+		jobBoard.AppendGroupedBuildJobs(this, mJobGroupBuffer);
+		for (int i = 0; i < mJobGroupBuffer.Count; i++)
 		{
-			if (!mMind.AllowedToPerformJob(item) || item.IsSuspended() || SkillLevel(item.SkillUsed) < item.RequiredSkillLevel || (item.ToolRequired() && !mBody.HasItem(item.ToolID) && !GnomanEmpire.Instance.Fortress.StockManager.IsItemAvailable(Position, item.ToolID, "MATERIALID_NONE")) || !item.CanReach(this) || !item.AllComponentsExist(this) || !item.PathTo(this) || !GnomanEmpire.Instance.Fortress.JobBoard.ClaimJob(item, this))
-			{
-				continue;
-			}
-			SetJob(item);
-			ClaimComponents(claim: true);
-			return true;
+			AddJobCandidate(mJobGroupBuffer[i]);
 		}
-		return false;
+		return TryClaimJobFromCandidates();
 	}
 
 	private bool FindMechanicJob()
@@ -1983,22 +2192,13 @@ public class Character : GameEntity
 			}
 			job2?.Clear();
 		}
-		List<JobType> jobTypes = GetJobTypeList(new JobType[8]
-		{
-			JobType.TurnCrank,
-			JobType.ToggleEngine,
-			JobType.Refuel,
-			JobType.RefuelAutomaton,
-			JobType.RepairAutomaton,
-			JobType.FlipLever,
-			JobType.ReversePressurePlate,
-			JobType.ResetTrap
-		});
+		List<JobType> jobTypes = GetJobTypeList(MechanicJobTypes);
 		if (jobTypes.Count == 0)
 		{
 			return false;
 		}
-		return FindJobInList((Job job) => jobTypes.Contains(job.Type) ? true : false);
+		CollectOpenJobCandidates();
+		return TryClaimJobFromCandidates();
 	}
 
 	private bool FindHospitalJob()
@@ -2167,31 +2367,28 @@ public class Character : GameEntity
 
 	public bool FindAlarmJob()
 	{
-		List<JobType> jobTypes = GetJobTypeList(new JobType[1] { JobType.SoundAlarm });
+		List<JobType> jobTypes = GetJobTypeList(AlarmJobTypes);
 		if (jobTypes.Count == 0)
 		{
 			return false;
 		}
-		return FindJobInList((Job job) => jobTypes.Contains(job.Type) ? true : false);
+		CollectOpenJobCandidates();
+		return TryClaimJobFromCandidates();
 	}
 
 	private bool FindJobInList(Func<Job, bool> predicate)
 	{
-		IOrderedEnumerable<Job> orderedEnumerable = from job in GnomanEmpire.Instance.Fortress.JobBoard.Jobs
-			where predicate(job)
-			orderby Map.DistanceSquaredWithBias(Position, job.Position)
-			select job;
-		foreach (Job item in orderedEnumerable)
+		mJobCandidateCount = 0;
+		List<Job> jobs = GnomanEmpire.Instance.Fortress.JobBoard.Jobs;
+		for (int i = 0; i < jobs.Count; i++)
 		{
-			if (!mMind.AllowedToPerformJob(item) || item.IsSuspended() || SkillLevel(item.SkillUsed) < item.RequiredSkillLevel || (item.ToolRequired() && !mBody.HasItem(item.ToolID) && !GnomanEmpire.Instance.Fortress.StockManager.IsItemAvailable(Position, item.ToolID, "MATERIALID_NONE")) || !item.CanReach(this) || !item.AllComponentsExist(this) || !item.PathTo(this) || !GnomanEmpire.Instance.Fortress.JobBoard.ClaimJob(item, this))
+			Job job = jobs[i];
+			if (predicate(job))
 			{
-				continue;
+				AddJobCandidate(job);
 			}
-			SetJob(item);
-			ClaimComponents(claim: true);
-			return true;
 		}
-		return false;
+		return TryClaimJobFromCandidates();
 	}
 
 	public void TakeJob(Job job)

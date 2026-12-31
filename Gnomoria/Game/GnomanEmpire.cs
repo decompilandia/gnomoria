@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
@@ -87,6 +88,36 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private double mDiagnosticsUntil;
 
 	private SteamManager mSteamManager;
+
+	private float mBenchDays;
+
+	private float mBenchWarmup;
+
+	private bool mBenchWarmed;
+
+	private float mBenchSpeed;
+
+	private bool mBenchDraw;
+
+	private bool mBenchActive;
+
+	private bool mBenchDone;
+
+	private bool mBenchExtraSpawned;
+
+	private int mBenchExtraGnomes;
+
+	private uint mBenchSeed;
+
+	private bool mBenchHasSeed;
+
+	private float mBenchStartTotal;
+
+	private long mBenchStartWall;
+
+	private long mBenchTicks;
+
+	private long mBenchAllocBytes;
 
 #if ANDROID
 	private bool mResumeAfterBackground;
@@ -253,6 +284,35 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		mSteamManager = new SteamManager();
 		mSteamManager.Init();
 		mGraphics = new GraphicsDeviceManager(this);
+		string benchDaysEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_DAYS");
+		if (!string.IsNullOrEmpty(benchDaysEnv) && float.TryParse(benchDaysEnv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float benchDays) && benchDays > 0f)
+		{
+			mBenchDays = benchDays;
+			string benchSpeedEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_SPEED");
+			if (!string.IsNullOrEmpty(benchSpeedEnv) && float.TryParse(benchSpeedEnv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float benchSpeed) && benchSpeed > 0f)
+			{
+				mBenchSpeed = benchSpeed;
+			}
+			mBenchDraw = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_DRAW") == "1";
+			string warmupEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_WARMUP_DAYS");
+			if (!string.IsNullOrEmpty(warmupEnv) && float.TryParse(warmupEnv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float warmup) && warmup > 0f)
+			{
+				mBenchWarmup = warmup;
+			}
+			string extraEnv = Environment.GetEnvironmentVariable("GNOMORIA_BENCH_EXTRA_GNOMES");
+			if (!string.IsNullOrEmpty(extraEnv) && int.TryParse(extraEnv, out int extra))
+			{
+				mBenchExtraGnomes = extra;
+			}
+			mGraphics.SynchronizeWithVerticalRetrace = false;
+			Console.WriteLine($"[bench] armed days={mBenchDays} speed={(mBenchSpeed > 0f ? mBenchSpeed : -1f)} draw={mBenchDraw} extraGnomes={mBenchExtraGnomes} perf={Perf.Enabled}");
+		}
+		string seedEnv = Environment.GetEnvironmentVariable("GNOMORIA_SEED");
+		if (!string.IsNullOrEmpty(seedEnv) && uint.TryParse(seedEnv, out uint seedOverride))
+		{
+			mBenchSeed = seedOverride;
+			mBenchHasSeed = true;
+		}
 		mAudioManager = new AudioManager();
 		mDeviceIsResetting = false;
 		mGraphics.DeviceResetting += Graphics_DeviceResetting;
@@ -263,7 +323,15 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		mState = GameState.MainMenu;
 		mTask = null;
 		mGlobalRand = new Random();
-		SimpleRNG.SetSeedFromSystemTime();
+		if (mBenchHasSeed)
+		{
+			mGlobalRand = new Random((int)mBenchSeed);
+			SimpleRNG.SetSeed(mBenchSeed, (mBenchSeed * 2654435761u) | 1u);
+		}
+		else
+		{
+			SimpleRNG.SetSeedFromSystemTime();
+		}
 		mLoadingSaveVersion = 0u;
 		base.Window.Title = "Gnomoria";
 #if ANDROID
@@ -280,6 +348,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			GameDiagnostics.ReportStage("inicializando...");
 			mSettings = new GameSettings();
+			if (mBenchDays > 0f)
+			{
+				mSettings.AutoSaveOnDay = 0u;
+			}
 			mSettings.ApplyDisplayChanges();
 			ReportDisplayDiagnostics();
 			GameDiagnostics.ReportStage("carregando interface...");
@@ -309,6 +381,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	protected override void OnExiting(object sender, Microsoft.Xna.Framework.ExitingEventArgs args)
 	{
+		if (!mBenchDone)
+		{
+			Perf.Report();
+		}
 		base.OnExiting(sender, args);
 		mSteamManager.Shutdown();
 	}
@@ -351,13 +427,47 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	protected override void Update(GameTime gameTime)
 	{
 		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+		long perfFrameStart = 0L;
+		long perfFrameAlloc = 0L;
+		if (Perf.Enabled)
+		{
+			perfFrameStart = Perf.Now();
+			perfFrameAlloc = Perf.Alloc();
+		}
 		UpdateFPS(dt);
 #if ANDROID
 		Game.GUI.Mobile.MobileUI.Instance?.Update(gameTime);
 #endif
-		mInputManager.Update(gameTime);
-		mGuiManager.Update(gameTime);
-		mAudioManager.Update(dt);
+		if (Perf.Enabled)
+		{
+			long t = Perf.Now();
+			mInputManager.Update(gameTime);
+			Perf.sInputUpdate += Perf.Now() - t;
+		}
+		else
+		{
+			mInputManager.Update(gameTime);
+		}
+		if (Perf.Enabled)
+		{
+			long t = Perf.Now();
+			mGuiManager.Update(gameTime);
+			Perf.sGuiUpdate += Perf.Now() - t;
+		}
+		else
+		{
+			mGuiManager.Update(gameTime);
+		}
+		if (Perf.Enabled)
+		{
+			long t = Perf.Now();
+			mAudioManager.Update(dt);
+			Perf.sAudioUpdate += Perf.Now() - t;
+		}
+		else
+		{
+			mAudioManager.Update(dt);
+		}
 		mSteamManager.Update();
 		if (mTask != null && mTask.IsCompleted)
 		{
@@ -396,6 +506,11 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		}
 		}
 		base.Update(gameTime);
+		if (Perf.Enabled)
+		{
+			Perf.sFrameAlloc += Perf.Alloc() - perfFrameAlloc;
+			Perf.sFrameTotal += Perf.Now() - perfFrameStart;
+		}
 	}
 
 	private void UpdateFPS(float dt)
@@ -435,6 +550,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			mAutoStarted = true;
 			CreateWorldOptions options = new CreateWorldOptions();
 			options.KingdomName = "Teste";
+			if (mBenchHasSeed)
+			{
+				options.Seed = mBenchSeed;
+			}
 			Console.WriteLine("[autostart] StartNewGame seed=" + options.Seed);
 			StartNewGame(options);
 		}
@@ -444,15 +563,33 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	{
 		if (mTask == null)
 		{
+			float realDt = dt;
+			bool bench = mBenchDays > 0f;
+			if (bench)
+			{
+				dt = 1f / 60f;
+			}
 			if (Environment.GetEnvironmentVariable("GNOMORIA_UNPAUSE") == "1" && mWorld.Paused.Value)
 			{
 				mWorld.Paused.Value = false;
 				Console.WriteLine($"[unpause] day={mWorld.Region?.Day} time={mWorld.Region?.TimeString()}");
 			}
-			UpdateTrace(dt);
-			UpdateAutoSave(dt);
+			UpdateTrace(realDt);
+			UpdateAutoSave(realDt);
+			bool countTick = bench && mBenchActive && mBenchWarmed && !mBenchDone;
+			long tickStart = countTick && Perf.Enabled ? Perf.Now() : 0L;
+			long allocStart = countTick ? Perf.Alloc() : 0L;
 			float dt2 = dt * (float)mWorld.GameSpeed;
-			mWorld.Update(dt2);
+			if (Perf.Enabled)
+			{
+				long t = Perf.Now();
+				mWorld.Update(dt2);
+				Perf.sWorldUpdate += Perf.Now() - t;
+			}
+			else
+			{
+				mWorld.Update(dt2);
+			}
 			if (!mWorld.Paused)
 			{
 				mEntityManager.Update(dt2);
@@ -461,8 +598,179 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			{
 				mEntityManager.Update(0f);
 			}
+			if (countTick)
+			{
+				long allocDelta = Perf.Alloc() - allocStart;
+				mBenchAllocBytes += allocDelta;
+				mBenchTicks++;
+				if (Perf.Enabled)
+				{
+					Perf.sTotalAlloc += allocDelta;
+					Perf.sUpdateTotal += Perf.Now() - tickStart;
+					Perf.cUpdates++;
+				}
+			}
+			if (bench && !mBenchDone)
+			{
+				if (!mBenchActive)
+				{
+					if (mBenchExtraGnomes > 0 && !mBenchExtraSpawned)
+					{
+						Faction playerFaction = mWorld.AIDirector?.PlayerFaction;
+						if (playerFaction != null && playerFaction.Members.Count > 0)
+						{
+							SpawnBenchExtraGnomes(playerFaction, mBenchExtraGnomes);
+							mBenchExtraSpawned = true;
+						}
+						else
+						{
+							mCamera.Update(dt);
+							return;
+						}
+					}
+					if (!mWorld.Paused)
+					{
+						if (mBenchSpeed > 0f)
+						{
+							mWorld.GameSpeed.Value = mBenchSpeed;
+						}
+						else
+						{
+							mWorld.GameSpeed.Value = (float)Math.Max(1u, mSettings.MaxTimeScale);
+						}
+						mBenchActive = true;
+						mBenchStartTotal = mWorld.Region.TotalTime();
+						mBenchStartWall = Perf.Now();
+						Perf.Reset();
+						mBenchWarmed = mBenchWarmup <= 0f;
+						Console.WriteLine($"[bench] start day={mWorld.Region.Day} time={mWorld.Region.TimeString()} speed={mWorld.GameSpeed.Value} entities={mEntityManager.Entities.Count} gnomes={(mWorld.AIDirector?.PlayerFaction?.Members.Count ?? 0)} warmup={mBenchWarmup}");
+					}
+				}
+				else if (!mBenchWarmed)
+				{
+					if (mWorld.Region.TotalTime() >= mBenchStartTotal + mBenchWarmup)
+					{
+						mBenchWarmed = true;
+						mBenchStartTotal = mWorld.Region.TotalTime();
+						mBenchStartWall = Perf.Now();
+						mBenchTicks = 0L;
+						mBenchAllocBytes = 0L;
+						Perf.Reset();
+						Console.WriteLine($"[bench] warmup done day={mWorld.Region.Day} time={mWorld.Region.TimeString()} entities={mEntityManager.Entities.Count} gnomes={(mWorld.AIDirector?.PlayerFaction?.Members.Count ?? 0)}");
+					}
+				}
+				else if (mWorld.Region.TotalTime() >= mBenchStartTotal + mBenchDays)
+				{
+					FinishBench();
+					return;
+				}
+			}
 			mCamera.Update(dt);
 		}
+	}
+
+	private void SpawnBenchExtraGnomes(Faction faction, int count)
+	{
+		Map map = GnomanEmpire.Instance.Map;
+		Vector3 basePos = default(Vector3);
+		bool haveBase = false;
+		GameLibrary.RaceClassDef baseClass = null;
+		string baseRaceID = null;
+		foreach (KeyValuePair<uint, Character> member in faction.Members)
+		{
+			basePos = member.Value.Position;
+			baseClass = member.Value.RaceClassDef;
+			baseRaceID = member.Value.RaceID;
+			haveBase = true;
+			break;
+		}
+		if (haveBase && baseClass == null && faction.FactionDef != null && faction.FactionDef.Squads != null)
+		{
+			foreach (SquadDef squad in faction.FactionDef.Squads)
+			{
+				if (squad.Classes == null)
+				{
+					continue;
+				}
+				foreach (GameLibrary.RaceClassDef candidate in squad.Classes)
+				{
+					if (candidate != null && (baseRaceID == null || candidate.RaceID == baseRaceID))
+					{
+						baseClass = candidate;
+						break;
+					}
+				}
+				if (baseClass != null)
+				{
+					break;
+				}
+			}
+		}
+		if (!haveBase || baseClass == null)
+		{
+			return;
+		}
+		int spawned = 0;
+		for (int radius = 1; radius < 64 && spawned < count; radius++)
+		{
+			for (int dx = -radius; dx <= radius && spawned < count; dx++)
+			{
+				for (int dy = -radius; dy <= radius && spawned < count; dy++)
+				{
+					if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
+					{
+						continue;
+					}
+					Vector3 pos = new Vector3(basePos.X + dx, basePos.Y + dy, basePos.Z);
+					MapCell cell = map.GetCell(pos);
+					if (cell == null || !map.IsWalkable(pos) || cell.Characters.Count > 0)
+					{
+						continue;
+					}
+					faction.SpawnMember(pos, baseClass);
+					spawned++;
+				}
+			}
+		}
+		Console.WriteLine($"[bench] spawned extra gnomes={spawned} requested={count} factionMembers={faction.Members.Count}");
+	}
+
+	private ulong BenchSignature()
+	{
+		List<uint> ids = new List<uint>(mEntityManager.Entities.Keys);
+		ids.Sort();
+		ulong hash = 1469598103934665603UL;
+		foreach (uint id in ids)
+		{
+			GameEntity ent = mEntityManager.Entities[id];
+			hash = (hash ^ id) * 1099511628211UL;
+			hash = (hash ^ (uint)ent.TypeID()) * 1099511628211UL;
+			hash = (hash ^ (uint)(int)ent.Position.X) * 1099511628211UL;
+			hash = (hash ^ (uint)(int)ent.Position.Y) * 1099511628211UL;
+			hash = (hash ^ (uint)(int)ent.Position.Z) * 1099511628211UL;
+			if (ent is Character ch)
+			{
+				string job = ch.Job?.GetType().Name ?? "-";
+				for (int i = 0; i < job.Length; i++)
+				{
+					hash = (hash ^ job[i]) * 1099511628211UL;
+				}
+				hash = (hash ^ (uint)job.Length) * 1099511628211UL;
+			}
+		}
+		return hash;
+	}
+
+	private void FinishBench()
+	{
+		mBenchDone = true;
+		double seconds = (double)(Perf.Now() - mBenchStartWall) / (double)Stopwatch.Frequency;
+		double tps = seconds > 0.0 ? (double)mBenchTicks / seconds : 0.0;
+		Region region = mWorld.Region;
+		int gnomes = mWorld.AIDirector?.PlayerFaction?.Members.Count ?? 0;
+		Console.WriteLine($"[bench] RESULT days={mBenchDays} ticks={mBenchTicks} seconds={seconds:0.000} ticks_per_sec={tps:0.0} alloc_total={mBenchAllocBytes} alloc_per_tick={(mBenchTicks > 0 ? mBenchAllocBytes / mBenchTicks : 0)} day={region.Day} time={region.TimeString()} entities={mEntityManager.Entities.Count} gnomes={gnomes} signature={BenchSignature():x16}");
+		Perf.Report();
+		Exit();
 	}
 
 	private void UpdateTrace(float dt)
@@ -578,9 +886,28 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			return;
 		}
+		if (mBenchDays > 0f && !mBenchDraw)
+		{
+			return;
+		}
+		long drawStart = 0L;
+		if (Perf.Enabled)
+		{
+			drawStart = Perf.Now();
+		}
 		try
 		{
+			long perfDrawStart = 0L;
+			if (Perf.Enabled)
+			{
+				perfDrawStart = Perf.Now();
+			}
 			mGuiManager.BeginDraw(gameTime);
+			if (Perf.Enabled)
+			{
+				Perf.sUiDraw += Perf.Now() - perfDrawStart;
+				Perf.cDrawFrames++;
+			}
 		}
 		catch (Exception ex)
 		{
@@ -597,8 +924,26 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			try
 			{
 				spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, null, null, mPartialTint, mCamera.Transform);
-				mWorld.Draw(spriteBatch);
-				spriteBatch.End();
+				if (Perf.Enabled)
+				{
+					long t = Perf.Now();
+					mWorld.Draw(spriteBatch);
+					Perf.sWorldDraw += Perf.Now() - t;
+				}
+				else
+				{
+					mWorld.Draw(spriteBatch);
+				}
+				if (Perf.Enabled)
+				{
+					long tEnd = Perf.Now();
+					spriteBatch.End();
+					Perf.sSpriteEnd += Perf.Now() - tEnd;
+				}
+				else
+				{
+					spriteBatch.End();
+				}
 			}
 			catch (Exception ex)
 			{
@@ -614,11 +959,24 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			}
 		}
 		base.Draw(gameTime);
-		mGuiManager.EndDraw();
+		if (Perf.Enabled)
+		{
+			long tGui = Perf.Now();
+			mGuiManager.EndDraw();
+			Perf.sGuiEnd += Perf.Now() - tGui;
+		}
+		else
+		{
+			mGuiManager.EndDraw();
+		}
 		DrawDisplayDiagnostics(gameTime);
 #if ANDROID
 		Game.GUI.Mobile.MobileUI.Instance?.Draw(gameTime);
 #endif
+		if (Perf.Enabled)
+		{
+			Perf.sDrawTotal += Perf.Now() - drawStart;
+		}
 		if (!mFirstFrameReported)
 		{
 			mFirstFrameReported = true;
