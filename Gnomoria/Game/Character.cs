@@ -458,6 +458,13 @@ public class Character : GameEntity
 
 	public override void ShowDetailsUI()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance != null)
+		{
+			Game.GUI.Mobile.MobileUI.Instance.OpenCharacterActions(this);
+			return;
+		}
+#endif
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(new ViewCharacterUI(GnomanEmpire.Instance.GuiManager.Manager, this));
 	}
 

@@ -60,6 +60,11 @@ public class MouseHelper
 
 	public static bool MultiTouchActive { get; private set; }
 
+#if ANDROID
+	/// <summary>Mobile UI hook: returns true when a touch belongs to the mobile chrome/page/sheet.</summary>
+	public static Func<Vector2, bool> TouchFilter { get; set; }
+#endif
+
 	public static bool SingleTouchPan { get; private set; }
 
 	public static bool GestureActive { get; private set; }
@@ -118,6 +123,10 @@ public class MouseHelper
 		TouchCollection touches = TouchPanel.GetState();
 		TouchLocation? activeTouch = FindTouch(touches, _trackedTouchId);
 		TouchLocation? secondTouch = FindTouch(touches, _trackedSecondTouchId);
+		if (activeTouch.HasValue && TouchFilter != null && TouchFilter(activeTouch.Value.Position))
+		{
+			activeTouch = null;
+		}
 		if (!activeTouch.HasValue)
 		{
 			activeTouch = FindNewTouch(touches);
@@ -229,6 +238,10 @@ public class MouseHelper
 		{
 			if (touch.State == TouchLocationState.Pressed)
 			{
+				if (TouchFilter != null && TouchFilter(touch.Position))
+				{
+					continue;
+				}
 				return touch;
 			}
 		}

@@ -75,6 +75,10 @@ namespace Gnomoria.Android
 		protected override void OnCreate(Bundle bundle)
 		{
 			base.OnCreate(bundle);
+			Game.GUI.Mobile.MobileUI.TextInputHandler = delegate(string initial, Action<string> done)
+			{
+				NativeTextInput.Show(this, "Kingdom Name", initial, done);
+			};
 			Window.AddFlags(WindowManagerFlags.KeepScreenOn);
 			AndroidEnvironment.UnhandledExceptionRaiser += OnUnhandledException;
 			AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
@@ -122,6 +126,15 @@ namespace Gnomoria.Android
 		{
 			base.OnConfigurationChanged(newConfig);
 			StartGame();
+		}
+
+		public override void OnBackPressed()
+		{
+			if (Game.GUI.Mobile.MobileUI.HandleBackButton())
+			{
+				return;
+			}
+			base.OnBackPressed();
 		}
 
 		private static void RegisterContentTypeReaders()

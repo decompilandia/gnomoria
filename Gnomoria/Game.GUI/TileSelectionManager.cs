@@ -163,7 +163,8 @@ public class TileSelectionManager
 				{
 					Map map = GnomanEmpire.Instance.Map;
 					Camera camera = GnomanEmpire.Instance.Camera;
-					CreateViewTileUI(map.GetCell(camera.PickCellToGround()));
+					Vector3 cellPos = camera.PickCellToGround();
+					CreateViewTileUI(map.GetCell(cellPos), cellPos);
 				}
 				mRightClickMenuWasVisible = false;
 				ClearSelection();
@@ -2355,10 +2356,17 @@ public class TileSelectionManager
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(buildConstructionUI);
 	}
 
-	private void CreateViewTileUI(MapCell cell)
+	private void CreateViewTileUI(MapCell cell, Vector3 cellPos)
 	{
 		if (cell != null)
 		{
+#if ANDROID
+			if (Mobile.MobileUI.Instance != null)
+			{
+				Mobile.MobileUI.Instance.OpenCellSheet(cellPos);
+				return;
+			}
+#endif
 			GuiManager guiManager = GnomanEmpire.Instance.GuiManager;
 			ViewTileUI viewTileUI = new ViewTileUI(guiManager.Manager, cell);
 			viewTileUI.Left = guiManager.Manager.ScreenWidth - viewTileUI.Width - viewTileUI.Margins.Right;

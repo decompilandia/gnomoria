@@ -357,6 +357,13 @@ public class Workshop : GameEntity
 
 	public virtual void ShowBuildMenu()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance != null)
+		{
+			Game.GUI.Mobile.MobileUI.Instance.OpenWorkshopDetail(this);
+			return;
+		}
+#endif
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(new WorkshopUI(GnomanEmpire.Instance.GuiManager.Manager, this));
 	}
 

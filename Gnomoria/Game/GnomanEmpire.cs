@@ -286,6 +286,9 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			mInputManager = new InputManager();
 			mSettings.ApplyControlChanges();
 			mGuiManager = new GuiManager();
+#if ANDROID
+			Game.GUI.Mobile.MobileUI.Install(this);
+#endif
 			mGuiManager.CreateMainMenu();
 			GameDiagnostics.ReportStage("gerando mundo...");
 			mGameDefs = new GameDefs();
@@ -349,6 +352,9 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	{
 		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
 		UpdateFPS(dt);
+#if ANDROID
+		Game.GUI.Mobile.MobileUI.Instance?.Update(gameTime);
+#endif
 		mInputManager.Update(gameTime);
 		mGuiManager.Update(gameTime);
 		mAudioManager.Update(dt);
@@ -375,6 +381,9 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			mGuiManager.Clear();
 			mGuiManager.Initialize();
+#if ANDROID
+			Game.GUI.Mobile.MobileUI.OnGuiReset();
+#endif
 			CleanUpMap();
 			mGameDefs.SetBaseMod(new ModFolder());
 			mGameDefs.ReadDefs(); mState = GameState.MainMenu;
@@ -607,6 +616,9 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		base.Draw(gameTime);
 		mGuiManager.EndDraw();
 		DrawDisplayDiagnostics(gameTime);
+#if ANDROID
+		Game.GUI.Mobile.MobileUI.Instance?.Draw(gameTime);
+#endif
 		if (!mFirstFrameReported)
 		{
 			mFirstFrameReported = true;

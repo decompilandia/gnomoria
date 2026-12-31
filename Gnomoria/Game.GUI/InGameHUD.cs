@@ -49,7 +49,8 @@ public class InGameHUD : MenuStack
 		mSavingMenu = null;
 		PushWindow(mHUD);
 #if ANDROID
-		mHUD.Add(new TouchOverlay(GnomanEmpire.Instance.GuiManager.Manager));
+		mHUD.Visible = false;
+		Mobile.MobileUI.Instance?.OnEnterGame();
 #endif
 		mActiveWindow = new List<Window>();
 		mTask = null;
@@ -186,9 +187,12 @@ public class InGameHUD : MenuStack
 	public void ShowWindow(Window window, bool pause = true)
 	{
 #if ANDROID
-		if (window != null)
+		if (window != null && Mobile.MobileUI.Instance != null)
 		{
-			MobileLayout.PrepareWindow(window);
+			Mobile.MobileUI.Instance.HandleWindow(window, pause);
+			window.Close();
+			window.Dispose();
+			return;
 		}
 #endif
 		Window activeWindow = ActiveWindow;
