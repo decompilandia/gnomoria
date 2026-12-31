@@ -60,10 +60,27 @@ public class HUD : Panel
 
 	public NotificationsUI Notification => mNotificationUI;
 
+#if ANDROID
+	/// <summary>Desktop chrome is permanently dormant on Android: MobileUI is the only chrome.</summary>
+	public override bool Visible
+	{
+		get
+		{
+			return false;
+		}
+		set
+		{
+		}
+	}
+#endif
+
 	public HUD(Manager manager)
 		: base(manager)
 	{
 		Init();
+#if ANDROID
+		base.Visible = false;
+#endif
 		Width = Manager.TargetWidth;
 		Height = Manager.TargetHeight;
 		Color = Color.Transparent;
@@ -80,7 +97,9 @@ public class HUD : Panel
 		mClickPos = new Vector2(0f, 0f);
 		mNotificationUI = new NotificationsUI(Manager);
 		Add(mNotificationUI);
+#if !ANDROID
 		GnomanEmpire.Instance.GuiManager.Add(this);
+#endif
 		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
 	}
 
@@ -319,10 +338,8 @@ public class HUD : Panel
 	public void Update(float dt)
 	{
 #if ANDROID
-		if (mActionPanel != null && mNotificationUI != null)
-		{
-			mNotificationUI.SetBottomLimit(mActionPanel.Top - 4);
-		}
+		// MobileUI owns all in-game chrome and notifications on Android.
+		return;
 #endif
 		mNotificationUI.Update(dt);
 		if (GnomanEmpire.Instance.GuiManager.MouseOver || !GnomanEmpire.Instance.IsActive)

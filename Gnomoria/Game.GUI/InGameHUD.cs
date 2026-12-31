@@ -81,7 +81,8 @@ public class InGameHUD : MenuStack
 #if ANDROID
 	private void Layout()
 	{
-		mHUD.Layout();
+		// Desktop HUD/ActionPanel are never drawn on Android; only the
+		// handled windows need portrait reflow.
 		foreach (Window window in mActiveWindow)
 		{
 			MobileLayout.PrepareWindow(window);
@@ -91,6 +92,21 @@ public class InGameHUD : MenuStack
 
 	public override void Update(float dt)
 	{
+#if ANDROID
+		// Desktop save/pause menus never open on Android. Autosave runs
+		// headless; feedback comes from the MobileUI toast. The desktop HUD
+		// stays unadded/unvisible, so never call its update/draw path.
+		if (mSaveWhenReady && (mTask == null || mTask.IsCompleted))
+		{
+			mSaveWhenReady = false;
+			mTask = GnomanEmpire.Instance.SaveGame();
+		}
+		if (mTask != null && mTask.IsCompleted)
+		{
+			mTask = null;
+		}
+		return;
+#endif
 		InputManager inputManager = GnomanEmpire.Instance.InputManager;
 		if (mSavingMenu == null)
 		{
@@ -126,6 +142,9 @@ public class InGameHUD : MenuStack
 
 	public void TogglePauseMenu()
 	{
+#if ANDROID
+		return;
+#endif
 		if (mPauseMenu == null)
 		{
 			CreatePausePanel();
@@ -147,6 +166,9 @@ public class InGameHUD : MenuStack
 
 	public void ToggleSaveMenu()
 	{
+#if ANDROID
+		return;
+#endif
 		if (mSavingMenu == null)
 		{
 			CreatePausePanel();
@@ -181,6 +203,13 @@ public class InGameHUD : MenuStack
 
 	public void AddNotification(Notification notification)
 	{
+#if ANDROID
+		if (Mobile.MobileUI.Instance != null)
+		{
+			Mobile.MobileUI.Instance.Toast(notification.Message);
+			return;
+		}
+#endif
 		mHUD.Notification.AddNotification(notification);
 	}
 
@@ -264,8 +293,13 @@ public class InGameHUD : MenuStack
 	public void SaveFallenKingdom()
 	{
 		GameOver();
+#if ANDROID
+		mTask = GnomanEmpire.Instance.SaveGame(fallenKingdom: true);
+		return;
+#else
 		ToggleSaveMenu();
 		mTask = GnomanEmpire.Instance.SaveGame(fallenKingdom: true);
+#endif
 	}
 
 	public void SaveWhenReady()
@@ -275,8 +309,15 @@ public class InGameHUD : MenuStack
 
 	public void SaveGame()
 	{
+#if ANDROID
+		mSaveWhenReady = false;
+		mTask = GnomanEmpire.Instance.SaveGame();
+		Mobile.MobileUI.Instance?.Toast("Saving...");
+		return;
+#else
 		ToggleSaveMenu();
 		mTask = GnomanEmpire.Instance.SaveGame();
+#endif
 	}
 
 	public void GameOver()

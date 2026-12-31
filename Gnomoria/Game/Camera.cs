@@ -146,11 +146,13 @@ public class Camera
 			mFollowTarget = null;
 		}
 		Map map = GnomanEmpire.Instance.Map;
+#if !ANDROID
 		if (inputManager.IsPressed(MouseButtons.Left))
 		{
 			Vector2 vector2 = ScreenCoordsToIsoMapIndex(inputManager.MousePosition);
 			Console.WriteLine("MousePos: ({0},{1}) Tile Index: ({2},{3})", inputManager.MouseX, inputManager.MouseY, vector2.X, vector2.Y);
 		}
+#endif
 		if (GnomanEmpire.Instance.Region.TileSelectionManager.AutoScrollWindow())
 		{
 			Vector2 mousePosition = inputManager.MousePosition;
@@ -178,6 +180,7 @@ public class Camera
 				mFollowTarget = null;
 			}
 		}
+#if !ANDROID
 		else if (!GnomanEmpire.Instance.Region.TileSelectionManager.HasFocus && (inputManager.IsDown(MouseButtons.Left) || inputManager.IsDown(MouseButtons.Right)))
 		{
 			Vector2 mouseDelta = inputManager.MouseDelta;
@@ -185,6 +188,7 @@ public class Camera
 			mPosition.Y -= mouseDelta.Y / mZoom;
 			mFollowTarget = null;
 		}
+#endif
 		GuiManager guiManager = GnomanEmpire.Instance.GuiManager;
 		if (vector != mPosition && guiManager.HUD != null)
 		{
@@ -242,17 +246,20 @@ public class Camera
 #if ANDROID
 	private void HandleTouchGestures()
 	{
+		// TouchFilter in MouseHelper only tracks touches that start on the map,
+		// so any PanDelta here is safe to apply even if the desktop toolkit
+		// thinks the mouse is over a control.
 		Vector2 delta = XnaInput.MouseHelper.PanDelta;
-		if (XnaInput.MouseHelper.SingleTouchPan && !GnomanEmpire.Instance.GuiManager.MouseOver)
-		{
-			delta += GnomanEmpire.Instance.InputManager.MouseDelta;
-		}
 		if (delta != Vector2.Zero)
 		{
 			mPosition -= delta / mZoom;
 			mFollowTarget = null;
 		}
-		mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom + XnaInput.MouseHelper.ZoomSteps, 0f, mZoomLevels.Length - 1);
+		int zoomSteps = XnaInput.MouseHelper.ZoomSteps;
+		if (zoomSteps != 0)
+		{
+			mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom + zoomSteps, 0f, mZoomLevels.Length - 1);
+		}
 	}
 #endif
 

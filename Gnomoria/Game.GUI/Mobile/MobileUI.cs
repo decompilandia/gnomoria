@@ -89,8 +89,6 @@ public sealed class MobileUI
 
 	private bool mShotHookApplied;
 
-	private Notification mLastNotification;
-
 	private Task mPendingExit;
 
 	// sheet state
@@ -415,7 +413,6 @@ public sealed class MobileUI
 		mPageScroll.Clear();
 		CloseSheet();
 		mGameOverShown = false;
-		mLastNotification = null;
 	}
 
 	/// <summary>Desktop windows never open on Android; everything goes through mobile pages/sheets.</summary>
@@ -528,10 +525,6 @@ public sealed class MobileUI
 			mGameOverShown = true;
 			PushPage(new PausePage(this), pauseGame: false);
 		}
-		if (mMode == Mode.InGame)
-		{
-			TrackNotifications();
-		}
 		ApplyShotHook();
 		if (mPendingExit != null && mPendingExit.IsCompleted)
 		{
@@ -640,6 +633,13 @@ public sealed class MobileUI
 				System.Console.WriteLine("[shot] unknown screen " + screen);
 				break;
 			}
+			if (Environment.GetEnvironmentVariable("GNOMORIA_SHOT_SAVE") == "1")
+			{
+				// Exercises the real save path (the one that used to pop the
+				// desktop menu stack and un-hide the old HUD on device).
+				mGame.GuiManager?.HUD?.SaveGame();
+				System.Console.WriteLine("[shot] save path exercised");
+			}
 			mShotHookApplied = true;
 			System.Console.WriteLine("[shot] opened " + screen);
 		}
@@ -679,27 +679,6 @@ public sealed class MobileUI
 		return null;
 	}
 
-	private void TrackNotifications()
-	{
-		try
-		{
-			System.Collections.Generic.LinkedList<Notification> recent = mGame.World?.NotificationManager?.RecentNotifications;
-			if (recent == null || recent.Last == null)
-			{
-				return;
-			}
-			Notification latest = recent.Last.Value;
-			if (!object.ReferenceEquals(latest, mLastNotification))
-			{
-				mLastNotification = latest;
-				Toast(latest.Message);
-			}
-		}
-		catch
-		{
-		}
-	}
-
 	private Vector2 ToLogical(Vector2 raw)
 	{
 		int dw = TouchPanel.DisplayWidth;
@@ -718,7 +697,8 @@ public sealed class MobileUI
 
 	private void UpdateTouch()
 	{
-		TouchCollection touches = TouchPanel.GetState();
+		// Shared snapshot from MouseHelper.Update (single GetState per frame).
+		TouchCollection touches = XnaInput.MouseHelper.CurrentTouches;
 		TouchLocation? tracked = null;
 		foreach (TouchLocation touch in touches)
 		{

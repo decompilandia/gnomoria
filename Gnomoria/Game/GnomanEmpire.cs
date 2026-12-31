@@ -435,9 +435,6 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			perfFrameAlloc = Perf.Alloc();
 		}
 		UpdateFPS(dt);
-#if ANDROID
-		Game.GUI.Mobile.MobileUI.Instance?.Update(gameTime);
-#endif
 		if (Perf.Enabled)
 		{
 			long t = Perf.Now();
@@ -448,6 +445,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			mInputManager.Update(gameTime);
 		}
+#if ANDROID
+		// InputManager polls TouchPanel once per frame (MouseHelper); MobileUI
+		// must consume that same snapshot, never call TouchPanel.GetState()
+		// again or MonoGame ages Pressed -> Moved and gestures are lost.
+		Game.GUI.Mobile.MobileUI.Instance?.Update(gameTime);
+#endif
 		if (Perf.Enabled)
 		{
 			long t = Perf.Now();

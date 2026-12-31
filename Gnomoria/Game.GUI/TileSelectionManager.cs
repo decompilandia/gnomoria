@@ -55,6 +55,12 @@ public class TileSelectionManager
 
 	private Label mDimensionsLabel;
 
+#if ANDROID
+	private const float ClickSlop = 44f;
+#else
+	private const float ClickSlop = 3f;
+#endif
+
 	public bool AlwaysShowTile
 	{
 		get
@@ -131,26 +137,17 @@ public class TileSelectionManager
 #if ANDROID
 		if (XnaInput.MouseHelper.MultiTouchActive)
 		{
-			if (inputManager.IsReleased(MouseButtons.Left) && mDragging)
-			{
-				mNextActionPos = mSelectionStartPos;
-				AddJobsFromSelection();
-				return;
-			}
-			if (inputManager.IsReleased(MouseButtons.Left) && mSelecting && !mDragging)
-			{
-				mNextActionPos = mSelectionStartPos;
-				AddJobsFromSelection();
-			}
 			ClearHoveredCell();
 			return;
 		}
 #endif
+#if !ANDROID
 		if (guiManager.MouseOver)
 		{
 			ClearHoveredCell();
 			return;
 		}
+#endif
 		if (mNextJob == JobType.Invalid)
 		{
 			if (inputManager.IsPressed(MouseButtons.Left))
@@ -159,7 +156,7 @@ public class TileSelectionManager
 			}
 			else if (inputManager.IsReleased(MouseButtons.Left))
 			{
-				if (!mRightClickMenuWasVisible && Math.Abs(mLeftClickPos.X - inputManager.MousePosition.X) <= 3f && Math.Abs(mLeftClickPos.Y - inputManager.MousePosition.Y) <= 3f)
+				if (!mRightClickMenuWasVisible && Math.Abs(mLeftClickPos.X - inputManager.MousePosition.X) <= ClickSlop && Math.Abs(mLeftClickPos.Y - inputManager.MousePosition.Y) <= ClickSlop)
 				{
 					Map map = GnomanEmpire.Instance.Map;
 					Camera camera = GnomanEmpire.Instance.Camera;
@@ -249,7 +246,7 @@ public class TileSelectionManager
 		}
 		else if (inputManager.IsReleased(MouseButtons.Right))
 		{
-			if (Math.Abs(mRightClickPos.X - inputManager.MousePosition.X) < 3f && Math.Abs(mRightClickPos.Y - inputManager.MousePosition.Y) < 3f)
+			if (Math.Abs(mRightClickPos.X - inputManager.MousePosition.X) < ClickSlop && Math.Abs(mRightClickPos.Y - inputManager.MousePosition.Y) < ClickSlop)
 			{
 				if (mSelecting)
 				{
@@ -1064,7 +1061,11 @@ public class TileSelectionManager
 	{
 		GnomanEmpire.Instance.IsMouseVisible = true;
 		mDimensionsLabel.Visible = false;
-		if ((!mAlwaysShowTile && mNextJob == JobType.Invalid) || GnomanEmpire.Instance.GuiManager.HUD.ActiveWindow != null || GnomanEmpire.Instance.GuiManager.MouseOver)
+		if ((!mAlwaysShowTile && mNextJob == JobType.Invalid) || GnomanEmpire.Instance.GuiManager.HUD.ActiveWindow != null
+#if !ANDROID
+			|| GnomanEmpire.Instance.GuiManager.MouseOver
+#endif
+			)
 		{
 			return;
 		}

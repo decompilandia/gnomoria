@@ -40,19 +40,32 @@ public class MouseHelper
 
 	private Vector2 _previousCentroid;
 
-	private float _previousPinchDistance;
+	private float _pinchZoomReference;
 
-	private int _pinchZoomSteps;
+	private bool _suppressTouchUntilRelease;
+
+	private bool _singleTouchPanValid;
+
+	private Vector2 _singleTouchPanLast;
 
 	private static MouseState _androidState;
 
 	private static readonly Queue<MouseState> _androidStates = new Queue<MouseState>();
+
+	private readonly HashSet<int> _blockedTouchIds = new HashSet<int>();
 
 	private static int _displayWidth;
 
 	private static int _displayHeight;
 
 	public static MouseState AndroidState => _androidState;
+
+	/// <summary>
+	/// Single per-frame snapshot of TouchPanel.GetState(). MonoGame ages touches
+	/// (Pressed -> Moved, Released -> removed) on every GetState call, so the
+	/// whole game must share one poll per frame (MouseHelper.Update does it).
+	/// </summary>
+	public static TouchCollection CurrentTouches { get; private set; }
 
 	public static Vector2 PanDelta { get; private set; }
 
@@ -121,10 +134,33 @@ public class MouseHelper
 		GestureActive = false;
 		MultiTouchActive = _multiTouchGesture;
 		TouchCollection touches = TouchPanel.GetState();
-		TouchLocation? activeTouch = FindTouch(touches, _trackedTouchId);
-		TouchLocation? secondTouch = FindTouch(touches, _trackedSecondTouchId);
-		if (activeTouch.HasValue && TouchFilter != null && TouchFilter(activeTouch.Value.Position))
+		CurrentTouches = touches;
+		PruneBlockedTouches(touches);
+		foreach (TouchLocation touch in touches)
 		{
+			if (touch.State == TouchLocationState.Pressed && TouchFilter != null && TouchFilter(touch.Position))
+			{
+				_blockedTouchIds.Add(touch.Id);
+			}
+		}
+		if (_suppressTouchUntilRelease)
+		{
+			if (touches.Count == 0)
+			{
+				_suppressTouchUntilRelease = false;
+			}
+			else
+			{
+				_touchDown = false;
+				_singleTouchPanValid = false;
+				PublishState();
+				return;
+			}
+		}
+		TouchLocation? activeTouch = FindTouch(touches, _trackedTouchId);
+		if (activeTouch.HasValue && _blockedTouchIds.Contains(activeTouch.Value.Id))
+		{
+			_trackedTouchId = -1;
 			activeTouch = null;
 		}
 		if (!activeTouch.HasValue)
@@ -135,19 +171,21 @@ public class MouseHelper
 				_trackedTouchId = activeTouch.Value.Id;
 			}
 		}
-		if (!secondTouch.HasValue && touches.Count >= 2)
+		TouchLocation? secondTouch = FindTouch(touches, _trackedSecondTouchId);
+		if (secondTouch.HasValue && (secondTouch.Value.Id == _trackedTouchId || _blockedTouchIds.Contains(secondTouch.Value.Id)))
 		{
-			foreach (TouchLocation touch in touches)
+			_trackedSecondTouchId = -1;
+			secondTouch = null;
+		}
+		if (!secondTouch.HasValue && activeTouch.HasValue)
+		{
+			secondTouch = FindSecondTouch(touches, _trackedTouchId);
+			if (secondTouch.HasValue)
 			{
-				if (touch.Id != _trackedTouchId && touch.State == TouchLocationState.Pressed)
-				{
-					secondTouch = touch;
-					_trackedSecondTouchId = touch.Id;
-					break;
-				}
+				_trackedSecondTouchId = secondTouch.Value.Id;
 			}
 		}
-		if (activeTouch.HasValue && secondTouch.HasValue)
+		if (activeTouch.HasValue && secondTouch.HasValue && IsDown(activeTouch.Value) && IsDown(secondTouch.Value))
 		{
 			Vector2 first = activeTouch.Value.Position;
 			Vector2 second = secondTouch.Value.Position;
@@ -157,8 +195,8 @@ public class MouseHelper
 			{
 				_multiTouchGesture = true;
 				_previousCentroid = centroid;
-				_previousPinchDistance = distance;
-				_pinchZoomSteps = 0;
+				_pinchZoomReference = distance;
+				_singleTouchPanValid = false;
 				_touchDown = false;
 			}
 			else
@@ -167,6 +205,7 @@ public class MouseHelper
 				UpdatePinch(distance);
 				_previousCentroid = centroid;
 			}
+			MultiTouchActive = true;
 			MapTouchPosition(centroid);
 			GestureActive = true;
 			PublishState();
@@ -174,10 +213,9 @@ public class MouseHelper
 		}
 		if (_multiTouchGesture)
 		{
-			if (!activeTouch.HasValue)
-			{
-				ResetGesture();
-			}
+			ResetGesture();
+			_suppressTouchUntilRelease = true;
+			MultiTouchActive = false;
 			_touchDown = false;
 			PublishState();
 			return;
@@ -187,10 +225,12 @@ public class MouseHelper
 			TouchLocation touch = activeTouch.Value;
 			bool released = touch.State == TouchLocationState.Released || touch.State == TouchLocationState.Invalid;
 			MapTouchPosition(touch.Position);
-		GestureActive = !released;
+			Vector2 mapped = new Vector2(_touchX, _touchY);
+			GestureActive = !released;
 			if (released)
 			{
 				_touchDown = _previousState.LeftButton == ButtonState.Released;
+				_singleTouchPanValid = false;
 				_trackedTouchId = -1;
 				if (_touchDown)
 				{
@@ -203,14 +243,25 @@ public class MouseHelper
 				return;
 			}
 			_touchDown = true;
-			if (_previousState.LeftButton == ButtonState.Pressed)
+			SingleTouchPan = CanPanWithOneFinger();
+			if (SingleTouchPan)
 			{
-				SingleTouchPan = CanPanWithOneFinger();
+				if (_singleTouchPanValid)
+				{
+					PanDelta = mapped - _singleTouchPanLast;
+				}
+				_singleTouchPanLast = mapped;
+				_singleTouchPanValid = true;
+			}
+			else
+			{
+				_singleTouchPanValid = false;
 			}
 		}
 		else
 		{
 			_touchDown = false;
+			_singleTouchPanValid = false;
 			_trackedTouchId = -1;
 		}
 		PublishState();
@@ -232,16 +283,69 @@ public class MouseHelper
 		return null;
 	}
 
-	private static TouchLocation? FindNewTouch(TouchCollection touches)
+	private static bool IsDown(TouchLocation touch)
+	{
+		return touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved;
+	}
+
+	private void PruneBlockedTouches(TouchCollection touches)
+	{
+		if (_blockedTouchIds.Count == 0)
+		{
+			return;
+		}
+		List<int> stale = null;
+		foreach (int id in _blockedTouchIds)
+		{
+			bool stillDown = false;
+			foreach (TouchLocation touch in touches)
+			{
+				if (touch.Id == id && IsDown(touch))
+				{
+					stillDown = true;
+					break;
+				}
+			}
+			if (!stillDown)
+			{
+				if (stale == null)
+				{
+					stale = new List<int>();
+				}
+				stale.Add(id);
+			}
+		}
+		if (stale != null)
+		{
+			foreach (int id2 in stale)
+			{
+				_blockedTouchIds.Remove(id2);
+			}
+		}
+	}
+
+	private TouchLocation? FindNewTouch(TouchCollection touches)
+	{
+		if (_blockedTouchIds.Count > 0)
+		{
+			return null;
+		}
+		foreach (TouchLocation touch in touches)
+		{
+			if (IsDown(touch) && !_blockedTouchIds.Contains(touch.Id))
+			{
+				return touch;
+			}
+		}
+		return null;
+	}
+
+	private TouchLocation? FindSecondTouch(TouchCollection touches, int activeId)
 	{
 		foreach (TouchLocation touch in touches)
 		{
-			if (touch.State == TouchLocationState.Pressed)
+			if (touch.Id != activeId && IsDown(touch) && !_blockedTouchIds.Contains(touch.Id))
 			{
-				if (TouchFilter != null && TouchFilter(touch.Position))
-				{
-					continue;
-				}
 				return touch;
 			}
 		}
@@ -251,21 +355,30 @@ public class MouseHelper
 	private bool CanPanWithOneFinger()
 	{
 		GnomanEmpire game = GnomanEmpire.Instance;
-		return game.IsSinglePlayer() && game.Region.TileSelectionManager.NextJob == GameLibrary.JobType.Invalid;
+		if (!game.IsSinglePlayer() || game.Region?.TileSelectionManager == null)
+		{
+			return false;
+		}
+		return game.Region.TileSelectionManager.NextJob == GameLibrary.JobType.Invalid;
 	}
 
 	private void UpdatePinch(float distance)
 	{
-		if (_previousPinchDistance < 16f)
+		if (_pinchZoomReference < 16f)
 		{
-			_previousPinchDistance = distance;
+			_pinchZoomReference = distance;
 			return;
 		}
-		int steps = (int)Math.Floor(Math.Log(distance / _previousPinchDistance, 2.0));
-		if (steps != _pinchZoomSteps)
+		const float ZoomThreshold = 1.18f;
+		if (distance > _pinchZoomReference * ZoomThreshold)
 		{
-			ZoomSteps = Math.Sign(steps - _pinchZoomSteps);
-			_pinchZoomSteps = steps;
+			ZoomSteps = 1;
+			_pinchZoomReference = distance;
+		}
+		else if (distance < _pinchZoomReference / ZoomThreshold)
+		{
+			ZoomSteps = -1;
+			_pinchZoomReference = distance;
 		}
 	}
 
@@ -281,6 +394,7 @@ public class MouseHelper
 		_trackedSecondTouchId = -1;
 		_multiTouchGesture = false;
 		_touchDown = false;
+		_singleTouchPanValid = false;
 	}
 
 	private void CompleteTapAfterRelease()
