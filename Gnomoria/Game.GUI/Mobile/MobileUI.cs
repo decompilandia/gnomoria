@@ -1,6 +1,7 @@
 #if ANDROID
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
 using Game.Common;
@@ -59,6 +60,12 @@ public sealed class MobileUI
 	private Texture2D mLogo;
 
 	private Texture2D mActionAtlas;
+
+	private Texture2D mTimeAtlas;
+
+	private Texture2D mBlurredPreview;
+
+	private bool mPreviewCaptureTried;
 
 	private readonly List<MobilePage> mPages = new List<MobilePage>();
 
@@ -123,19 +130,19 @@ public sealed class MobileUI
 
 	private float mSheetDragStartY;
 
-	private const int TopH = 40;
+	private int TopH => mCanvas != null ? mCanvas.Ux(118) : 40;
 
-	private const int TabsH = 46;
+	private int TabsH => mCanvas != null ? mCanvas.Ux(128) : 46;
 
-	private const int DockH = 56;
+	private int DockH => mCanvas != null ? mCanvas.Ux(210) : 56;
 
-	private const int ActiveBarH = 46;
+	private int ActiveBarH => mCanvas != null ? mCanvas.Ux(104) : 46;
 
-	private const int HeaderH = 54;
+	private int HeaderH => mCanvas != null ? mCanvas.Ux(150) : 54;
 
 	private const int SheetPad = 10;
 
-	private const int RowGap = 6;
+	private int RowGap => mCanvas != null ? mCanvas.Ux(22) : 6;
 
 	private const int TouchSlop = 12;
 
@@ -219,6 +226,13 @@ public sealed class MobileUI
 		}
 		mLogo = null;
 		mActionAtlas = null;
+		mTimeAtlas = null;
+		if (mBlurredPreview != null)
+		{
+			try { mBlurredPreview.Dispose(); } catch { }
+			mBlurredPreview = null;
+		}
+		mPreviewCaptureTried = false;
 		mLastHits.Clear();
 		mLastZones.Clear();
 	}
@@ -239,26 +253,116 @@ public sealed class MobileUI
 			}
 			mCanvas = new MobileCanvas(manager.GraphicsDevice, font, manager.TargetWidth, manager.TargetHeight);
 		}
-		if (mLogo == null)
+		if (mActionAtlas == null)
 		{
 			Manager manager2 = mGame.GuiManager?.Manager;
 			if (manager2?.Skin?.Images != null)
 			{
-				SkinImage logo = manager2.Skin.Images["Logo"];
-				if (logo != null)
-				{
-					mLogo = logo.Resource;
-				}
 				SkinImage actions = manager2.Skin.Images["Icon.Actions"];
 				if (actions != null)
 				{
 					mActionAtlas = actions.Resource;
+				}
+				SkinImage time = manager2.Skin.Images["Icon.TimeControls"];
+				if (time != null)
+				{
+					mTimeAtlas = time.Resource;
 				}
 			}
 		}
 	}
 
 	public Texture2D LogoTexture => mLogo;
+
+	public Texture2D TimeAtlas => mTimeAtlas;
+
+	/// <summary>Blurred live-map backdrop for the main menu (captured once,
+	/// downscaled 4x then upscaled with linear sampling = cheap blur).</summary>
+	public Texture2D BlurredPreview(Rectangle dest)
+	{
+		if (mBlurredPreview != null)
+		{
+			return mBlurredPreview;
+		}
+		if (mPreviewCaptureTried)
+		{
+			return null;
+		}
+		GraphicsDevice previewDevice = mGame.GraphicsDevice;
+		if (previewDevice == null)
+		{
+			return null;
+		}
+		mPreviewCaptureTried = true;
+		GraphicsDevice device = previewDevice;
+		// Pre-blurred real screenshot shipped with Content/UI: matches the
+		// approved mock and works on a fresh install where no world exists.
+		try
+		{
+			string path = FindContentFile("MobileMenuPreview.png");
+			if (path != null)
+			{
+				using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read))
+				{
+					mBlurredPreview = Texture2D.FromStream(device, fs);
+				}
+				if (mBlurredPreview != null)
+				{
+					return mBlurredPreview;
+				}
+			}
+		}
+		catch (Exception ex)
+		{
+			System.Console.WriteLine("[mobile] preview file failed: " + ex.Message);
+		}
+		try
+		{
+			if (mGame.World?.Region != null && mGame.Map != null)
+			{
+				int bw = device.PresentationParameters.BackBufferWidth;
+				int bh = device.PresentationParameters.BackBufferHeight;
+				int tw = Math.Max(64, bw / 4);
+				int th = Math.Max(64, bh / 4);
+				RenderTarget2D rt = new RenderTarget2D(device, tw, th, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+				device.SetRenderTarget(rt);
+				device.Clear(MobileColors.Bg);
+				using (SpriteBatch batch = new SpriteBatch(device))
+				{
+					batch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, null, null, null, Matrix.CreateScale((float)tw / bw, (float)th / bh, 1f) * mGame.Camera.Transform);
+					mGame.World.Draw(batch);
+					batch.End();
+				}
+				device.SetRenderTarget(null);
+				mBlurredPreview = rt;
+				return rt;
+			}
+		}
+		catch (Exception ex2)
+		{
+			System.Console.WriteLine("[mobile] preview capture failed: " + ex2.Message);
+		}
+		return null;
+	}
+
+	private static string FindContentFile(string name)
+	{
+		string[] candidates = new string[]
+		{
+			Path.Combine(GamePaths.ContentRoot ?? "Content", "UI", name),
+			Path.Combine(GamePaths.ContentRoot ?? "Content", name),
+			Path.Combine(AppContext.BaseDirectory ?? ".", "Content", "UI", name),
+			Path.Combine(AppContext.BaseDirectory ?? ".", "Content", name)
+		};
+		foreach (string candidate in candidates)
+		{
+			if (File.Exists(candidate))
+			{
+				return candidate;
+			}
+		}
+		return null;
+	}
 
 	public string VersionString
 	{
@@ -750,7 +854,10 @@ public sealed class MobileUI
 		{
 			return true;
 		}
-		if (x > w - 48 && y > h / 2 - 76 && y < h / 2 + 76)
+		int railSize = mCanvas != null ? mCanvas.Ux(132) : 40;
+		int railMargin = mCanvas != null ? mCanvas.Ux(36) : 4;
+		int railSpan = railSize * 3 + (mCanvas != null ? mCanvas.Ux(18) : 6) * 2;
+		if (x > w - railMargin - railSize && y > h / 2 - railSpan / 2 && y < h / 2 + railSpan / 2)
 		{
 			return true;
 		}
@@ -964,11 +1071,12 @@ public sealed class MobileUI
 		int h = c.Height;
 		c.Fill(new Rectangle(0, 0, w, h), MobileColors.BackgroundSolid);
 		int cy = h / 2;
-		c.TextIn("GNOMORIA", new Rectangle(20, cy - 90, w - 40, 40), 1.6f, MobileColors.Accent, 1);
-		c.TextIn(mLoadingText, new Rectangle(20, cy - 44, w - 40, 30), 1.1f, MobileColors.Text, 1);
+		c.TextIn("GNOMORIA", new Rectangle(20, cy - c.Ux(150), w - 40, c.Ux(118)), MobileCanvas.SizeTitle(c.U) * 1.6f, MobileTextStyle.Bold, MobileColors.Text, 1);
+		c.Fill(new Rectangle((w - c.Ux(520)) / 2, cy - c.Ux(16), c.Ux(520), Math.Max(2, c.Ux(4))), MobileColors.Accent);
+		c.TextIn(mLoadingText, new Rectangle(20, cy + c.Ux(8), w - 40, c.Ux(80)), c.SizeSmallPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
 		int dots = (int)(mNow * 2f) % 4;
-		string spinner = new string('.', dots);
-		c.TextIn(spinner, new Rectangle(20, cy - 14, w - 40, 26), 1.2f, MobileColors.TextSecondary, 1);
+		string spinner = new string('.', Math.Max(1, dots));
+		c.TextIn(spinner, new Rectangle(20, cy + c.Ux(96), w - 40, c.Ux(60)), c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.Accent, 1);
 		string percent = "";
 		try
 		{
@@ -982,7 +1090,7 @@ public sealed class MobileUI
 		}
 		if (!string.IsNullOrEmpty(percent))
 		{
-			c.TextIn(percent, new Rectangle(20, cy + 18, w - 40, 26), 1.1f, MobileColors.TextSecondary, 1);
+			c.TextIn(percent, new Rectangle(20, cy + c.Ux(160), w - 40, c.Ux(60)), c.SizeSmallPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
 		}
 	}
 
@@ -998,17 +1106,14 @@ public sealed class MobileUI
 		Rectangle body;
 		if (page.FullBleed)
 		{
-			c.Fill(new Rectangle(0, 0, w, h), new Color((byte)10, (byte)12, (byte)16, (byte)205));
 			body = new Rectangle(0, 0, w, h);
 		}
 		else
 		{
 			c.Fill(new Rectangle(0, 0, w, h), MobileColors.BackgroundSolid);
 			DrawPageHeader(c, page);
-			int maxContent = Math.Min(w, 520);
-			int colW = maxContent - 16;
-			int left = (w - maxContent) / 2 + 8;
-			body = new Rectangle(left, HeaderH, colW, h - HeaderH - 6);
+			int margin = c.Ux(36);
+			body = new Rectangle(margin, HeaderH + c.Ux(16), Math.Max(40, w - margin * 2), Math.Max(0, h - HeaderH - c.Ux(22)));
 		}
 		string key = "page:" + page.Key;
 		float scroll = 0f;
@@ -1028,17 +1133,22 @@ public sealed class MobileUI
 	private void DrawPageHeader(MobileCanvas c, MobilePage page)
 	{
 		int w = c.Width;
-		c.Fill(new Rectangle(0, 0, w, HeaderH), MobileColors.Panel);
-		c.Fill(new Rectangle(0, HeaderH - 1, w, 1), new Color((byte)226, (byte)152, (byte)74, (byte)120));
+		c.Fill(new Rectangle(0, 0, w, HeaderH), new Color(32, 39, 48, 255));
+		c.Fill(new Rectangle(0, HeaderH, w, Math.Max(2, c.Ux(3))), MobileColors.Edge);
+		c.Fill(new Rectangle(0, HeaderH + Math.Max(2, c.Ux(3)), w, Math.Max(1, c.Ux(2))), MobileColors.AccentD);
 		if (page.ShowBack)
 		{
-			Rectangle back = new Rectangle(4, 5, 46, 44);
-			c.Round(back, MobileColors.Row, large: false);
-			c.DrawGlyph(MobileGlyphs.Back, new Rectangle(back.Left + 13, back.Top + 12, 20, 20), MobileColors.Text);
+			Rectangle back = new Rectangle(0, 0, c.Ux(150), HeaderH);
+			int cx1 = c.Ux(70);
+			int cx2 = c.Ux(38);
+			int cy = HeaderH / 2;
+			int arm = c.Ux(30);
+			float thick = Math.Max(2f, c.Ux(9));
+			c.Line(new Vector2(cx1, cy - arm), new Vector2(cx2, cy), MobileColors.Text, thick);
+			c.Line(new Vector2(cx2, cy), new Vector2(cx1, cy + arm), MobileColors.Text, thick);
 			c.Hit(back, BackFromPage);
 		}
-		int titleLeft = page.ShowBack ? 54 : 12;
-		c.TextIn(page.Title, new Rectangle(titleLeft, 0, w - titleLeft - 12, HeaderH), 1.35f, MobileColors.Text, 1);
+		c.TextIn(page.Title, new Rectangle(0, 0, w, HeaderH), MobileCanvas.SizeTitle(c.U), MobileTextStyle.Bold, MobileColors.Text, 1);
 	}
 
 	private void DrawChrome(MobileCanvas c)
@@ -1060,16 +1170,18 @@ public sealed class MobileUI
 			return;
 		}
 		c.Fill(new Rectangle(0, 0, w, TopH), MobileColors.TopBar);
-		c.Fill(new Rectangle(0, TopH - 1, w, 1), new Color((byte)226, (byte)152, (byte)74, (byte)80));
-		string clock = ShortDate(region.DayOfSeasonString()) + " " + region.TimeString();
-		float clockWidth = c.Measure(clock, 1f).X;
-		Rectangle clockRect = new Rectangle(2, 2, (int)clockWidth + 14, TopH - 4);
-		c.TextIn(clock, new Rectangle(clockRect.Left + 4, clockRect.Top, clockRect.Width, clockRect.Height), 1f, MobileColors.Text, 0, 0);
-		c.Hit(clockRect, delegate
+		c.Fill(new Rectangle(0, TopH, w, Math.Max(1, c.Ux(3))), MobileColors.Edge);
+		string clock = ShortDate(region.DayOfSeasonString()) + "  " + region.TimeString();
+		float clockTextW = c.Measure(clock, c.SizeBodyPx, MobileTextStyle.Bold).X;
+		int clockX = c.Ux(36);
+		int clockW = (int)clockTextW + c.Ux(48);
+		Rectangle clockHit = new Rectangle(0, 0, clockX + clockW, TopH);
+		c.TextIn(clock, new Rectangle(clockX, 0, clockW, TopH), c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.Text, 0);
+		c.Hit(clockHit, delegate
 		{
 			PushPage(new PausePage(this));
 		});
-		// right side: food and drink
+		// right side: drink then food (mock order: food green left, drink blue right)
 		int food = 0;
 		int drink = 0;
 		List<TrackedItemGroup> groups = mGame.Fortress.StockManager.TrackedItemGroups;
@@ -1084,24 +1196,33 @@ public sealed class MobileUI
 				drink = group.ItemCount.Value;
 			}
 		}
-		int right = w - 4;
-		right = DrawStockChip(c, right, MobileGlyphs.Drink, drink.ToString(), drink == 0 ? MobileColors.Negative : MobileColors.Info);
-		right = DrawStockChip(c, right, MobileGlyphs.Food, food.ToString(), food == 0 ? MobileColors.Negative : MobileColors.Positive);
-		// center controls: pause/play toggle, speed
-		int controlsW = 30 + 2 + 34;
-		int controlsLeft = (int)clockRect.Right + 4;
-		int maxLeft = right - controlsW - 4;
-		if (maxLeft > controlsLeft)
-		{
-			controlsLeft = controlsLeft + Math.Max(0, (maxLeft - controlsLeft) / 2);
-		}
-		int y = 5;
+		int right = w - c.Ux(36);
+		right = DrawStockChip(c, right, drink.ToString(), drink == 0 ? MobileColors.Negative : MobileColors.Blue, MobileColors.Blue);
+		right = DrawStockChip(c, right, food.ToString(), food == 0 ? MobileColors.Negative : MobileColors.Green, MobileColors.Green);
+		// center controls: gold play/pause button + speed chip
+		int btnH = c.Ux(84);
+		int playW = c.Ux(84);
+		int speedW = c.Ux(112);
+		int y = (TopH - btnH) / 2;
+		int totalW = playW + c.Ux(14) + speedW;
+		int cx = w / 2;
+		int controlsLeft = cx - totalW / 2;
+		Rectangle pauseRect = new Rectangle(controlsLeft, y, playW, btnH);
+		Rectangle speedRect = new Rectangle(pauseRect.Right + c.Ux(14), y, speedW, btnH);
 		bool paused = world.Paused.Value;
 		float speed = world.GameSpeed.Value;
-		Rectangle pauseRect = new Rectangle(controlsLeft, y, 30, 30);
-		Rectangle speedRect = new Rectangle(pauseRect.Right + 2, y, 34, 30);
-		c.Round(pauseRect, paused ? MobileColors.Accent : MobileColors.IconBg, large: false);
-		c.DrawGlyph(paused ? MobileGlyphs.Play : MobileGlyphs.Pause, new Rectangle(pauseRect.Left + 7, pauseRect.Top + 6, 16, 18), paused ? new Color(24, 18, 10, 255) : MobileColors.Text);
+		c.Panel(pauseRect, paused ? MobileColors.Accent : MobileColors.Surface2, c.Ux(14));
+		if (mTimeAtlas != null)
+		{
+			Rectangle src = paused ? new Rectangle(0, 0, 16, 16) : new Rectangle(0, 16, 16, 16);
+			Color tint = paused ? new Color(32, 26, 12, 255) : MobileColors.Text;
+			int iconSize = c.Ux(44);
+			c.DrawAtlas(mTimeAtlas, src, new Rectangle(pauseRect.Left + (pauseRect.Width - iconSize) / 2, pauseRect.Top + (pauseRect.Height - iconSize) / 2, iconSize, iconSize), tint);
+		}
+		else
+		{
+			c.DrawGlyph(paused ? MobileGlyphs.Play : MobileGlyphs.Pause, new Rectangle(pauseRect.Left + c.Ux(22), pauseRect.Top + c.Ux(18), pauseRect.Width - c.Ux(44), pauseRect.Height - c.Ux(36)), paused ? MobileColors.DarkText : MobileColors.Text);
+		}
 		c.Hit(pauseRect, delegate
 		{
 			if (mGame.World.Paused.Value)
@@ -1115,8 +1236,8 @@ public sealed class MobileUI
 			}
 		});
 		string speedText = (int)Math.Round(speed) + "x";
-		c.Round(speedRect, MobileColors.IconBg, large: false);
-		c.TextIn(speedText, speedRect, 1f, MobileColors.Accent, 1);
+		c.Panel(speedRect, MobileColors.Surface2, c.Ux(14));
+		c.TextIn(speedText, speedRect, c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.Text, 1);
 		c.Hit(speedRect, delegate
 		{
 			float current = mGame.World.GameSpeed.Value;
@@ -1131,15 +1252,22 @@ public sealed class MobileUI
 		});
 	}
 
-	private int DrawStockChip(MobileCanvas c, int right, int glyph, string value, Color color)
+	private int DrawStockChip(MobileCanvas c, int right, string value, Color dotColor, Color textColor)
 	{
-		float valueW = c.Measure(value, 1f).X;
-		int width = 20 + (int)valueW + 6;
-		Rectangle rect = new Rectangle(right - width, 5, width, TopH - 10);
-		c.Round(rect, MobileColors.IconBg, large: false);
-		c.DrawGlyph(glyph, new Rectangle(rect.Left + 4, rect.Top + (rect.Height - 16) / 2, 16, 16), color);
-		c.TextIn(value, new Rectangle(rect.Left + 22, rect.Top, (int)valueW + 4, rect.Height), 1f, color, 0);
-		return rect.Left - 4;
+		// Mock: small colored dot + bold number, no chip background.
+		float valueW = c.Measure(value, c.SizeBodyPx, MobileTextStyle.Bold).X;
+		int dot = c.Ux(26);
+		int w = dot + c.Ux(14) + (int)valueW;
+		Rectangle rect = new Rectangle(right - w, 0, w, TopH);
+		int dotX = rect.Left;
+		int dotY = (TopH - dot) / 2;
+		c.Panel(new Rectangle(dotX, dotY, dot, dot), dotColor, dot / 2);
+		c.TextIn(value, new Rectangle(dotX + dot + c.Ux(14), 0, (int)valueW + c.Ux(24), TopH), c.SizeBodyPx, MobileTextStyle.Bold, textColor, 0);
+		c.Hit(rect, delegate
+		{
+			PushPage(new StocksPage(this));
+		});
+		return rect.Left - c.Ux(36);
 	}
 
 	private static string ShortDate(string dayOfSeason)
@@ -1173,25 +1301,47 @@ public sealed class MobileUI
 	private void DrawTabs(MobileCanvas c, int w)
 	{
 		int y = TopH;
-		c.Fill(new Rectangle(0, y, w, TabsH), new Color((byte)18, (byte)20, (byte)24, (byte)235));
-		c.Fill(new Rectangle(0, y + TabsH - 1, w, 1), new Color((byte)255, (byte)255, (byte)255, (byte)18));
+		c.Fill(new Rectangle(0, y, w, TabsH), new Color(24, 28, 34, 225));
+		c.Fill(new Rectangle(0, y + TabsH, w, Math.Max(1, c.Ux(3))), MobileColors.Edge);
 		string[] labels = new string[6] { "Keep", "Goods", "Folk", "Army", "Log", "Help" };
+		// Original game atlas tiles: shield (guard area 0,96), cube (build 32,64),
+		// chair/person tile (320,32), crossed tools (32,96 patrol/shield row),
+		// scroll-ish (128,32) deer? use documented tiles below, ? fallback glyph.
+		Rectangle[] tiles = new Rectangle[6]
+		{
+			new Rectangle(0, 96, 32, 32),
+			new Rectangle(32, 64, 32, 32),
+			new Rectangle(320, 32, 32, 32),
+			new Rectangle(32, 96, 32, 32),
+			new Rectangle(224, 32, 32, 32),
+			new Rectangle(0, 0, 32, 32)
+		};
 		int[] glyphs = new int[6] { MobileGlyphs.Kingdom, MobileGlyphs.Stocks, MobileGlyphs.Population, MobileGlyphs.Military, MobileGlyphs.Events, MobileGlyphs.Help };
 		int cellW = w / 6;
 		int startX = (w - cellW * 6) / 2;
-		for (int i = 0; i < 6; i++)
+		int iconSize = c.Ux(52);
+		int labelY = iconSize + c.Ux(22);
+		for (int i2 = 0; i2 < 6; i2++)
 		{
-			Rectangle cell = new Rectangle(startX + i * cellW, y, cellW, TabsH);
-			int index = i;
+			Rectangle cell = new Rectangle(startX + i2 * cellW, y, cellW, TabsH);
+			int index = i2;
 			bool active = PageIsOpen(index);
 			if (active)
 			{
-				c.Fill(new Rectangle(cell.Left + 3, cell.Top + 2, cell.Width - 6, cell.Height - 4), new Color((byte)226, (byte)152, (byte)74, (byte)36));
-				c.Fill(new Rectangle(cell.Left + 8, cell.Bottom - 3, cell.Width - 16, 2), MobileColors.Accent);
+				c.Fill(new Rectangle(cell.Left + c.Ux(8), cell.Top + c.Ux(6), cell.Width - c.Ux(16), cell.Height - c.Ux(12)), new Color(216, 164, 65, 36));
+				c.Fill(new Rectangle(cell.Left + c.Ux(16), cell.Bottom - Math.Max(2, c.Ux(4)), cell.Width - c.Ux(32), Math.Max(2, c.Ux(4))), MobileColors.Accent);
 			}
 			Color color = active ? MobileColors.Accent : MobileColors.Text;
-			c.DrawGlyph(glyphs[i], new Rectangle(cell.Left + (cell.Width - 18) / 2, cell.Top + 5, 18, 18), color);
-			c.TextIn(labels[i], new Rectangle(cell.Left, cell.Top + 25, cell.Width, 18), 0.92f, color, 1);
+			Rectangle iconRect = new Rectangle(cell.Left + (cell.Width - iconSize) / 2, cell.Top + c.Ux(14), iconSize, iconSize);
+			if (mActionAtlas != null)
+			{
+				DrawAtlas(mActionAtlas, tiles[i2], iconRect);
+			}
+			else
+			{
+				c.DrawGlyph(glyphs[i2], iconRect, color);
+			}
+			c.TextIn(labels[i2], new Rectangle(cell.Left, cell.Top + labelY, cell.Width, c.Ux(44)), c.SizeSmallPx, MobileTextStyle.Regular, color, 1);
 			c.Hit(cell, delegate
 			{
 				OpenTabPage(index);
@@ -1249,38 +1399,51 @@ public sealed class MobileUI
 		int bottom = h - DockH;
 		if (activeTool != null)
 		{
-			Rectangle bar = new Rectangle(6, bottom - ActiveBarH + 4, w - 12, ActiveBarH - 8);
-			c.Round(bar, MobileColors.RowAccent, large: false);
-			c.Fill(new Rectangle(bar.Left, bar.Top + 6, 3, bar.Height - 12), MobileColors.Accent);
-			c.TextIn("Tool: " + activeTool, new Rectangle(bar.Left + 12, bar.Top, bar.Width - 100, bar.Height), 1f, MobileColors.Text);
-			Rectangle cancel = new Rectangle(bar.Right - 86, bar.Top + 3, 80, bar.Height - 6);
-			c.Round(cancel, MobileColors.Accent, large: false);
-			c.TextIn("Cancel", cancel, 1f, new Color(24, 18, 10, 255), 1);
+			int barH = ActiveBarH - c.Ux(16);
+			Rectangle bar = new Rectangle(c.Ux(36), bottom - ActiveBarH + c.Ux(8), w - c.Ux(72), barH);
+			c.Panel(bar, MobileColors.Surface, c.Ux(16));
+			c.Fill(new Rectangle(bar.Left + c.Ux(2), bar.Top + c.Ux(10), Math.Max(2, c.Ux(3)), Math.Max(0, bar.Height - c.Ux(20))), MobileColors.Accent);
+			c.TextIn("Tool: " + activeTool, new Rectangle(bar.Left + c.Ux(24), bar.Top, bar.Width - c.Ux(210), bar.Height), c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.Text);
+			Rectangle cancel = new Rectangle(bar.Right - c.Ux(168) - c.Ux(10), bar.Top + c.Ux(8), c.Ux(168), bar.Height - c.Ux(16));
+			c.Panel(cancel, MobileColors.Accent, c.Ux(16));
+			c.TextIn("Cancel", cancel, c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.DarkText, 1);
 			c.Hit(cancel, MobileTools.CancelActiveTool);
 		}
-		c.Fill(new Rectangle(0, bottom, w, DockH), new Color((byte)12, (byte)14, (byte)18, (byte)240));
-		c.Fill(new Rectangle(0, bottom, w, 1), new Color((byte)255, (byte)255, (byte)255, (byte)18));
+		c.Fill(new Rectangle(0, bottom, w, DockH), new Color(24, 28, 34, 240));
+		c.Fill(new Rectangle(0, bottom, w, Math.Max(1, c.Ux(3))), MobileColors.Edge);
 		List<MobileToolCategory> categories = MobileTools.Categories;
 		int count = categories.Count;
-		int cellW = w / count;
-		int startX = (w - cellW * count) / 2;
-		for (int i = 0; i < count; i++)
+		int tileW = c.Ux(124);
+		int tileH = c.Ux(124);
+		int cellW = Math.Max(1, w / count);
+		int tileY = bottom + c.Ux(22);
+		for (int i2 = 0; i2 < count; i2++)
 		{
-			MobileToolCategory category = categories[i];
-			Rectangle cell = new Rectangle(startX + i * cellW, bottom, cellW, DockH);
-			int index = i;
-			Rectangle iconRect = new Rectangle(cell.Left + (cell.Width - 28) / 2, cell.Top + 4, 28, 28);
+			MobileToolCategory category = categories[i2];
+			int centerX = cellW * i2 + cellW / 2;
+			Rectangle tile = new Rectangle(centerX - tileW / 2, tileY, tileW, tileH);
+			int index = i2;
+			c.Panel(tile, MobileColors.Surface2, c.Ux(18));
 			if (mActionAtlas != null)
 			{
-				// draw 32x32 source scaled to 28
-				DrawAtlas(mActionAtlas, category.Icon, iconRect);
+				int iconSize = c.Ux(78);
+				DrawAtlas(mActionAtlas, category.Icon, new Rectangle(tile.Left + (tile.Width - iconSize) / 2, tile.Top + (tile.Height - iconSize) / 2, iconSize, iconSize));
 			}
-			c.TextIn(category.Label, new Rectangle(cell.Left, cell.Top + 34, cell.Width, 18), 0.92f, MobileColors.Text, 1);
-			c.Hit(cell, delegate
+			else
+			{
+				DrawGlyphFallback(c, MobileGlyphs.Workshop, tile, c.Ux(62));
+			}
+			c.TextIn(category.Label, new Rectangle(cellW * i2, tile.Bottom + c.Ux(8), cellW, c.Ux(52)), c.SizeSmallPx, MobileTextStyle.Regular, MobileColors.Text, 1);
+			c.Hit(new Rectangle(cellW * i2, bottom + c.Ux(14), cellW, DockH - c.Ux(14)), delegate
 			{
 				OpenToolCategory(index);
 			});
 		}
+	}
+
+	private void DrawGlyphFallback(MobileCanvas c, int glyph, Rectangle tile, int size)
+	{
+		c.DrawGlyph(glyph, new Rectangle(tile.Left + (tile.Width - size) / 2, tile.Top + (tile.Height - size) / 2, size, size), MobileColors.Accent);
 	}
 
 	private void DrawAtlas(Texture2D atlas, Rectangle source, Rectangle dest)
@@ -1294,25 +1457,25 @@ public sealed class MobileUI
 
 	private void DrawRail(MobileCanvas c, int w, int h)
 	{
-		int size = 40;
-		int x = w - size - 4;
-		int top = h / 2 - (size * 3 + 12) / 2;
-		Rectangle panel = new Rectangle(x - 2, top - 4, size + 4, size * 3 + 20);
-		c.Round(panel, new Color((byte)8, (byte)10, (byte)13, (byte)170), large: false);
+		int size = c.Ux(132);
+		int gap = c.Ux(18);
+		int x = w - size - c.Ux(36);
+		int top = h / 2 - (size * 3 + gap * 2) / 2;
 		Rectangle center = new Rectangle(x, top, size, size);
-		Rectangle zup = new Rectangle(x, top + size + 6, size, size);
-		Rectangle zdown = new Rectangle(x, top + (size + 6) * 2, size, size);
-		c.Round(center, MobileColors.IconBg, large: false);
-		c.DrawGlyph(MobileGlyphs.Center, new Rectangle(center.Left + 10, center.Top + 10, 20, 20), MobileColors.Accent);
+		Rectangle zup = new Rectangle(x, top + size + gap, size, size);
+		Rectangle zdown = new Rectangle(x, top + (size + gap) * 2, size, size);
+		c.Panel(center, MobileColors.Surface, c.Ux(18));
+		int glyphSize = c.Ux(52);
+		c.DrawGlyph(MobileGlyphs.Center, new Rectangle(center.Left + (center.Width - glyphSize) / 2, center.Top + (center.Height - glyphSize) / 2, glyphSize, glyphSize), MobileColors.Accent);
 		c.Hit(center, CenterCamera);
-		c.Round(zup, MobileColors.IconBg, large: false);
-		c.TextIn("Z+", zup, 1f, MobileColors.Text, 1);
+		c.Panel(zup, MobileColors.Surface, c.Ux(18));
+		c.TextIn("Z+", zup, c.SizeH1Px, MobileTextStyle.Bold, MobileColors.Text, 1);
 		c.Hit(zup, delegate
 		{
 			ChangeLevel(-1);
 		});
-		c.Round(zdown, MobileColors.IconBg, large: false);
-		c.TextIn("Z-", zdown, 1f, MobileColors.Text, 1);
+		c.Panel(zdown, MobileColors.Surface, c.Ux(18));
+		c.TextIn("Z-", zdown, c.SizeH1Px, MobileTextStyle.Bold, MobileColors.Text, 1);
 		c.Hit(zdown, delegate
 		{
 			ChangeLevel(1);
@@ -1375,20 +1538,23 @@ public sealed class MobileUI
 		int w = c.Width;
 		int h = c.Height;
 		c.Fill(new Rectangle(0, 0, w, h), MobileColors.Scrim);
-		int sheetW = Math.Min(w, 520);
+		int sheetW = Math.Min(w, c.Ux(1080));
 		int height = ComputeSheetHeight(c, h);
 		int left = (w - sheetW) / 2;
 		int top = h - height + (int)mSheetDrag;
 		Rectangle panel = new Rectangle(left, top, sheetW, height);
-		c.Round(panel, MobileColors.Sheet, large: true);
-		c.Round(new Rectangle(panel.Left + (panel.Width - 36) / 2, panel.Top + 8, 36, 4), MobileColors.TextDim, large: false);
-		Rectangle header = new Rectangle(panel.Left + 4, panel.Top + 4, panel.Width - 8, 44);
+		c.Panel(panel, MobileColors.Surface, c.Ux(20));
+		int handleW = c.Ux(72);
+		Rectangle handle = new Rectangle(panel.Left + (panel.Width - handleW) / 2, panel.Top + c.Ux(12), handleW, Math.Max(2, c.Ux(6)));
+		c.Round(handle, MobileColors.Muted, c.Ux(3));
+		Rectangle header = new Rectangle(panel.Left, panel.Top + c.Ux(24), panel.Width, (int)c.SizeH1Px + c.Ux(28));
 		string title = SheetTitle();
-		c.TextIn(title, new Rectangle(header.Left + 48, header.Top, header.Width - 96, header.Height), 1.25f, MobileColors.Text, 1);
+		c.TextIn(title, new Rectangle(header.Left + c.Ux(110), header.Top, header.Width - c.Ux(220), header.Height), c.SizeH1Px, MobileTextStyle.Bold, MobileColors.Text, 1);
 		bool hasHistory = mMenuHistory.Count > 0;
-		Rectangle close = new Rectangle(header.Right - 44, header.Top, 44, 44);
-		c.Round(close, MobileColors.Row, large: false);
-		c.DrawGlyph(hasHistory ? MobileGlyphs.Back : MobileGlyphs.Close, new Rectangle(close.Left + 12, close.Top + 12, 20, 20), MobileColors.Text);
+		int closeSize = c.Ux(88);
+		Rectangle close = new Rectangle(header.Right - closeSize - c.Ux(20), header.Top + (header.Height - closeSize) / 2, closeSize, closeSize);
+		c.Panel(close, MobileColors.Surface2, c.Ux(16));
+		c.DrawGlyph(hasHistory ? MobileGlyphs.Back : MobileGlyphs.Close, new Rectangle(close.Left + c.Ux(22), close.Top + c.Ux(22), close.Width - c.Ux(44), close.Height - c.Ux(44)), MobileColors.Text);
 		c.Hit(close, delegate
 		{
 			if (mMenuHistory.Count > 0)
@@ -1400,14 +1566,14 @@ public sealed class MobileUI
 				CloseSheet();
 			}
 		});
-		int contentTop = panel.Top + 52;
-		int contentH = panel.Height - 60;
-		Rectangle content = new Rectangle(panel.Left + 8, contentTop, panel.Width - 16, contentH);
+		int contentTop = header.Bottom + c.Ux(10);
+		int contentH = panel.Bottom - contentTop - c.Ux(16);
+		Rectangle content = new Rectangle(panel.Left + c.Ux(20), contentTop, panel.Width - c.Ux(40), Math.Max(4, contentH));
 		mSheetContentRect = content;
 		mSheetPanelRect = panel;
-		mSheetHeaderRect = new Rectangle(panel.Left, panel.Top, panel.Width, 48);
-		float scroll = mSheetScroll;
-		float startY = content.Top + 4 - scroll;
+		mSheetHeaderRect = new Rectangle(panel.Left, panel.Top, panel.Width, c.Ux(28) + (int)c.SizeH1Px + c.Ux(28));
+			float scroll = mSheetScroll;
+		float startY = content.Top + c.Ux(6) - scroll;
 		c.PushClip(content);
 		float used = DrawSheetContent(c, content, startY);
 		c.PopClip();
@@ -1428,7 +1594,7 @@ public sealed class MobileUI
 		case SheetKind.Picker:
 		{
 			int count = mPickerOptions != null ? mPickerOptions.Length : 0;
-			int desired = 60 + count * 56 + 10;
+			int desired = c.Ux(170) + count * (SheetRow(c) + RowGap);
 			int min = (int)(h * 0.4f);
 			int max = (int)(h * 0.6f);
 			return Math.Max(min, Math.Min(max, desired));
@@ -1504,10 +1670,11 @@ public sealed class MobileUI
 			return 0f;
 		}
 		List<MobileTool> tools = categories[mToolCategory].Tools;
-		int cols = content.Width >= 380 ? 5 : 3;
-		int gap = 8;
+		int cols = content.Width >= c.Ux(900) ? 5 : (content.Width >= c.Ux(600) ? 4 : 3);
+		int gap = c.Ux(18);
 		int cellW = (content.Width - gap * (cols - 1)) / cols;
-		int tileH = 86;
+		int tileH = c.Ux(232);
+		int iconSize = c.Ux(84);
 		float y = startY;
 		for (int i = 0; i < tools.Count; i++)
 		{
@@ -1515,12 +1682,16 @@ public sealed class MobileUI
 			int row = i / cols;
 			Rectangle cell = new Rectangle(content.Left + col * (cellW + gap), (int)(y + row * (tileH + gap)), cellW, tileH);
 			MobileTool tool = tools[i];
-			c.Round(cell, MobileColors.Row, large: false);
+			c.Panel(cell, MobileColors.Surface, c.Ux(16));
 			if (mActionAtlas != null)
 			{
-				DrawAtlas(mActionAtlas, tool.Icon, new Rectangle(cell.Left + (cell.Width - 40) / 2, cell.Top + 6, 40, 40));
+				DrawAtlas(mActionAtlas, tool.Icon, new Rectangle(cell.Left + (cell.Width - iconSize) / 2, cell.Top + c.Ux(22), iconSize, iconSize));
 			}
-			c.TextIn(tool.Label, new Rectangle(cell.Left + 4, cell.Top + 52, cell.Width - 8, 28), 0.92f, MobileColors.Text, 1);
+			else
+			{
+				c.DrawGlyph(MobileGlyphs.Workshop, new Rectangle(cell.Left + (cell.Width - iconSize) / 2, cell.Top + c.Ux(22), iconSize, iconSize), MobileColors.Accent);
+			}
+			c.TextIn(tool.Label, new Rectangle(cell.Left + c.Ux(10), cell.Top + c.Ux(120), cell.Width - c.Ux(20), c.Ux(96)), c.SizeSmallPx, MobileTextStyle.Regular, MobileColors.Text, 1);
 			c.Hit(cell, delegate
 			{
 				CloseSheet();
@@ -1545,13 +1716,13 @@ public sealed class MobileUI
 		float y = startY;
 		if (actions == null || actions.Count == 0)
 		{
-			c.TextIn("No actions", new Rectangle(content.Left, (int)y, content.Width, 44), 1f, MobileColors.TextSecondary, 1);
-			return 44f;
+			c.TextIn("No actions", new Rectangle(content.Left, (int)y, content.Width, c.Ux(88)), c.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
+			return c.Ux(88);
 		}
 		foreach (MobileAction action in actions)
 		{
 			MobileAction item = action;
-			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, 52);
+			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 			c.ListRow(row, item.Label, item.Subtitle, null, item.IsSubmenu ? MobileGlyphs.ChevronRight : MobileGlyphs.Play, delegate
 			{
 				if (item.IsSubmenu)
@@ -1564,7 +1735,7 @@ public sealed class MobileUI
 					item.Perform?.Invoke();
 				}
 			}, chevron: item.IsSubmenu);
-			y += 52 + RowGap;
+			y += SheetRow(c) + RowGap;
 		}
 		return y - startY;
 	}
@@ -1579,8 +1750,8 @@ public sealed class MobileUI
 		MapCell cell = mGame.Map?.GetCell(mTilePos);
 		if (cell == null)
 		{
-			c.TextIn("Nothing here", new Rectangle(content.Left, (int)y, content.Width, 44), 1f, MobileColors.TextSecondary, 1);
-			return 44f;
+			c.TextIn("Nothing here", new Rectangle(content.Left, (int)y, content.Width, c.Ux(88)), c.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
+			return c.Ux(88);
 		}
 		GameDefs defs = mGame.GameDefs;
 		string wall = null;
@@ -1608,8 +1779,8 @@ public sealed class MobileUI
 		{
 		}
 		string headline = floor ?? wall ?? "Open Ground";
-		c.TextIn(headline, new Rectangle(content.Left + 4, (int)y, content.Width - 8, 30), 1.2f, MobileColors.Accent);
-		y += 34f;
+		c.TextIn(headline, new Rectangle(content.Left + c.Ux(8), (int)y, content.Width - c.Ux(16), c.Ux(64)), c.SizeH1Px, MobileTextStyle.Bold, MobileColors.Accent);
+		y += c.Ux(74);
 		if (wall != null && floor != null)
 		{
 			y = DrawInfoRow(c, content, y, "Wall", wall);
@@ -1651,12 +1822,12 @@ public sealed class MobileUI
 					continue;
 				}
 				Character captured = character;
-				Rectangle row = new Rectangle(content.Left, (int)y, content.Width, 52);
+				Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 				c.ListRow(row, captured.NameAndTitle(), "Gnome", null, MobileGlyphs.Character, delegate
 				{
 					OpenCharacterActions(captured);
 				}, chevron: true);
-				y += 52 + RowGap;
+				y += SheetRow(c) + RowGap;
 			}
 		}
 		if (cell.Objects != null && cell.Objects.Count > 0)
@@ -1668,7 +1839,7 @@ public sealed class MobileUI
 				{
 					continue;
 				}
-				Rectangle row = new Rectangle(content.Left, (int)y, content.Width, 52);
+				Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 				if (obj is Workshop workshop)
 				{
 					Workshop w = workshop;
@@ -1698,7 +1869,7 @@ public sealed class MobileUI
 					}
 					c.ListRow(row, string.IsNullOrEmpty(name) ? obj.GetType().Name : name, "Object", null, -1, null, chevron: false);
 				}
-				y += 52 + RowGap;
+				y += SheetRow(c) + RowGap;
 			}
 		}
 		if (mMenu != null)
@@ -1710,18 +1881,23 @@ public sealed class MobileUI
 		return y - startY;
 	}
 
-	private static float DrawInfoRow(MobileCanvas c, Rectangle content, float y, string label, string value)
+	private static int SheetRow(MobileCanvas c)
 	{
-		Rectangle row = new Rectangle(content.Left, (int)y, content.Width, 46);
-		c.ListRow(row, label, null, value, -1, null, chevron: false);
-		return y + 46 + RowGap;
+		return c.Ux(132);
 	}
 
-	private static float DrawSheetSection(MobileCanvas c, Rectangle content, float y, string title)
+	private float DrawInfoRow(MobileCanvas c, Rectangle content, float y, string label, string value)
 	{
-		Rectangle header = new Rectangle(content.Left, (int)y, content.Width, 26);
+		Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
+		c.ListRow(row, label, null, value, -1, null, chevron: false);
+		return y + SheetRow(c) + RowGap;
+	}
+
+	private float DrawSheetSection(MobileCanvas c, Rectangle content, float y, string title)
+	{
+		Rectangle header = new Rectangle(content.Left, (int)y, content.Width, c.Ux(62));
 		c.SectionHeader(header, title);
-		return y + 28 + 2;
+		return y + c.Ux(66);
 	}
 
 	private float DrawCharacterSheet(MobileCanvas c, Rectangle content, float startY)
@@ -1732,14 +1908,14 @@ public sealed class MobileUI
 			return 0f;
 		}
 		float y = startY;
-		Rectangle info = new Rectangle(content.Left, (int)y, content.Width, 46);
+		Rectangle info = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 		string subtitle = character.Title();
 		if (string.IsNullOrEmpty(subtitle))
 		{
 			subtitle = "Gnome";
 		}
 		c.ListRow(info, character.NameAndTitle(), subtitle, null, -1, null, chevron: false);
-		y += 46 + RowGap;
+		y += SheetRow(c) + RowGap;
 		y = DrawActionRow(c, content, y, "Center Camera", MobileGlyphs.Center, delegate
 		{
 			CloseSheet();
@@ -1764,9 +1940,9 @@ public sealed class MobileUI
 
 	private float DrawActionRow(MobileCanvas c, Rectangle content, float y, string label, int glyph, Action action)
 	{
-		Rectangle row = new Rectangle(content.Left, (int)y, content.Width, 52);
+		Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 		c.ListRow(row, label, null, null, glyph, action, chevron: false);
-		return y + 52 + RowGap;
+		return y + SheetRow(c) + RowGap;
 	}
 
 	private float DrawItemSheet(MobileCanvas c, Rectangle content, float startY)
@@ -1812,8 +1988,8 @@ public sealed class MobileUI
 		y = DrawSheetSection(c, content, y, "By Material");
 		if (byMaterial == null || total == 0)
 		{
-			c.TextIn("None in stock", new Rectangle(content.Left, (int)y, content.Width, 44), 1f, MobileColors.TextSecondary, 1);
-			return y - startY + 44f;
+			c.TextIn("None in stock", new Rectangle(content.Left, (int)y, content.Width, c.Ux(88)), c.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
+			return y - startY + c.Ux(88);
 		}
 		foreach (KeyValuePair<string, List<Item>> kv2 in byMaterial)
 		{
@@ -1830,9 +2006,9 @@ public sealed class MobileUI
 			{
 				name = kv2.Key;
 			}
-			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, 48);
+			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 			c.ListRow(row, name, null, kv2.Value.Count + "x", -1, null, chevron: false);
-			y += 48 + RowGap;
+			y += SheetRow(c) + RowGap;
 		}
 		return y - startY;
 	}
@@ -1848,14 +2024,14 @@ public sealed class MobileUI
 		{
 			string option = mPickerOptions[i];
 			bool selected = i == mPickerSelected;
-			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, 52);
+			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 			c.ListRow(row, option, null, null, -1, delegate
 			{
 				Action<int> pick = mPickerPick;
 				CloseSheet();
 				pick?.Invoke(i);
 			}, chevron: false, selected: selected);
-			y += 52 + RowGap;
+			y += SheetRow(c) + RowGap;
 		}
 		return y - startY;
 	}
@@ -1866,19 +2042,19 @@ public sealed class MobileUI
 		{
 			return;
 		}
-		int maxW = Math.Min(c.Width - 32, 440);
-		float textW = c.Measure(mToast, 1f).X;
-		int width = (int)Math.Min(maxW, textW + 32);
-		int h = 44;
-		int y = c.Height - DockH - (MobileTools.ActiveToolName() != null ? ActiveBarH : 0) - 58;
-		if (y < 100)
+		int maxW = Math.Min(c.Width - c.Ux(64), c.Ux(880));
+		float textW = c.Measure(mToast, c.SizeSmallPx, MobileTextStyle.Regular).X;
+		int width = (int)Math.Min(maxW, textW + c.Ux(72));
+		int h = c.Ux(96);
+		int y = c.Height - DockH - (MobileTools.ActiveToolName() != null ? ActiveBarH : 0) - c.Ux(120);
+		if (y < c.Ux(280))
 		{
-			y = 100;
+			y = c.Ux(280);
 		}
 		Rectangle rect = new Rectangle((c.Width - width) / 2, y, width, h);
-		c.Round(rect, new Color((byte)34, (byte)36, (byte)42, (byte)245), large: false);
-		c.Fill(new Rectangle(rect.Left, rect.Top + 8, 3, rect.Height - 16), MobileColors.Accent);
-		c.TextIn(mToast, new Rectangle(rect.Left + 14, rect.Top, rect.Width - 24, rect.Height), 1f, MobileColors.Text, 0);
+		c.Panel(rect, MobileColors.Surface2, c.Ux(18));
+		c.Fill(new Rectangle(rect.Left + c.Ux(18), rect.Top + c.Ux(22), Math.Max(2, c.Ux(4)), rect.Height - c.Ux(44)), MobileColors.Accent);
+		c.TextIn(mToast, new Rectangle(rect.Left + c.Ux(36), rect.Top, rect.Width - c.Ux(54), rect.Height), c.SizeSmallPx, MobileTextStyle.Regular, MobileColors.Text, 0);
 	}
 }
 #endif

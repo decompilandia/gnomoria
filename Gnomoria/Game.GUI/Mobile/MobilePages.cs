@@ -28,13 +28,14 @@ public abstract class MobilePage
 
 	public bool FullBleed;
 
-	protected const int Pad = 8;
+	// Mockup metrics (1080-wide) scaled through C.Ux at draw time.
+	protected int Pad => C != null ? C.Ux(36) : 24;
 
-	protected const int Gap = 6;
+	protected int Gap => C != null ? C.Ux(22) : 14;
 
-	protected const int RowH = 50;
+	protected int RowH => C != null ? C.Ux(132) : 86;
 
-	protected const int SectionH = 30;
+	protected int SectionH => C != null ? C.Ux(58) : 38;
 
 	public abstract string Key { get; }
 
@@ -64,11 +65,16 @@ public abstract class MobilePage
 
 	protected float Y => Top + Used;
 
-	protected Rectangle NextRow(int height, int gap = Gap)
+	protected Rectangle NextRow(int height, int gap)
 	{
 		Rectangle rect = new Rectangle(Body.Left, (int)(Top + Used), Body.Width, height);
 		Used += height + gap;
 		return rect;
+	}
+
+	protected Rectangle NextRow(int height)
+	{
+		return NextRow(height, Gap);
 	}
 
 	protected void Spacer(int height)
@@ -80,7 +86,11 @@ public abstract class MobilePage
 
 	protected void Section(string title)
 	{
-		Rectangle rect = NextRow(SectionH, 2);
+		if (Used > 0f)
+		{
+			Spacer(C.Ux(26));
+		}
+		Rectangle rect = NextRow(SectionH, C.Ux(2));
 		C.SectionHeader(rect, title);
 	}
 
@@ -92,26 +102,33 @@ public abstract class MobilePage
 
 	protected void ParagraphRow(string text, Color? color = null)
 	{
-		float width = Body.Width - 24;
-		float height = C.ParagraphHeight(text, width, 1f);
-		int rowH = (int)Math.Ceiling(height) + 20;
+		int inset = C.Ux(36);
+		float width = Body.Width - inset * 2;
+		float size = C.SizeBodyPx;
+		float height = C.ParagraphHeight(text, width, size, MobileTextStyle.Regular);
+		int rowH = (int)Math.Ceiling(height) + C.Ux(48);
 		Rectangle rect = NextRow(rowH);
-		C.Round(rect, MobileColors.Row, large: false);
-		C.Paragraph(text, new Rectangle(rect.Left + 12, rect.Top + 10, (int)width, rowH), 1f, color ?? MobileColors.TextSecondary);
+		C.Panel(rect, MobileColors.Surface, C.Ux(16));
+		C.Paragraph(text, new Rectangle(rect.Left + inset, rect.Top + C.Ux(24), (int)width, rowH), size, MobileTextStyle.Regular, color ?? MobileColors.Text);
 	}
 
 	protected void EmptyRow(string text)
 	{
-		Rectangle rect = NextRow(46);
-		C.TextIn(text, rect, 1f, MobileColors.TextSecondary, 1);
+		Rectangle rect = NextRow(RowH);
+		C.TextIn(text, rect, C.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
 	}
 
 	protected void ToggleRow(string label, bool value, Action<bool> onChange)
 	{
-		Rectangle rect = NextRow(54);
-		C.Round(rect, MobileColors.Row, large: false);
-		C.TextIn(label, new Rectangle(rect.Left + 14, rect.Top, rect.Width - 100, rect.Height), 1.05f, MobileColors.Text);
-		Rectangle toggle = new Rectangle(rect.Right - 66, rect.Top + (rect.Height - 28) / 2, 50, 28);
+		Rectangle rect = NextRow(RowH);
+		C.Panel(rect, MobileColors.Surface, C.Ux(16));
+		int padX = C.Ux(36);
+		int toggleW = C.Ux(116);
+		int toggleH = C.Ux(64);
+		int rightInset = C.Ux(52);
+		int labelW = Math.Max(C.Ux(60), rect.Width - padX - rightInset - toggleW - C.Ux(24));
+		C.TextIn(label, new Rectangle(rect.Left + padX, rect.Top, labelW, rect.Height), C.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Text);
+		Rectangle toggle = new Rectangle(rect.Right - rightInset - toggleW, rect.Top + (rect.Height - toggleH) / 2, toggleW, toggleH);
 		C.Toggle(toggle, value);
 		C.Hit(rect, delegate
 		{
@@ -121,18 +138,32 @@ public abstract class MobilePage
 
 	protected void StepperRow(string label, string value, Action onMinus, Action onPlus, bool enabled = true)
 	{
-		Rectangle rect = NextRow(54);
-		C.Round(rect, MobileColors.Row, large: false);
-		int controlsWidth = 44 + 78 + 44 + 8;
-		C.TextIn(label, new Rectangle(rect.Left + 14, rect.Top, rect.Width - controlsWidth - 18, rect.Height), 1.05f, enabled ? MobileColors.Text : MobileColors.TextDim);
-		Rectangle minus = new Rectangle(rect.Right - controlsWidth + 2, rect.Top + 5, 44, 44);
-		Rectangle valueRect = new Rectangle(minus.Right + 2, rect.Top + 5, 74, 44);
-		Rectangle plus = new Rectangle(valueRect.Right + 2, rect.Top + 5, 44, 44);
-		C.Round(minus, enabled ? MobileColors.IconBg : MobileColors.Panel, large: false);
-		C.Round(plus, enabled ? MobileColors.IconBg : MobileColors.Panel, large: false);
-		C.DrawGlyph(MobileGlyphs.Minus, new Rectangle(minus.Left + 12, minus.Top + 12, 20, 20), enabled ? MobileColors.Accent : MobileColors.TextDim);
-		C.DrawGlyph(MobileGlyphs.Plus, new Rectangle(plus.Left + 12, plus.Top + 12, 20, 20), enabled ? MobileColors.Accent : MobileColors.TextDim);
-		C.TextIn(value, valueRect, 1.05f, enabled ? MobileColors.Text : MobileColors.TextDim, 1);
+		Rectangle rect = NextRow(RowH);
+		C.Panel(rect, MobileColors.Surface, C.Ux(16));
+		int padX = C.Ux(36);
+		int btn = C.Ux(84);
+		int gap = C.Ux(14);
+		int valW = C.Ux(150);
+		int groupW = btn + gap + valW + gap + btn;
+		int rightInset = C.Ux(121);
+		if (groupW + padX + rightInset > rect.Width)
+		{
+			rightInset = C.Ux(36);
+			groupW = Math.Min(groupW, Math.Max(btn * 2 + gap * 2 + C.Ux(60), rect.Width - padX - rightInset - C.Ux(24)));
+			valW = Math.Max(C.Ux(60), groupW - btn * 2 - gap * 2);
+		}
+		int labelW = Math.Max(C.Ux(60), rect.Width - padX - rightInset - groupW - C.Ux(12));
+		C.TextIn(label, new Rectangle(rect.Left + padX, rect.Top, labelW, rect.Height), C.SizeBodyPx, MobileTextStyle.Regular, enabled ? MobileColors.Text : MobileColors.TextDim);
+		int glyphW = btn + gap + valW + gap + btn;
+		int startX = rect.Right - rightInset - glyphW;
+		Rectangle minus = new Rectangle(startX, rect.Top + (rect.Height - btn) / 2, btn, btn);
+		Rectangle valueRect = new Rectangle(minus.Right + gap, rect.Top, valW, rect.Height);
+		Rectangle plus = new Rectangle(valueRect.Right + gap, rect.Top + (rect.Height - btn) / 2, btn, btn);
+		C.Panel(minus, MobileColors.Surface2, C.Ux(14));
+		C.Panel(plus, MobileColors.Surface2, C.Ux(14));
+		C.TextIn("-", minus, C.SizeH1Px, MobileTextStyle.Bold, enabled ? MobileColors.Accent : MobileColors.TextDim, 1);
+		C.TextIn("+", plus, C.SizeH1Px, MobileTextStyle.Bold, enabled ? MobileColors.Accent : MobileColors.TextDim, 1);
+		C.TextIn(value, valueRect, C.SizeBodyPx, MobileTextStyle.Bold, enabled ? MobileColors.Text : MobileColors.TextDim, 1);
 		if (enabled)
 		{
 			C.Hit(minus, onMinus);
@@ -148,15 +179,15 @@ public abstract class MobilePage
 
 	protected void ButtonRow(string label, Action onClick, bool accent = false, int glyph = -1)
 	{
-		Rectangle rect = NextRow(56);
-		C.Round(rect, accent ? MobileColors.Accent : MobileColors.Row, large: false);
-		Color color = accent ? new Color(24, 18, 10, 255) : MobileColors.Text;
-		if (glyph >= 0)
+		Rectangle rect = NextRow(RowH);
+		if (accent)
 		{
-			C.DrawGlyph(glyph, new Rectangle(rect.Left + 16, rect.Top + (rect.Height - 20) / 2, 20, 20), color);
+			C.PrimaryButton(rect, label, onClick);
 		}
-		C.TextIn(label, new Rectangle(rect.Left + (glyph >= 0 ? 46 : 14), rect.Top, rect.Width - (glyph >= 0 ? 60 : 28), rect.Height), 1.12f, color, glyph >= 0 ? 0 : 1);
-		C.Hit(rect, onClick);
+		else
+		{
+			C.SecondaryButton(rect, label, onClick);
+		}
 	}
 
 	protected abstract void DrawContent(Rectangle body);
@@ -175,62 +206,71 @@ public sealed class MainMenuPage : MobilePage
 
 	protected override void DrawContent(Rectangle body)
 	{
-		float width = Math.Min(body.Width, 420);
-		float x = (body.Width - width) * 0.5f;
-		float y = Top + Math.Max(20f, body.Height * 0.08f);
-		Texture2D logo = UI.LogoTexture;
-		if (logo != null)
+		int w = body.Width;
+		int h = body.Height;
+		int left = body.Left;
+		int top = body.Top;
+		C.Fill(new Rectangle(left, top, w, h), MobileColors.Bg);
+		int previewY = top + C.Ux(520);
+		Texture2D preview = UI.BlurredPreview(new Rectangle(left, previewY, w, Math.Max(1, h - C.Ux(520))));
+		if (preview != null)
 		{
-			float logoW = Math.Min(width - 24, 340f);
-			float logoH = logoW * logo.Height / Math.Max(1, logo.Width);
-			if (logoH > body.Height * 0.24f)
-			{
-				logoH = body.Height * 0.24f;
-				logoW = logoH * logo.Width / Math.Max(1, logo.Height);
-			}
-			Rectangle logoRect = new Rectangle((int)(body.Left + (body.Width - logoW) * 0.5f), (int)y, (int)logoW, (int)logoH);
-			C.Image(logo, logoRect, Color.White);
-			y += logoH + 24f;
+			int destH = Math.Max(1, (int)Math.Round((float)w * preview.Height / Math.Max(1, preview.Width)));
+			Rectangle dest = new Rectangle(left, previewY, w, destH);
+			C.PushClip(new Rectangle(left, previewY, w, h - C.Ux(520)));
+			C.Image(preview, dest, Color.White);
+			C.Fill(dest, new Color((byte)24, (byte)28, (byte)34, (byte)120));
+			C.PopClip();
 		}
-		else
-		{
-			C.TextIn("GNOMORIA", new Rectangle((int)x, (int)y, (int)width, 46), 1.7f, MobileColors.Accent, 1);
-			y += 62f;
-		}
-		C.TextIn("A kingdom beneath the mountain", new Rectangle((int)x, (int)y, (int)width, 24), 0.95f, MobileColors.TextSecondary, 1);
-		y += 40f;
+		float titleSize = 118f * C.U;
+		float titleH = C.LineHeight(titleSize, MobileTextStyle.Bold);
+		C.TextIn("GNOMORIA", new Rectangle(left, (int)(top + C.Ux(300) - titleH * 0.5f), w, (int)titleH + 2), titleSize, MobileTextStyle.Bold, MobileColors.Text, 1);
+		int ruleW = C.Ux(520);
+		C.Fill(new Rectangle(left + (w - ruleW) / 2, top + C.Ux(390), ruleW, Math.Max(2, C.Ux(4))), MobileColors.Accent);
+		float subSize = 33f * C.U;
+		float subH = C.LineHeight(subSize, MobileTextStyle.Regular);
+		C.TextIn("A kingdom beneath the mountain", new Rectangle(left, (int)(top + C.Ux(450) - subH * 0.5f), w, (int)subH + 2), subSize, MobileTextStyle.Regular, MobileColors.Muted, 1);
+
 		GnomanEmpire game = GnomanEmpire.Instance;
 		List<MenuButton> buttons = new List<MenuButton>();
-		buttons.Add(new MenuButton("New Game", delegate { UI.PushPage(new NewGamePage(UI)); }, true, MobileGlyphs.Plus));
+		buttons.Add(new MenuButton("New Game", delegate { UI.PushPage(new NewGamePage(UI)); }, true));
 		if (game.ShowLoadButton())
 		{
-			buttons.Add(new MenuButton("Load Game", delegate { UI.PushPage(new LoadPage(UI, fallen: false)); }, false, MobileGlyphs.Save));
+			buttons.Add(new MenuButton("Load Game", delegate { UI.PushPage(new LoadPage(UI, fallen: false)); }, false));
 		}
 		if (game.ShowFallenWorldButton())
 		{
-			buttons.Add(new MenuButton("Fallen Kingdoms", delegate { UI.PushPage(new LoadPage(UI, fallen: true)); }, false, MobileGlyphs.Events));
+			buttons.Add(new MenuButton("Fallen Kingdoms", delegate { UI.PushPage(new LoadPage(UI, fallen: true)); }, false));
 		}
-		buttons.Add(new MenuButton("Options", delegate { UI.PushPage(new OptionsPage(UI)); }, false, MobileGlyphs.Workshop));
-		buttons.Add(new MenuButton("Exit", delegate { game.Exit(); }, false, MobileGlyphs.Close));
-		float h = buttons.Count > 0 ? 56f : 0f;
-		if (body.Height < 380f)
-		{
-			h = 48f;
-		}
+		buttons.Add(new MenuButton("Options", delegate { UI.PushPage(new OptionsPage(UI)); }, false));
+		buttons.Add(new MenuButton("Exit", delegate { game.Exit(); }, false));
+
+		int y = top + C.Ux(980);
+		int bx = left + C.Ux(72);
+		int bw = Math.Max(C.Ux(120), w - C.Ux(144));
+		int bh = C.Ux(150);
+		int bgap = C.Ux(32);
+		float buttonSize = 44f * C.U;
 		foreach (MenuButton button in buttons)
 		{
-			Rectangle rect = new Rectangle((int)x, (int)y, (int)width, (int)h);
-			C.Round(rect, button.Primary ? MobileColors.Accent : MobileColors.Row, large: false);
-			Color textColor = button.Primary ? new Color(24, 18, 10, 255) : MobileColors.Text;
-			C.DrawGlyph(button.Glyph, new Rectangle(rect.Left + 18, rect.Top + (rect.Height - 20) / 2, 20, 20), button.Primary ? new Color(24, 18, 10, 255) : MobileColors.Accent);
-			C.TextIn(button.Label, new Rectangle(rect.Left + 48, rect.Top, rect.Width - 68, rect.Height), 1.2f, textColor, 0);
+			Rectangle rect = new Rectangle(bx, y, bw, bh);
+			if (button.Primary)
+			{
+				C.Panel(rect, MobileColors.Accent, C.Ux(20));
+				C.TextIn(button.Label, rect, buttonSize, MobileTextStyle.Bold, MobileColors.DarkText, 1);
+			}
+			else
+			{
+				C.Panel(rect, MobileColors.Surface, C.Ux(20));
+				C.TextIn(button.Label, rect, buttonSize, MobileTextStyle.Bold, MobileColors.Text, 1);
+			}
 			C.Hit(rect, button.Action);
-			y += h + 10f;
+			y += bh + bgap;
 		}
-		y += 8f;
-		C.TextIn("v" + UI.VersionString, new Rectangle((int)x, (int)y, (int)width, 22), 0.92f, MobileColors.TextSecondary, 2);
-		y += 22f;
-		Used = y - Top + 8f;
+		float verH = C.LineHeight(33f * C.U, MobileTextStyle.Regular);
+		Rectangle verRect = new Rectangle(left + w - C.Ux(48) - C.Ux(420), top + h - C.Ux(56) - (int)verH, C.Ux(420), (int)verH + 2);
+		C.TextIn("v" + UI.VersionString, verRect, 33f * C.U, MobileTextStyle.Regular, MobileColors.Muted, 2);
+		Used = Math.Max(Used, y - Top);
 	}
 
 	private sealed class MenuButton
@@ -241,14 +281,11 @@ public sealed class MainMenuPage : MobilePage
 
 		public bool Primary;
 
-		public int Glyph;
-
-		public MenuButton(string label, Action action, bool primary, int glyph)
+		public MenuButton(string label, Action action, bool primary)
 		{
 			Label = label;
 			Action = action;
 			Primary = primary;
-			Glyph = glyph;
 		}
 	}
 }
@@ -405,7 +442,7 @@ public sealed class LoadPage : MobilePage
 			GameSaveHeader header = item.Value;
 			string fileName = item.Key;
 			string subtitle = "Day " + header.Day + "  ·  " + header.LastPlayed.ToString("dd MMM yyyy HH:mm");
-			Rectangle rect = NextRow(58);
+			Rectangle rect = NextRow(RowH);
 			C.ListRow(rect, header.FactionName, subtitle, null, MobileGlyphs.Save, delegate
 			{
 				UI.LoadGame(fileName, mFallen);
@@ -697,7 +734,7 @@ public sealed class StocksPage : MobilePage
 		{
 			TrackedItemGroup g = group;
 			int count = g.ItemCount.Value;
-			Rectangle rect = NextRow(56);
+			Rectangle rect = NextRow(RowH);
 			C.ListRow(rect, g.Name.Value, null, count.ToString(), MobileGlyphs.Stocks, delegate
 			{
 				UI.PushPage(new StockGroupPage(UI, g));
@@ -721,7 +758,7 @@ public sealed class StocksPage : MobilePage
 	{
 		int count = CountFor(ids);
 		HashSet<string> captured = new HashSet<string>(ids);
-		Rectangle rect = NextRow(56);
+		Rectangle rect = NextRow(RowH);
 		C.ListRow(rect, label, null, count.ToString(), MobileGlyphs.Stocks, delegate
 		{
 			UI.PushPage(new StockCategoryPage(UI, label, captured));
@@ -768,7 +805,7 @@ public sealed class StockGroupPage : MobilePage
 				continue;
 			}
 			string id = itemID;
-			Rectangle rect = NextRow(52);
+			Rectangle rect = NextRow(RowH);
 			C.ListRow(rect, Item.GroupName(id), null, count.ToString(), MobileGlyphs.Stocks, delegate
 			{
 				UI.OpenStockItemSheet(id);
@@ -826,7 +863,7 @@ public sealed class StockCategoryPage : MobilePage
 				continue;
 			}
 			string id = itemID;
-			Rectangle rect = NextRow(52);
+			Rectangle rect = NextRow(RowH);
 			C.ListRow(rect, Item.GroupName(id), null, count.ToString(), MobileGlyphs.Stocks, delegate
 			{
 				UI.OpenStockItemSheet(id);
@@ -898,7 +935,7 @@ public sealed class PopulationPage : MobilePage
 			{
 				subtitle = "Idle";
 			}
-			Rectangle rect = NextRow(56);
+			Rectangle rect = NextRow(RowH);
 			C.ListRow(rect, c.NameAndTitle(), subtitle, null, MobileGlyphs.Character, delegate
 			{
 				UI.PushPage(new CharacterPage(UI, c));
@@ -1094,7 +1131,7 @@ public sealed class MilitaryPage : MobilePage
 					count++;
 				}
 			}
-			Rectangle rect = NextRow(56);
+			Rectangle rect = NextRow(RowH);
 			C.ListRow(rect, squad.Name, count + " / " + squad.Members.Length + " members", null, MobileGlyphs.Military, delegate
 			{
 				UI.PushPage(new SquadPage(UI, squad, index));
@@ -1137,7 +1174,7 @@ public sealed class SquadPage : MobilePage
 		for (int i = 0; i < members.Length; i++)
 		{
 			Character c = members[i];
-			Rectangle rect = NextRow(54);
+			Rectangle rect = NextRow(RowH);
 			if (c != null)
 			{
 				Character captured = c;
@@ -1185,12 +1222,13 @@ public sealed class EventsPage : MobilePage
 		for (int i = list.Count - 1; i >= 0; i--)
 		{
 			Notification n = list[i];
-			Rectangle rect = NextRow(58);
-			C.Round(rect, MobileColors.Row, large: false);
-			Rectangle iconRect = new Rectangle(rect.Left + 8, rect.Top + (rect.Height - 28) / 2, 28, 28);
-			C.Round(iconRect, MobileColors.IconBg, large: false);
-			C.DrawGlyph(MobileGlyphs.Events, new Rectangle(iconRect.Left + 5, iconRect.Top + 5, 18, 18), MobileColors.Accent);
-			C.TextIn(n.Message, new Rectangle(rect.Left + 44, rect.Top, rect.Width - 56, rect.Height), 1.02f, MobileColors.Text);
+			Rectangle rect = NextRow(RowH);
+			C.Panel(rect, MobileColors.Surface, C.Ux(16));
+			int iconSize = C.Ux(60);
+			Rectangle iconRect = new Rectangle(rect.Left + C.Ux(18), rect.Top + (rect.Height - iconSize) / 2, iconSize, iconSize);
+			C.Panel(iconRect, MobileColors.Surface2, C.Ux(14));
+			C.DrawGlyph(MobileGlyphs.Events, new Rectangle(iconRect.Left + C.Ux(12), iconRect.Top + C.Ux(12), iconRect.Width - C.Ux(24), iconRect.Height - C.Ux(24)), MobileColors.Accent);
+			C.TextIn(n.Message, new Rectangle(rect.Left + C.Ux(96), rect.Top, rect.Width - C.Ux(132), rect.Height), C.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Text);
 			if (n.HasPosition)
 			{
 				Vector3 pos = n.Position;
@@ -1234,19 +1272,24 @@ public sealed class HelpPage : MobilePage
 			}
 			if (topic.Topics != null && topic.Topics.Length > 0)
 			{
-				Rectangle header = NextRow(44, 2);
-				int indent = depth * 14;
-				C.TextIn(topic.Title, new Rectangle(header.Left + 12 + indent, header.Top, header.Width - 24 - indent, header.Height), 1.0f, MobileColors.Accent);
+				Rectangle header = NextRow(C.Ux(76), C.Ux(2));
+				int indent = depth * C.Ux(24);
+				C.TextIn(topic.Title, new Rectangle(header.Left + C.Ux(4) + indent, header.Top, header.Width - C.Ux(8) - indent, header.Height), C.SizeSmallPx, MobileTextStyle.Bold, MobileColors.Accent);
 				DrawTopics(topic.Topics, depth + 1);
 			}
 			else
 			{
 				HelpTopic captured = topic;
-				Rectangle rect = NextRow(50);
-				int indent = depth * 14;
-				C.Round(rect, MobileColors.Row, large: false);
-				C.TextIn(topic.Title, new Rectangle(rect.Left + 14 + indent, rect.Top, rect.Width - 40 - indent, rect.Height), 1.02f, MobileColors.Text);
-				C.DrawGlyph(MobileGlyphs.ChevronRight, new Rectangle(rect.Right - 22, rect.Top + (rect.Height - 16) / 2, 16, 16), MobileColors.TextSecondary);
+				Rectangle rect = NextRow(RowH);
+				int indent = depth * C.Ux(24);
+				C.Panel(rect, MobileColors.Surface, C.Ux(16));
+				C.TextIn(topic.Title, new Rectangle(rect.Left + C.Ux(36) + indent, rect.Top, rect.Width - C.Ux(104) - indent, rect.Height), C.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Text);
+				int cx = rect.Right - C.Ux(48);
+				int cy = rect.Top + rect.Height / 2;
+				float arm = C.Ux(14);
+				float thick = Math.Max(2f, C.Ux(4));
+				C.Line(new Vector2(cx - arm, cy - arm), new Vector2(cx, cy), MobileColors.Muted, thick);
+				C.Line(new Vector2(cx, cy), new Vector2(cx - arm, cy + arm), MobileColors.Muted, thick);
 				C.Hit(rect, delegate
 				{
 					UI.PushPage(new HelpTopicPage(UI, captured));
@@ -1343,7 +1386,7 @@ public sealed class WorkshopPage : MobilePage
 				{
 				}
 				string subtitle = string.IsNullOrEmpty(skillName) ? "" : ("Requires " + skillName + " " + c.RequiredSkillLevel);
-				Rectangle rect = NextRow(56);
+				Rectangle rect = NextRow(RowH);
 				C.ListRow(rect, label, subtitle, null, MobileGlyphs.Workshop, delegate
 				{
 					string materialID = "MATERIALID_NONE";
@@ -1369,7 +1412,7 @@ public sealed class WorkshopPage : MobilePage
 				WorkshopJob job = queue[i];
 				string label = JobName(job);
 				string subtitle = (i == 0 ? "Next" : "Waiting") + (job.Repeat ? " · Repeat" : "");
-				Rectangle rect = NextRow(54);
+				Rectangle rect = NextRow(RowH);
 				C.ListRow(rect, label, subtitle, null, MobileGlyphs.Workshop, null, chevron: false);
 			}
 		}

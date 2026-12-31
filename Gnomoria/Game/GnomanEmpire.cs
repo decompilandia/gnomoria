@@ -644,6 +644,10 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private void DrawDisplayDiagnostics(GameTime gameTime)
 	{
 #if ANDROID
+		if (Environment.GetEnvironmentVariable("GNOMORIA_DEBUG_OVERLAY") != "1")
+		{
+			return;
+		}
 		if (gameTime.TotalGameTime.TotalSeconds > mDiagnosticsUntil || mGuiManager.Manager.Skin.Fonts.Count == 0)
 		{
 			return;

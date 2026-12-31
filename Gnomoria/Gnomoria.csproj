@@ -16,4 +16,12 @@
   <Target Name="UpdateOpenALLinux" AfterTargets="Build" Condition="'$(OS)' == 'Unix'">
     <Copy SourceFiles="$(MSBuildProjectDirectory)/Native/linux-x64/libopenal.so.1" DestinationFiles="$(OutDir)runtimes/linux-x64/native/libopenal.so.1" SkipUnchangedFiles="false" />
   </Target>
+  <Target Name="CopyMobileContent" AfterTargets="Build">
+    <ItemGroup>
+      <MobileFontFiles Include="$(MSBuildProjectDirectory)/Content-src/Fonts/**/*" />
+      <MobileUIFiles Include="$(MSBuildProjectDirectory)/Content-src/UI/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MobileFontFiles)" DestinationFiles="@(MobileFontFiles->'$(OutDir)Content/Fonts/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(MobileUIFiles)" DestinationFiles="@(MobileUIFiles->'$(OutDir)Content/UI/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>
