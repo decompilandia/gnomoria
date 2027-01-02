@@ -79,6 +79,10 @@ public class GameDefs
 
 	private Texture2D mTilesheet;
 
+#if ANDROID
+	private TextureBackup mTilesheetBackup;
+#endif
+
 	private Dictionary<string, MaterialProperty> mMaterialDefs;
 
 	private List<string> mMaterials;
@@ -2136,6 +2140,9 @@ public class GameDefs
 		Color[] data = new Color[4194304];
 		renderTarget2D.GetData(data);
 		mTilesheet.SetData(data);
+#if ANDROID
+		mTilesheetBackup = new TextureBackup(data);
+#endif
 		renderTarget2D.Dispose();
 		foreach (KeyValuePair<string, Texture2D> mSourceTexture in mSourceTextures)
 		{
@@ -2143,6 +2150,17 @@ public class GameDefs
 		}
 		mSourceTextures.Clear();
 	}
+
+#if ANDROID
+	public void RestorePackedTexture()
+	{
+		// Preserve the Texture2D object referenced by maps and sprite controls.
+		if (mTilesheet != null && mTilesheetBackup != null)
+		{
+			mTilesheet.SetData(mTilesheetBackup.GetPixels());
+		}
+	}
+#endif
 
 	private void RenderSprites(SpriteBatch spriteBatch)
 	{

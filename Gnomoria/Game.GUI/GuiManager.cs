@@ -74,7 +74,7 @@ public class GuiManager
 		mRootControl.Anchor = Anchors.All;
 		mUIManager.Add(mRootControl);
 		mRootControl.SendToBack();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	public void Clear()
@@ -99,6 +99,12 @@ public class GuiManager
 			mRootControl.Height = mUIManager.TargetHeight;
 			mRootControl.Width = mUIManager.TargetWidth;
 		}
+#if ANDROID
+		foreach (Control control in mUIManager.Controls)
+		{
+			control.ResetGraphics();
+		}
+#endif
 	}
 
 	private void RootControl_MouseOver(object sender, MouseEventArgs e)

@@ -24,7 +24,7 @@ public class LoadGameMenu : Panel
 		mFallenKingdom = fallenKingdom;
 		CreateControls();
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	protected override void Dispose(bool disposing)
@@ -32,7 +32,7 @@ public class LoadGameMenu : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		}
 	}
 

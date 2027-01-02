@@ -163,7 +163,7 @@ public class NewGameWindow : Panel
 		mControlPanel.Height += mControlPanel.ClientMargins.Bottom + button2.Margins.Bottom;
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 		base.VisibleChanged += delegate
 		{
 			if (Visible)
@@ -394,7 +394,7 @@ public class NewGameWindow : Panel
 		mControlPanel.Height = Math.Min(y, Manager.TargetHeight - 12);
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 		base.VisibleChanged += delegate
 		{
 			if (Visible)
@@ -453,7 +453,7 @@ public class NewGameWindow : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 			mControlPanel = null;
 		}
 	}

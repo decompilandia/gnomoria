@@ -44,7 +44,7 @@ public class PreviewGameWindow : Panel
 #endif
 		mWorldOptions = worldOptions;
 		GnomanEmpire.Instance.GuiManager.Add(this);
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 #if ANDROID
 		LayoutMobile();
 #endif
@@ -55,7 +55,7 @@ public class PreviewGameWindow : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		}
 	}
 

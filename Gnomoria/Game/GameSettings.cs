@@ -572,7 +572,7 @@ public class GameSettings
 		{
 			WriteSettings();
 		}
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	public void ApplyAllChanges()

@@ -33,7 +33,17 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	private GraphicsDeviceManager mGraphics;
 
-	private bool mDeviceIsResetting;
+	// Game-owned controls must receive reset after content reload, on the GL
+	// thread. Android's GraphicsDeviceManager event runs on its reload worker.
+	public event EventHandler GraphicsReset;
+
+	private volatile bool mDeviceIsResetting;
+
+#if ANDROID
+	private int mDisplayChangeRequested;
+
+	private int mGraphicsRestoreRequested;
+#endif
 
 	private SpriteBatch spriteBatch;
 
@@ -118,6 +128,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	private bool mAutoSaveDone;
 
 	private bool mFirstFrameReported;
+
+	private bool mFrameDrawn;
 
 	private int mTraceDrawFrame;
 
@@ -398,6 +410,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			string freezeLogPath = SaveFolderPath() + "freeze.log";
 			string freezeLogMirror = string.IsNullOrEmpty(GamePaths.ExternalLogRoot) ? null : Path.Combine(GamePaths.ExternalLogRoot, "freeze.log");
 			FreezeWatchdog.Start(freezeLogPath, freezeLogMirror);
+			FreezeWatchdog.ExpectEndDraw(mBenchDays <= 0f || mBenchDraw);
 			StartSaveStressThreadIfRequested();
 			GameDiagnostics.ReportStage("inicializando...");
 			mSettings = new GameSettings();
@@ -483,7 +496,37 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		FreezeWatchdog.Stage("Update.waitLock");
 		lock (mStateLock)
 		{
-			UpdateFrame(gameTime);
+			try
+			{
+#if ANDROID
+				if (mDeviceIsResetting)
+				{
+					FreezeWatchdog.Stage("Update.deviceResetting");
+					return;
+				}
+				if (Interlocked.Exchange(ref mGraphicsRestoreRequested, 0) != 0)
+				{
+					FreezeWatchdog.Stage("Update.restoreGraphics");
+					mGameDefs.RestorePackedTexture();
+					GraphicsReset?.Invoke(this, EventArgs.Empty);
+					Game.GUI.Mobile.MobileUI.OnGraphicsReset();
+					mDiagnosticsBackground?.Dispose();
+					ReportDisplayDiagnostics();
+					FreezeWatchdog.Info("custom graphics restored");
+				}
+				if (Interlocked.Exchange(ref mDisplayChangeRequested, 0) != 0)
+				{
+					mSettings.ApplyDisplayChanges();
+					XnaInput.MouseHelper.ConfigureTouchMapping(GraphicsDevice);
+				}
+#endif
+				UpdateFrame(gameTime);
+			}
+			catch (Exception ex)
+			{
+				GameDiagnostics.ReportError(ex);
+				throw;
+			}
 		}
 		long frameEnd = Environment.TickCount64;
 		FreezeWatchdog.Beat();
@@ -1051,6 +1094,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 	}
 
 #if ANDROID
+	public void RequestDisplayChanges()
+	{
+		// Activity callbacks can run before Initialize or on a non-GL thread.
+		Interlocked.Exchange(ref mDisplayChangeRequested, 1);
+	}
+
 	private void OnAndroidActivityPaused(object sender, EventArgs args)
 	{
 		FreezeWatchdog.Stage("lifecycle.pause.wait");
@@ -1131,12 +1180,42 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	protected override void Draw(GameTime gameTime)
 	{
+		mFrameDrawn = false;
 		// Same lock as Update: background/lifecycle snapshot capture must not
 		// read live collections while Draw touches map state (HasBeenDrawn etc).
 		FreezeWatchdog.Stage("Draw.waitLock");
 		lock (mStateLock)
 		{
-			DrawFrame(gameTime);
+			try
+			{
+				DrawFrame(gameTime);
+			}
+			catch (Exception ex)
+			{
+				GameDiagnostics.ReportError(ex);
+				throw;
+			}
+		}
+	}
+
+	protected override void EndDraw()
+	{
+		if (mFrameDrawn)
+		{
+			FreezeWatchdog.Stage("Draw.present");
+		}
+		try
+		{
+			base.EndDraw();
+			if (mFrameDrawn)
+			{
+				FreezeWatchdog.EndDrawCompleted();
+			}
+		}
+		catch (Exception ex)
+		{
+			GameDiagnostics.ReportError(ex);
+			throw;
 		}
 	}
 
@@ -1146,6 +1225,12 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		{
 			return;
 		}
+#if ANDROID
+		if (Volatile.Read(ref mGraphicsRestoreRequested) != 0)
+		{
+			return;
+		}
+#endif
 		if (mBenchDays > 0f && !mBenchDraw)
 		{
 			return;
@@ -1182,12 +1267,9 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 		}
 		catch (Exception ex)
 		{
-			Console.WriteLine(ex.Message);
-			GameDiagnostics.ReportError(ex);
-			base.GraphicsDevice.SetRenderTarget(null);
-			base.GraphicsDevice.Clear(Color.Black);
-			base.Draw(gameTime);
-			return;
+			// Continuing with a failed GUI batch used to present black frames.
+			// The outer boundary persists the full exception before propagating.
+			throw new InvalidOperationException("GUI BeginDraw failed", ex);
 		}
 		base.GraphicsDevice.Clear(Color.Black);
 		if (traceDraw)
@@ -1231,15 +1313,7 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			}
 			catch (Exception ex)
 			{
-				GameDiagnostics.ReportError(ex);
-				Console.WriteLine(ex.Message);
-				try
-				{
-					spriteBatch.End();
-				}
-				catch
-				{
-				}
+				throw new InvalidOperationException("World Draw failed", ex);
 			}
 		}
 		base.Draw(gameTime);
@@ -1276,6 +1350,8 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 			mFirstFrameReported = true;
 			GameDiagnostics.ReportStage("primeiro frame");
 		}
+		mFrameDrawn = true;
+		FreezeWatchdog.DrawCompleted();
 	}
 
 	private void ReportDisplayDiagnostics()
@@ -1930,13 +2006,22 @@ public class GnomanEmpire : Microsoft.Xna.Framework.Game
 
 	private void Graphics_DeviceResetting(object sender, EventArgs e)
 	{
+		FreezeWatchdog.Info("graphics resetting thread=" + Environment.CurrentManagedThreadId);
 		mDeviceIsResetting = true;
 	}
 
 	private void Graphics_DeviceReset(object sender, EventArgs e)
 	{
-		mDeviceIsResetting = false;
+		FreezeWatchdog.Info("graphics reset thread=" + Environment.CurrentManagedThreadId);
+#if ANDROID
+		// The framework raises reset from its reload worker. Restore our
+		// resources only at the next Update, with the GL context current.
+		Interlocked.Exchange(ref mGraphicsRestoreRequested, 1);
+#else
 		ReportDisplayDiagnostics();
+		GraphicsReset?.Invoke(this, e);
+#endif
+		mDeviceIsResetting = false;
 	}
 
 	public static double MappedNormalDistribution(int min, int max, float mean, float deviation)

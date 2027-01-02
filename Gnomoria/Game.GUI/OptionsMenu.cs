@@ -41,7 +41,7 @@ public class OptionsMenu : Panel
 		Add(mMobileBackButton);
 #endif
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 		AddPage("Video", new DisplayOptions(Manager));
 		AddPage("Audio", new AudioOptions(Manager));
 		AddPage("Gameplay", new GameplayOptions(Manager));
@@ -53,7 +53,7 @@ public class OptionsMenu : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 			mTabControl = null;
 			mPanels.Clear();
 		}

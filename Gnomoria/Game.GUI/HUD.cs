@@ -100,7 +100,7 @@ public class HUD : Panel
 #if !ANDROID
 		GnomanEmpire.Instance.GuiManager.Add(this);
 #endif
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	protected override void Dispose(bool disposing)
@@ -108,7 +108,7 @@ public class HUD : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		}
 	}
 

@@ -56,13 +56,13 @@ public class InGameHUD : MenuStack
 		mTask = null;
 		mSaveWhenReady = false;
 		GnomanEmpire.Instance.World.Paused.Changed += OnPauseChanged;
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	public override void Clear()
 	{
 		GnomanEmpire.Instance.World.Paused.Changed -= OnPauseChanged;
-		GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		base.Clear();
 	}
 

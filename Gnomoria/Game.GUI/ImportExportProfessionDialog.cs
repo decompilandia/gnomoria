@@ -27,7 +27,7 @@ public class ImportExportProfessionDialog : Panel
 		mPanels = new List<TabbedWindowPanel>();
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 		AddPage("Import", new ImportProfessionDialog(Manager));
 		AddPage("Export", new ExportProfessionDialog(Manager));
 	}
@@ -37,7 +37,7 @@ public class ImportExportProfessionDialog : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 			mTabControl = null;
 			mPanels.Clear();
 		}

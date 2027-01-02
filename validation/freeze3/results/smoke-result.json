@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/home/hatch/workspace/tools/dotnet/dotnet",
+    "/home/hatch/workspace/gnomoria-port/validation/freeze3/artifacts/desktop/Gnomoria.dll"
+  ],
+  "exit": -6,
+  "seconds": 0.68,
+  "timeout_seconds": 40,
+  "first_frame": false
+}

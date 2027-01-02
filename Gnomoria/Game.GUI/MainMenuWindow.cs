@@ -94,7 +94,7 @@ public class MainMenuWindow : Panel
 		mVersionLabel.Top = ClientHeight - mVersionLabel.Height - mVersionLabel.Margins.Bottom;
 #endif
 		Add(mVersionLabel);
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 #if ANDROID
@@ -223,7 +223,7 @@ public class MainMenuWindow : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		}
 	}
 

@@ -1,0 +1,495 @@
+
+Microsoft.Xna.Framework.Game::EndDraw
+  0000 ldarg.0
+  0001 ldfld Microsoft.Xna.Framework.Game::Platform
+  0006 callvirt Microsoft.Xna.Framework.GamePlatform::Present
+  000b ret
+
+Microsoft.Xna.Framework.AndroidGameActivity::OnPause
+  0000 ldarg.0
+  0001 call Android.App.Activity::OnPause
+  0006 ldarg.0
+  0007 ldsfld Microsoft.Xna.Framework.AndroidGameActivity::Paused
+  000c ldsfld System.EventArgs::Empty
+  0011 call Microsoft.Xna.Framework.EventHelpers::Raise
+  0016 ldarg.0
+  0017 ldfld Microsoft.Xna.Framework.AndroidGameActivity::_orientationListener
+  001c callvirt Android.Views.OrientationEventListener::CanDetectOrientation
+  0021 brfalse.s 0B
+  0023 ldarg.0
+  0024 ldfld Microsoft.Xna.Framework.AndroidGameActivity::_orientationListener
+  0029 callvirt Android.Views.OrientationEventListener::Disable
+  002e ret
+
+Microsoft.Xna.Framework.AndroidGameActivity::OnResume
+  0000 ldarg.0
+  0001 call Android.App.Activity::OnResume
+  0006 ldarg.0
+  0007 ldsfld Microsoft.Xna.Framework.AndroidGameActivity::Resumed
+  000c ldsfld System.EventArgs::Empty
+  0011 call Microsoft.Xna.Framework.EventHelpers::Raise
+  0016 ldarg.0
+  0017 call Microsoft.Xna.Framework.AndroidGameActivity::get_Game
+  001c brfalse.s 62
+  001e ldarg.0
+  001f call Microsoft.Xna.Framework.AndroidGameActivity::get_Game
+  0024 callvirt Microsoft.Xna.Framework.Game::get_Services
+  0029 ldtoken Microsoft.Xna.Framework.IGraphicsDeviceManager
+  002e call System.Type::GetTypeFromHandle
+  0033 callvirt Microsoft.Xna.Framework.GameServiceContainer::GetService
+  0038 castclass Microsoft.Xna.Framework.IGraphicsDeviceManager
+  003d stloc.0
+  003e ldloc.0
+  003f brtrue.s 01
+  0041 ret
+  0042 ldloc.0
+  0043 castclass Microsoft.Xna.Framework.GraphicsDeviceManager
+  0048 callvirt Microsoft.Xna.Framework.GraphicsDeviceManager::ForceSetFullScreen
+  004d ldarg.0
+  004e call Microsoft.Xna.Framework.AndroidGameActivity::get_Game
+  0053 callvirt Microsoft.Xna.Framework.Game::get_Window
+  0058 castclass Microsoft.Xna.Framework.AndroidGameWindow
+  005d callvirt Microsoft.Xna.Framework.AndroidGameWindow::get_GameView
+  0062 callvirt Android.Views.View::RequestFocus
+  0067 pop
+  0068 ldarg.0
+  0069 ldfld Microsoft.Xna.Framework.AndroidGameActivity::_orientationListener
+  006e callvirt Android.Views.OrientationEventListener::CanDetectOrientation
+  0073 brfalse.s 0B
+  0075 ldarg.0
+  0076 ldfld Microsoft.Xna.Framework.AndroidGameActivity::_orientationListener
+  007b callvirt Android.Views.OrientationEventListener::Enable
+  0080 ret
+
+Microsoft.Xna.Framework.AndroidGameActivity::.ctor
+  0000 ldarg.0
+  0001 ldc.i4.1
+  0002 stfld Microsoft.Xna.Framework.AndroidGameActivity::AutoPauseAndResumeMediaPlayer
+  0007 ldarg.0
+  0008 ldc.i4.1
+  0009 stfld Microsoft.Xna.Framework.AndroidGameActivity::RenderOnUIThread
+  000e ldarg.0
+  000f call Android.App.Activity::.ctor
+  0014 ret
+
+Microsoft.Xna.Framework.AndroidGamePlatform::Present
+  0000 ldarg.0
+  0001 call Microsoft.Xna.Framework.GamePlatform::get_Game
+  0006 callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  000b stloc.0
+  000c ldloc.0
+  000d brfalse.s 06
+  000f ldloc.0
+  0010 callvirt Microsoft.Xna.Framework.Graphics.GraphicsDevice::Present
+  0015 ldarg.0
+  0016 ldfld Microsoft.Xna.Framework.AndroidGamePlatform::_gameWindow
+  001b callvirt Microsoft.Xna.Framework.AndroidGameWindow::get_GameView
+  0020 callvirt Microsoft.Xna.Framework.MonoGameAndroidGameView::SwapBuffers
+  0025 leave.s 14
+  0027 stloc.1
+  0028 ldstr Error in swap buffers
+  002d ldloc.1
+  002e callvirt System.Object::ToString
+  0033 call Android.Util.Log::Error
+  0038 pop
+  0039 leave.s 00
+  003b ret
+
+Microsoft.Xna.Framework.AndroidGameWindow::OnUpdateFrame
+  0000 ldarg.0
+  0001 call Microsoft.Xna.Framework.AndroidGameWindow::get_GameView
+  0006 callvirt Microsoft.Xna.Framework.MonoGameAndroidGameView::MakeCurrent
+  000b call Microsoft.Xna.Framework.Threading::Run
+  0010 ldarg.0
+  0011 ldfld Microsoft.Xna.Framework.AndroidGameWindow::_game
+  0016 brfalse 84000000
+  001b ldarg.0
+  001c call Microsoft.Xna.Framework.AndroidGameWindow::get_GameView
+  0021 callvirt Microsoft.Xna.Framework.MonoGameAndroidGameView::get_IsResuming
+  0026 brtrue.s 25
+  0028 ldarg.0
+  0029 ldfld Microsoft.Xna.Framework.AndroidGameWindow::_game
+  002e ldfld Microsoft.Xna.Framework.Game::Platform
+  0033 callvirt Microsoft.Xna.Framework.GamePlatform::get_IsActive
+  0038 brfalse.s 13
+  003a ldsfld Microsoft.Xna.Framework.ScreenReceiver::ScreenLocked
+  003f brtrue.s 0C
+  0041 ldarg.0
+  0042 ldfld Microsoft.Xna.Framework.AndroidGameWindow::_game
+  0047 callvirt Microsoft.Xna.Framework.Game::Tick
+  004c ret
+  004d ldarg.0
+  004e ldfld Microsoft.Xna.Framework.AndroidGameWindow::_game
+  0053 callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  0058 brfalse.s 45
+  005a ldarg.0
+  005b ldfld Microsoft.Xna.Framework.AndroidGameWindow::_game
+  0060 callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  0065 call Microsoft.Xna.Framework.Color::get_Black
+  006a callvirt Microsoft.Xna.Framework.Graphics.GraphicsDevice::Clear
+  006f ldarg.0
+  0070 call Microsoft.Xna.Framework.AndroidGameWindow::get_GameView
+  0075 callvirt Microsoft.Xna.Framework.MonoGameAndroidGameView::get_IsResuming
+  007a brfalse.s 13
+  007c ldarg.0
+  007d ldfld Microsoft.Xna.Framework.AndroidGameWindow::Resumer
+  0082 brfalse.s 0B
+  0084 ldarg.0
+  0085 ldfld Microsoft.Xna.Framework.AndroidGameWindow::Resumer
+  008a callvirt Microsoft.Xna.Framework.IResumeManager::Draw
+  008f ldarg.0
+  0090 ldfld Microsoft.Xna.Framework.AndroidGameWindow::_game
+  0095 ldfld Microsoft.Xna.Framework.Game::Platform
+  009a callvirt Microsoft.Xna.Framework.GamePlatform::Present
+  009f ret
+
+Microsoft.Xna.Framework.MonoGameAndroidGameView::SwapBuffers
+  0000 ldarg.0
+  0001 call Microsoft.Xna.Framework.MonoGameAndroidGameView::EnsureUndisposed
+  0006 ldarg.0
+  0007 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::egl
+  000c ldarg.0
+  000d ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::eglDisplay
+  0012 ldarg.0
+  0013 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::eglSurface
+  0018 callvirt Javax.Microedition.Khronos.Egl.IEGL10::EglSwapBuffers
+  001d brtrue.s 1B
+  001f ldarg.0
+  0020 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::egl
+  0025 callvirt Javax.Microedition.Khronos.Egl.IEGL10::EglGetError
+  002a brtrue.s 0E
+  002c ldarg.0
+  002d ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::lostglContext
+  0032 pop
+  0033 ldarg.0
+  0034 ldc.i4.1
+  0035 stfld Microsoft.Xna.Framework.MonoGameAndroidGameView::lostglContext
+  003a ret
+
+Microsoft.Xna.Framework.MonoGameAndroidGameView::ContextSetInternal
+  0000 ldarg.0
+  0001 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::lostglContext
+  0006 brfalse.s 57
+  0008 ldarg.0
+  0009 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_game
+  000e callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  0013 brfalse.s 4A
+  0015 ldarg.0
+  0016 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_game
+  001b callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  0020 callvirt Microsoft.Xna.Framework.Graphics.GraphicsDevice::Initialize
+  0025 ldarg.0
+  0026 ldc.i4.1
+  0027 call Microsoft.Xna.Framework.MonoGameAndroidGameView::set_IsResuming
+  002c ldarg.0
+  002d ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_gameWindow
+  0032 ldfld Microsoft.Xna.Framework.AndroidGameWindow::Resumer
+  0037 brfalse.s 10
+  0039 ldarg.0
+  003a ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_gameWindow
+  003f ldfld Microsoft.Xna.Framework.AndroidGameWindow::Resumer
+  0044 callvirt Microsoft.Xna.Framework.IResumeManager::LoadContent
+  0049 ldarg.0
+  004a ldftn Microsoft.Xna.Framework.MonoGameAndroidGameView::<ContextSetInternal>b__94_0
+  0050 newobj System.Threading.ParameterizedThreadStart::.ctor
+  0055 newobj System.Threading.Thread::.ctor
+  005a callvirt System.Threading.Thread::Start
+  005f ldarg.0
+  0060 ldsfld System.EventArgs::Empty
+  0065 callvirt Microsoft.Xna.Framework.MonoGameAndroidGameView::OnContextSet
+  006a ret
+
+Microsoft.Xna.Framework.MonoGameAndroidGameView::ContextLostInternal
+  0000 ldarg.0
+  0001 ldsfld System.EventArgs::Empty
+  0006 callvirt Microsoft.Xna.Framework.MonoGameAndroidGameView::OnContextLost
+  000b ldarg.0
+  000c ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_game
+  0011 callvirt Microsoft.Xna.Framework.Game::get_graphicsDeviceManager
+  0016 ldsfld System.EventArgs::Empty
+  001b callvirt Microsoft.Xna.Framework.GraphicsDeviceManager::OnDeviceResetting
+  0020 ldarg.0
+  0021 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_game
+  0026 callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  002b brfalse.s 10
+  002d ldarg.0
+  002e ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_game
+  0033 callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  0038 callvirt Microsoft.Xna.Framework.Graphics.GraphicsDevice::OnDeviceResetting
+  003d ret
+
+Microsoft.Xna.Framework.MonoGameAndroidGameView::<ContextSetInternal>b__94_0
+  0000 ldstr MonoGame
+  0005 ldstr Begin reloading graphics content
+  000a call Android.Util.Log::Debug
+  000f pop
+  0010 call Microsoft.Xna.Framework.Content.ContentManager::ReloadGraphicsContent
+  0015 ldstr MonoGame
+  001a ldstr End reloading graphics content
+  001f call Android.Util.Log::Debug
+  0024 pop
+  0025 ldarg.0
+  0026 ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_game
+  002b callvirt Microsoft.Xna.Framework.Game::get_graphicsDeviceManager
+  0030 ldsfld System.EventArgs::Empty
+  0035 callvirt Microsoft.Xna.Framework.GraphicsDeviceManager::OnDeviceReset
+  003a ldarg.0
+  003b ldfld Microsoft.Xna.Framework.MonoGameAndroidGameView::_game
+  0040 callvirt Microsoft.Xna.Framework.Game::get_GraphicsDevice
+  0045 callvirt Microsoft.Xna.Framework.Graphics.GraphicsDevice::OnDeviceReset
+  004a ldarg.0
+  004b ldc.i4.0
+  004c call Microsoft.Xna.Framework.MonoGameAndroidGameView::set_IsResuming
+  0051 ret
+
+Microsoft.Xna.Framework.Graphics.Texture::PlatformGraphicsDeviceResetting
+  0000 ldarg.0
+  0001 call Microsoft.Xna.Framework.Graphics.Texture::DeleteGLTexture
+  0006 ldarg.0
+  0007 ldnull
+  0008 stfld Microsoft.Xna.Framework.Graphics.Texture::glLastSamplerState
+  000d ret
+
+Microsoft.Xna.Framework.Graphics.Texture2D::PlatformSetDataBody
+  0000 ldarg.0
+  0001 call Microsoft.Xna.Framework.Graphics.Texture2D::get_Width
+  0006 ldarg.0
+  0007 call Microsoft.Xna.Framework.Graphics.Texture2D::get_Height
+  000c ldarg.1
+  000d ldloca.s 00
+  000f ldloca.s 01
+  0011 call Microsoft.Xna.Framework.Graphics.Texture::GetSizeForLevel
+  0016 call TypeSpecification::Get
+  001b stloc.2
+  001c ldarg.2
+  001d ldc.i4.3
+  001e call System.Runtime.InteropServices.GCHandle::Alloc
+  0023 stloc.3
+  0024 ldarg.3
+  0025 ldloc.2
+  0026 mul
+  0027 stloc.s 04
+  0029 ldloca.s 05
+  002b ldloca.s 03
+  002d call System.Runtime.InteropServices.GCHandle::AddrOfPinnedObject
+  0032 stloc.s 07
+  0034 ldloca.s 07
+  0036 call System.IntPtr::ToInt64
+  003b ldloc.s 04
+  003d conv.i8
+  003e add
+  003f call System.IntPtr::.ctor
+  0044 call Microsoft.Xna.Framework.Graphics.GraphicsExtensions::GetBoundTexture2D
+  0049 stloc.s 06
+  004b ldloc.s 06
+  004d ldarg.0
+  004e ldfld Microsoft.Xna.Framework.Graphics.Texture::glTexture
+  0053 beq.s 15
+  0055 ldsfld MonoGame.OpenGL.GL::BindTexture
+  005a ldc.i4 E10D0000
+  005f ldarg.0
+  0060 ldfld Microsoft.Xna.Framework.Graphics.Texture::glTexture
+  0065 callvirt .BindTextureDelegate::Invoke
+  006a ldarg.0
+  006b call Microsoft.Xna.Framework.Graphics.Texture2D::GenerateGLTextureIfRequired
+  0070 ldsfld MonoGame.OpenGL.GL::PixelStore
+  0075 ldc.i4 F50C0000
+  007a ldarg.0
+  007b ldfld Microsoft.Xna.Framework.Graphics.Texture::_format
+  0080 call Microsoft.Xna.Framework.Graphics.GraphicsExtensions::GetSize
+  0085 ldc.i4.8
+  0086 call System.Math::Min
+  008b callvirt .PixelStoreDelegate::Invoke
+  0090 ldarg.0
+  0091 ldfld Microsoft.Xna.Framework.Graphics.Texture::glFormat
+  0096 ldc.i4 A3860000
+  009b bne.un.s 21
+  009d ldsfld MonoGame.OpenGL.GL::CompressedTexImage2D
+  00a2 ldc.i4 E10D0000
+  00a7 ldarg.1
+  00a8 ldarg.0
+  00a9 ldfld Microsoft.Xna.Framework.Graphics.Texture::glInternalFormat
+  00ae ldloc.0
+  00af ldloc.1
+  00b0 ldc.i4.0
+  00b1 ldarg.s 04
+  00b3 ldloc.2
+  00b4 mul
+  00b5 ldloc.s 05
+  00b7 callvirt .CompressedTexImage2DDelegate::Invoke
+  00bc br.s 27
+  00be ldsfld MonoGame.OpenGL.GL::TexImage2D
+  00c3 ldc.i4 E10D0000
+  00c8 ldarg.1
+  00c9 ldarg.0
+  00ca ldfld Microsoft.Xna.Framework.Graphics.Texture::glInternalFormat
+  00cf ldloc.0
+  00d0 ldloc.1
+  00d1 ldc.i4.0
+  00d2 ldarg.0
+  00d3 ldfld Microsoft.Xna.Framework.Graphics.Texture::glFormat
+  00d8 ldarg.0
+  00d9 ldfld Microsoft.Xna.Framework.Graphics.Texture::glType
+  00de ldloc.s 05
+  00e0 callvirt .TexImage2DDelegate::Invoke
+  00e5 ldloc.s 06
+  00e7 ldarg.0
+  00e8 ldfld Microsoft.Xna.Framework.Graphics.Texture::glTexture
+  00ed beq.s 11
+  00ef ldsfld MonoGame.OpenGL.GL::BindTexture
+  00f4 ldc.i4 E10D0000
+  00f9 ldloc.s 06
+  00fb callvirt .BindTextureDelegate::Invoke
+  0100 leave.s 08
+  0102 ldloca.s 03
+  0104 call System.Runtime.InteropServices.GCHandle::Free
+  0109 endfinally
+  010a ret
+
+Microsoft.Xna.Framework.Graphics.Texture2D::PlatformSetDataBody
+  0000 call TypeSpecification::Get
+  0005 stloc.0
+  0006 ldarg.s 04
+  0008 ldc.i4.3
+  0009 call System.Runtime.InteropServices.GCHandle::Alloc
+  000e stloc.1
+  000f ldarg.s 05
+  0011 ldloc.0
+  0012 mul
+  0013 stloc.2
+  0014 ldloca.s 03
+  0016 ldloca.s 01
+  0018 call System.Runtime.InteropServices.GCHandle::AddrOfPinnedObject
+  001d stloc.s 05
+  001f ldloca.s 05
+  0021 call System.IntPtr::ToInt64
+  0026 ldloc.2
+  0027 conv.i8
+  0028 add
+  0029 call System.IntPtr::.ctor
+  002e call Microsoft.Xna.Framework.Graphics.GraphicsExtensions::GetBoundTexture2D
+  0033 stloc.s 04
+  0035 ldloc.s 04
+  0037 ldarg.0
+  0038 ldfld Microsoft.Xna.Framework.Graphics.Texture::glTexture
+  003d beq.s 15
+  003f ldsfld MonoGame.OpenGL.GL::BindTexture
+  0044 ldc.i4 E10D0000
+  0049 ldarg.0
+  004a ldfld Microsoft.Xna.Framework.Graphics.Texture::glTexture
+  004f callvirt .BindTextureDelegate::Invoke
+  0054 ldarg.0
+  0055 call Microsoft.Xna.Framework.Graphics.Texture2D::GenerateGLTextureIfRequired
+  005a ldsfld MonoGame.OpenGL.GL::PixelStore
+  005f ldc.i4 F50C0000
+  0064 ldarg.0
+  0065 ldfld Microsoft.Xna.Framework.Graphics.Texture::_format
+  006a call Microsoft.Xna.Framework.Graphics.GraphicsExtensions::GetSize
+  006f ldc.i4.8
+  0070 call System.Math::Min
+  0075 callvirt .PixelStoreDelegate::Invoke
+  007a ldarg.0
+  007b ldfld Microsoft.Xna.Framework.Graphics.Texture::glFormat
+  0080 ldc.i4 A3860000
+  0085 bne.un.s 35
+  0087 ldsfld MonoGame.OpenGL.GL::CompressedTexSubImage2D
+  008c ldc.i4 E10D0000
+  0091 ldarg.1
+  0092 ldarg.3
+  0093 ldfld Microsoft.Xna.Framework.Rectangle::X
+  0098 ldarg.3
+  0099 ldfld Microsoft.Xna.Framework.Rectangle::Y
+  009e ldarg.3
+  009f ldfld Microsoft.Xna.Framework.Rectangle::Width
+  00a4 ldarg.3
+  00a5 ldfld Microsoft.Xna.Framework.Rectangle::Height
+  00aa ldarg.0
+  00ab ldfld Microsoft.Xna.Framework.Graphics.Texture::glInternalFormat
+  00b0 ldarg.s 06
+  00b2 ldloc.0
+  00b3 mul
+  00b4 ldloc.3
+  00b5 callvirt .CompressedTexSubImage2DDelegate::Invoke
+  00ba br.s 35
+  00bc ldsfld MonoGame.OpenGL.GL::TexSubImage2D
+  00c1 ldc.i4 E10D0000
+  00c6 ldarg.1
+  00c7 ldarg.3
+  00c8 ldfld Microsoft.Xna.Framework.Rectangle::X
+  00cd ldarg.3
+  00ce ldfld Microsoft.Xna.Framework.Rectangle::Y
+  00d3 ldarg.3
+  00d4 ldfld Microsoft.Xna.Framework.Rectangle::Width
+  00d9 ldarg.3
+  00da ldfld Microsoft.Xna.Framework.Rectangle::Height
+  00df ldarg.0
+  00e0 ldfld Microsoft.Xna.Framework.Graphics.Texture::glFormat
+  00e5 ldarg.0
+  00e6 ldfld Microsoft.Xna.Framework.Graphics.Texture::glType
+  00eb ldloc.3
+  00ec callvirt .TexSubImage2DDelegate::Invoke
+  00f1 ldloc.s 04
+  00f3 ldarg.0
+  00f4 ldfld Microsoft.Xna.Framework.Graphics.Texture::glTexture
+  00f9 beq.s 11
+  00fb ldsfld MonoGame.OpenGL.GL::BindTexture
+  0100 ldc.i4 E10D0000
+  0105 ldloc.s 04
+  0107 callvirt .BindTextureDelegate::Invoke
+  010c leave.s 08
+  010e ldloca.s 01
+  0110 call System.Runtime.InteropServices.GCHandle::Free
+  0115 endfinally
+  0116 ret
+
+Microsoft.Xna.Framework.Graphics.Texture2D::PlatformSetData
+  0000 ldsfld TypeSpecification::Action
+  0005 ldloca.s 00
+  0007 initobj TypeSpecification
+  000d ldloca.s 00
+  000f ldarg.0
+  0010 stfld TypeSpecification::texture
+  0015 ldloca.s 00
+  0017 ldarg.1
+  0018 stfld TypeSpecification::level
+  001d ldloca.s 00
+  001f ldarg.2
+  0020 stfld TypeSpecification::data
+  0025 ldloca.s 00
+  0027 ldarg.3
+  0028 stfld TypeSpecification::startIndex
+  002d ldloca.s 00
+  002f ldarg.s 04
+  0031 stfld TypeSpecification::elementCount
+  0036 ldloc.0
+  0037 call Microsoft.Xna.Framework.Threading::BlockOnUIThread<T>
+  003c ret
+
+Microsoft.Xna.Framework.Graphics.Texture2D::PlatformSetData
+  0000 ldsfld TypeSpecification::Action
+  0005 ldloca.s 00
+  0007 initobj TypeSpecification
+  000d ldloca.s 00
+  000f ldarg.0
+  0010 stfld TypeSpecification::texture
+  0015 ldloca.s 00
+  0017 ldarg.1
+  0018 stfld TypeSpecification::level
+  001d ldloca.s 00
+  001f ldarg.2
+  0020 stfld TypeSpecification::arraySlice
+  0025 ldloca.s 00
+  0027 ldarg.3
+  0028 stfld TypeSpecification::rect
+  002d ldloca.s 00
+  002f ldarg.s 04
+  0031 stfld TypeSpecification::data
+  0036 ldloca.s 00
+  0038 ldarg.s 05
+  003a stfld TypeSpecification::startIndex
+  003f ldloca.s 00
+  0041 ldarg.s 06
+  0043 stfld TypeSpecification::elementCount
+  0048 ldloc.0
+  0049 call Microsoft.Xna.Framework.Threading::BlockOnUIThread<T>
+  004e ret

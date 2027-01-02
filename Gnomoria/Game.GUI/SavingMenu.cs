@@ -40,7 +40,7 @@ public class SavingMenu : Panel
 		mControlsPanel.Height = progressBar.Top + progressBar.Height;
 		Center();
 		GnomanEmpire.Instance.GuiManager.Add(this);
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	protected override void Dispose(bool disposing)
@@ -48,7 +48,7 @@ public class SavingMenu : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 			mControlsPanel = null;
 		}
 	}

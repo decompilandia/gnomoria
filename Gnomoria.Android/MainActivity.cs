@@ -72,9 +72,43 @@ namespace Gnomoria.Android
 
 		private string _lastError;
 
+		private Action<string> _stageHandler;
+
+		private Handler _uiHandler;
+
+		private Java.Lang.Runnable _uiHeartbeat;
+
+		private SurfaceView _surfaceView;
+
+		private SurfaceObserver _surfaceObserver;
+
+		private sealed class SurfaceObserver : Java.Lang.Object, ISurfaceHolderCallback
+		{
+			public void SurfaceCreated(ISurfaceHolder holder)
+			{
+				FreezeWatchdog.Info("surface created valid=" + holder.Surface?.IsValid);
+			}
+
+			public void SurfaceChanged(ISurfaceHolder holder, Format format, int width, int height)
+			{
+				FreezeWatchdog.Info($"surface changed valid={holder.Surface?.IsValid} size={width}x{height} format={format}");
+			}
+
+			public void SurfaceDestroyed(ISurfaceHolder holder)
+			{
+				FreezeWatchdog.Info("surface destroyed");
+			}
+		}
+
 		protected override void OnCreate(Bundle bundle)
 		{
 			base.OnCreate(bundle);
+			_uiHandler = new Handler(Looper.MainLooper);
+			_uiHeartbeat = new Java.Lang.Runnable(delegate
+			{
+				FreezeWatchdog.BeatUi();
+				_uiHandler.PostDelayed(_uiHeartbeat, 500);
+			});
 			Game.GUI.Mobile.MobileUI.TextInputHandler = delegate(string initial, Action<string> done)
 			{
 				NativeTextInput.Show(this, "Kingdom Name", initial, done);
@@ -96,7 +130,7 @@ namespace Gnomoria.Android
 			_root.AddView(_status, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
 			SetContentView(_root);
 
-			GameDiagnostics.Stage = delegate(string message)
+			_stageHandler = delegate(string message)
 			{
 				Log.Info(Tag, "[stage] " + message);
 				RunOnUiThread(delegate
@@ -109,6 +143,7 @@ namespace Gnomoria.Android
 					ShowStatus(message);
 				});
 			};
+			GameDiagnostics.Stage = _stageHandler;
 			GameDiagnostics.Error = OnGameError;
 
 			// MonoGame Android: criar a View, instalar conteudo e chamar Run
@@ -118,8 +153,40 @@ namespace Gnomoria.Android
 
 		protected override void OnResume()
 		{
+			FreezeWatchdog.SetBackground(false);
 			base.OnResume();
+			_uiHandler.RemoveCallbacks(_uiHeartbeat);
+			_uiHandler.Post(_uiHeartbeat);
 			StartGame();
+		}
+
+		protected override void OnPause()
+		{
+			_uiHandler.RemoveCallbacks(_uiHeartbeat);
+			base.OnPause();
+			// Do not suppress stalls while base.OnPause is still waiting on
+			// the game loop or taking its lifecycle save snapshot.
+			FreezeWatchdog.SetBackground(true);
+		}
+
+		protected override void OnDestroy()
+		{
+			_surfaceView?.Holder.RemoveCallback(_surfaceObserver);
+			_surfaceObserver?.Dispose();
+			_uiHandler.RemoveCallbacks(_uiHeartbeat);
+			_uiHeartbeat.Dispose();
+			_uiHandler.Dispose();
+			AndroidEnvironment.UnhandledExceptionRaiser -= OnUnhandledException;
+			AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
+			if (GameDiagnostics.Stage == _stageHandler)
+			{
+				GameDiagnostics.Stage = null;
+			}
+			if (GameDiagnostics.Error == OnGameError)
+			{
+				GameDiagnostics.Error = null;
+			}
+			base.OnDestroy();
 		}
 
 		public override void OnConfigurationChanged(global::Android.Content.Res.Configuration newConfig)
@@ -189,7 +256,7 @@ namespace Gnomoria.Android
 		private void OnUnhandledException(object sender, RaiseThrowableEventArgs args)
 		{
 			Log.Error(Tag, "unhandled: " + args.Exception);
-			args.Handled = true;
+			FreezeWatchdog.ReportException(args.Exception);
 			OnGameError(args.Exception);
 		}
 
@@ -198,6 +265,7 @@ namespace Gnomoria.Android
 			Log.Error(Tag, "domain unhandled: " + args.ExceptionObject);
 			if (args.ExceptionObject is Exception exception)
 			{
+				FreezeWatchdog.ReportException(exception);
 				OnGameError(exception);
 			}
 		}
@@ -207,8 +275,7 @@ namespace Gnomoria.Android
 			AndroidDisplay.Capture(this);
 			if (_game != null)
 			{
-				_game.Settings.ApplyDisplayChanges();
-				XnaInput.MouseHelper.ConfigureTouchMapping(_game.GraphicsDevice);
+				_game.RequestDisplayChanges();
 				return;
 			}
 			try
@@ -221,6 +288,12 @@ namespace Gnomoria.Android
 				if (view == null)
 				{
 					throw new InvalidOperationException("MonoGame game view nao encontrado nos Services");
+				}
+				_surfaceView = view as SurfaceView;
+				if (_surfaceView != null)
+				{
+					_surfaceObserver = new SurfaceObserver();
+					_surfaceView.Holder.AddCallback(_surfaceObserver);
 				}
 				ShowStatus("Gnomoria: setcontentview...");
 				view.LayoutParameters = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);

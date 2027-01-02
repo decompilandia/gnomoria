@@ -112,14 +112,14 @@ public class PauseMenu : Panel
 #endif
 		Center();
 		GnomanEmpire.Instance.GuiManager.Add(this);
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	protected override void Dispose(bool disposing)
 	{
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		}
 		mSavingMenu = null;
 		base.Dispose(disposing);

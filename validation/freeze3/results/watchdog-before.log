@@ -1,0 +1,19 @@
+PASS atlas roundtrip pixels=0
+PASS atlas second restore pixels=0
+PASS atlas roundtrip pixels=1
+PASS atlas second restore pixels=1
+PASS atlas roundtrip pixels=33
+PASS atlas second restore pixels=33
+PASS atlas roundtrip pixels=1024
+PASS atlas second restore pixels=1024
+PASS atlas roundtrip pixels=4194304
+PASS atlas second restore pixels=4194304
+PASS healthy Update/EndDraw/UI has no stall
+FAIL full exception persists with game-thread stage even if overlay fails
+FAIL exception mirrored externally
+FAIL Update alive and EndDraw stopped
+FAIL UI alive and Update stopped
+FAIL Update alive and UI stopped
+FAIL background suspension has no false stall
+PASS managed lifecycle stress seconds=0 rounds=0
+RESULT failures=6

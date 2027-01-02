@@ -9,8 +9,8 @@ namespace Game;
 
 /// <summary>
 /// Lightweight always-on hang watchdog. Normal frames cost only a volatile
-/// stage write and a heartbeat tick. If the game thread stops ticking for
-/// more than a second the background thread records the stalled stage, and
+/// stage write and heartbeat ticks. If Update, EndDraw or the Android
+/// UI stops for two seconds the background thread records the stalled stage, and
 /// when the frame finally returns the caller dumps the managed stack to
 /// freeze.log. Also logs single operations that exceed SlowOperationMs.
 /// </summary>
@@ -34,6 +34,24 @@ public static class FreezeWatchdog
 
 	private static long sLastHeartbeat;
 
+	private static long sLastEndDraw;
+
+	private static long sUpdates;
+
+	private static long sEndDraws;
+
+	private static long sDraws;
+
+	private static long sLastUiHeartbeat;
+
+	private static volatile bool sMonitorUi;
+
+	private static volatile bool sMonitorEndDraw = true;
+
+	private static int sGameThreadId;
+
+	private static volatile bool sInBackground;
+
 	private static long sLastStageTick;
 
 	private static long sLastStallLog;
@@ -55,6 +73,8 @@ public static class FreezeWatchdog
 		EnsureDirectory(logPath);
 		EnsureDirectory(sMirrorPath);
 		sLastHeartbeat = Environment.TickCount64;
+		sLastEndDraw = sLastHeartbeat;
+		sGameThreadId = Environment.CurrentManagedThreadId;
 		Interlocked.Exchange(ref sLastStageTick, sLastHeartbeat);
 		sStage = "boot";
 		sPreviousStage = "boot";
@@ -66,7 +86,7 @@ public static class FreezeWatchdog
 			Name = "FreezeWatchdog"
 		};
 		sThread.Start();
-		Write("watchdog started path=" + logPath + (sMirrorPath != null ? " mirror=" + sMirrorPath : ""));
+		Write("watchdog started gameThread=" + sGameThreadId + " path=" + logPath + (sMirrorPath != null ? " mirror=" + sMirrorPath : ""));
 	}
 
 	public static void SetStats(string stats)
@@ -121,7 +141,7 @@ public static class FreezeWatchdog
 
 	public static void Stage(string stage)
 	{
-		if (!sRunning)
+		if (!sRunning || Environment.CurrentManagedThreadId != sGameThreadId)
 		{
 			return;
 		}
@@ -146,7 +166,53 @@ public static class FreezeWatchdog
 
 	public static void Beat()
 	{
-		sLastHeartbeat = Environment.TickCount64;
+		Interlocked.Exchange(ref sLastHeartbeat, Environment.TickCount64);
+		Interlocked.Increment(ref sUpdates);
+	}
+
+	// This measures the framework call returning. MonoGame Android catches
+	// swap errors internally, so it is not proof that EGL displayed a frame.
+	public static void EndDrawCompleted()
+	{
+		Interlocked.Exchange(ref sLastEndDraw, Environment.TickCount64);
+		Interlocked.Increment(ref sEndDraws);
+	}
+
+	public static void DrawCompleted()
+	{
+		Interlocked.Increment(ref sDraws);
+	}
+
+	public static void ExpectEndDraw(bool expected)
+	{
+		sMonitorEndDraw = expected;
+		Interlocked.Exchange(ref sLastEndDraw, Environment.TickCount64);
+	}
+
+	public static void BeatUi()
+	{
+		Interlocked.Exchange(ref sLastUiHeartbeat, Environment.TickCount64);
+		sMonitorUi = true;
+	}
+
+	public static void SetBackground(bool background)
+	{
+		sInBackground = background;
+		if (!background)
+		{
+			// A normal suspended app is not a hang. Give the resumed loop a
+			// full threshold before diagnosing either Update or EndDraw.
+			long now = Environment.TickCount64;
+			Interlocked.Exchange(ref sLastHeartbeat, now);
+			Interlocked.Exchange(ref sLastEndDraw, now);
+			Interlocked.Exchange(ref sLastUiHeartbeat, now);
+		}
+		Info("lifecycle background=" + background);
+	}
+
+	public static void ReportException(Exception exception)
+	{
+		Write($"[exception] stage={sStage} previous={sPreviousStage} thread={Environment.CurrentManagedThreadId}\n{exception}");
 	}
 
 	public static void FrameGap(long gapMs, string where)
@@ -232,6 +298,8 @@ public static class FreezeWatchdog
 				Thread.Sleep(500);
 				long now = Environment.TickCount64;
 				long gap = now - Interlocked.Read(ref sLastHeartbeat);
+				long endDrawGap = now - Interlocked.Read(ref sLastEndDraw);
+				long uiGap = sMonitorUi ? now - Interlocked.Read(ref sLastUiHeartbeat) : 0L;
 				if (now - lastHeartbeatLog >= 5000L)
 				{
 					lastHeartbeatLog = now;
@@ -259,16 +327,17 @@ public static class FreezeWatchdog
 					catch
 					{
 					}
-					Write($"[watchdog] heartbeat stage={sStage} previous={sPreviousStage} stageAge={stageAge}ms gap={gap}ms rss={rssMb}MB gc={gcMb}MB gcCounts={gen0}/{gen1}/{gen2} {sStats}");
+					Write($"[watchdog] heartbeat stage={sStage} previous={sPreviousStage} stageAge={stageAge}ms gap={gap}ms endDrawGap={endDrawGap}ms uiGap={uiGap}ms updates={Interlocked.Read(ref sUpdates)} draws={Interlocked.Read(ref sDraws)} endDraws={Interlocked.Read(ref sEndDraws)} background={sInBackground} rss={rssMb}MB gc={gcMb}MB gcCounts={gen0}/{gen1}/{gen2} {sStats}");
 				}
-				if (gap >= StallThresholdMs)
+				if (!sInBackground && (gap >= StallThresholdMs || (sMonitorEndDraw && endDrawGap >= StallThresholdMs) || uiGap >= StallThresholdMs))
 				{
 					long lastLog = Interlocked.Read(ref sLastStallLog);
 					if (now - lastLog >= StallThresholdMs)
 					{
 						Interlocked.Exchange(ref sLastStallLog, now);
 						long stageAge = now - Interlocked.Read(ref sLastStageTick);
-						Write($"[watchdog] STALL game thread quiet {gap}ms stage={sStage} previous={sPreviousStage} stageAge={stageAge}ms {sStats}");
+						string stalled = uiGap >= StallThresholdMs ? "UI" : (gap >= StallThresholdMs ? "Update" : "EndDraw");
+						Write($"[watchdog] STALL {stalled} updateGap={gap}ms endDrawGap={endDrawGap}ms uiGap={uiGap}ms stage={sStage} previous={sPreviousStage} stageAge={stageAge}ms {sStats}");
 					}
 				}
 			}

@@ -23,6 +23,7 @@ public static class GameDiagnostics
 
 	public static void ReportError(Exception exception)
 	{
+		FreezeWatchdog.ReportException(exception);
 		try
 		{
 			Error?.Invoke(exception);

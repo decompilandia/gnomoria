@@ -2013,6 +2013,21 @@ public class Control : Component
 		}
 	}
 
+#if ANDROID
+	internal void ResetGraphics()
+	{
+		// Cached control targets are generated resources too. A clean control
+		// would otherwise keep sampling its lost target without repainting it.
+		target?.Dispose();
+		target = null;
+		invalidated = true;
+		foreach (Control child in controls)
+		{
+			child.ResetGraphics();
+		}
+	}
+#endif
+
 	public virtual void BringToFront()
 	{
 		if (Manager != null)

@@ -116,7 +116,7 @@ public class ModWindow : Panel
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		PopulateModBoxes(comboBox);
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	private bool IsBaseMod(ModInfo modInfo)
@@ -333,7 +333,7 @@ public class ModWindow : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		}
 	}
 

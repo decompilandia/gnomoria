@@ -220,6 +220,14 @@ public sealed class MobileUI
 		}
 		return sInstance.OnBackPressed();
 	}
+
+	public static void OnGraphicsReset()
+	{
+		// Recreate generated textures and file-loaded fonts without losing
+		// the open page, pause state, or the player's current selection.
+		sInstance?.ResetGraphics();
+	}
+
 	private void ResetGraphics()
 	{
 		if (mCanvas != null)

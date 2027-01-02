@@ -27,7 +27,7 @@ public class ImportExportMilitaryDialog : Panel
 		mPanels = new List<TabbedWindowPanel>();
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 		AddPage("Import", new ImportMilitaryDialog(Manager));
 		AddPage("Export", new ExportMilitaryDialog(Manager));
 	}
@@ -37,7 +37,7 @@ public class ImportExportMilitaryDialog : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 			mTabControl = null;
 			mPanels.Clear();
 		}

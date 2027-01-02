@@ -685,7 +685,7 @@ public class AdvancedSetupWindow : Panel
 		loweredPanel.Height = button6.Top - button6.Margins.Top - loweredPanel.Top - loweredPanel.Margins.Bottom;
 		GnomanEmpire.Instance.GuiManager.Add(this);
 		CenterPanel();
-		GnomanEmpire.Instance.Graphics.DeviceReset += Graphics_DeviceReset;
+		GnomanEmpire.Instance.GraphicsReset += Graphics_DeviceReset;
 	}
 
 	private List<ModInfo> BuildModInfo()
@@ -777,7 +777,7 @@ public class AdvancedSetupWindow : Panel
 		base.Dispose(disposing);
 		if (disposing)
 		{
-			GnomanEmpire.Instance.Graphics.DeviceReset -= Graphics_DeviceReset;
+			GnomanEmpire.Instance.GraphicsReset -= Graphics_DeviceReset;
 		}
 	}
 

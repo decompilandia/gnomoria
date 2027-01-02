@@ -10,6 +10,7 @@ using Android.Text.Method;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
+using Game;
 
 namespace Gnomoria.Android
 {
@@ -92,6 +93,13 @@ namespace Gnomoria.Android
 			UpdateProgress("extraindo dados ", 100, done, total, path);
 		}
 
+		protected override void OnDestroy()
+		{
+			AndroidEnvironment.UnhandledExceptionRaiser -= OnUnhandledException;
+			AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
+			base.OnDestroy();
+		}
+
 		private void OnAudioProgress(int done, int total, string path)
 		{
 			UpdateProgress("extraindo audio ", 250, done, total, path);
@@ -137,7 +145,7 @@ namespace Gnomoria.Android
 		private void OnUnhandledException(object sender, RaiseThrowableEventArgs args)
 		{
 			Log.Error(Tag, "unhandled: " + args.Exception);
-			args.Handled = true;
+			FreezeWatchdog.ReportException(args.Exception);
 			OnGameError(args.Exception);
 		}
 
@@ -146,6 +154,7 @@ namespace Gnomoria.Android
 			Log.Error(Tag, "domain unhandled: " + args.ExceptionObject);
 			if (args.ExceptionObject is Exception exception)
 			{
+				FreezeWatchdog.ReportException(exception);
 				OnGameError(exception);
 			}
 		}

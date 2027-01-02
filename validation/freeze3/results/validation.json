@@ -1,0 +1,37 @@
+{
+  "base": "57214ec",
+  "source_version": "0.7.2",
+  "managed_compiler": "Roslyn 8.0.428, optimize+, not full Release targets",
+  "game_sources_sha256": "8d4298243e0edb46850e11321b726f65d24fb5eced3d78b8c5e699a55e473e83",
+  "assemblies": [
+    {
+      "assembly": "desktop/gnomorialib.dll",
+      "compile_exit": 0,
+      "sha256": "83c0f49fbcd72b3291aebd58a498b70609c653c801dd9581d8ef0c1d2b20ce06"
+    },
+    {
+      "assembly": "desktop/Gnomoria.dll",
+      "compile_exit": 0,
+      "sha256": "a97d6fbe4c79877505a1bd890939dcefccaff726b3b5bae257a1b77f1518bb81"
+    },
+    {
+      "assembly": "android/gnomorialib.dll",
+      "compile_exit": 0,
+      "sha256": "856fb3f496e698f3e0f057eff49b6fff0cbd0e7ace2f2236493a16b7e9c18b62"
+    },
+    {
+      "assembly": "android/Gnomoria.dll",
+      "compile_exit": 0,
+      "sha256": "56adf1d7ccfc5837de3784146144850494fe645428150c9847bb8ba14e1ae51d"
+    }
+  ],
+  "watchdog_before_failures": 6,
+  "watchdog_after_failures": 0,
+  "diagnostic_stress_seconds": 180,
+  "diagnostic_stress_rounds": 878,
+  "gameplay_stress_verified": false,
+  "save_load_verified": false,
+  "real_context_loss_verified": false,
+  "apk_generated": false,
+  "main_repo_git_add_error": "Unable to create .git/index.lock: Read-only file system"
+}
