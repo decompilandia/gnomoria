@@ -1,0 +1,509 @@
+[
+  {
+    "ID": "MINE_SOFT",
+    "IntroList": [],
+    "Loop": null,
+    "ShuffeList": [
+      "Mine/MineSoft1",
+      "Mine/MineSoft2"
+    ],
+    "missing": []
+  },
+  {
+    "ID": "MINE_HARD",
+    "IntroList": [],
+    "Loop": null,
+    "ShuffeList": [
+      "Mine/MineHard1",
+      "Mine/MineHard2",
+      "Mine/MineHard3",
+      "Mine/MineHard4"
+    ],
+    "missing": []
+  },
+  {
+    "ID": "FELL_TREE",
+    "IntroList": [],
+    "Loop": null,
+    "ShuffeList": [
+      "FellTree/Chop1",
+      "FellTree/Chop2"
+    ],
+    "missing": []
+  },
+  {
+    "ID": "FELL_TREE_END",
+    "IntroList": [
+      "FellTree/FellTree1",
+      "FellTree/FellTree2"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "CUT_CLIPPING",
+    "IntroList": [],
+    "Loop": null,
+    "ShuffeList": [
+      "CutClipping/CutClipping1",
+      "CutClipping/CutClipping2"
+    ],
+    "missing": []
+  },
+  {
+    "ID": "PLANT_TREE_END",
+    "IntroList": [
+      "PlantTree/PlantTreeEnd1",
+      "PlantTree/PlantTreeEnd2"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "FARM",
+    "IntroList": [],
+    "Loop": null,
+    "ShuffeList": [
+      "Farm/Farm1",
+      "Farm/Farm2"
+    ],
+    "missing": []
+  },
+  {
+    "ID": "FORAGE",
+    "IntroList": [],
+    "Loop": null,
+    "ShuffeList": [
+      "Forage/Forage1",
+      "Forage/Forage2",
+      "Forage/Forage3"
+    ],
+    "missing": []
+  },
+  {
+    "ID": "FORAGE_END",
+    "IntroList": [
+      "Forage/ForageEnd1"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLACKSMITH_WORKSHOP",
+    "IntroList": [
+      "Workshop/BlacksmithWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "CLOTH_WORKSHOP",
+    "IntroList": [
+      "Workshop/ClothWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "CRUDE_WORKSHOP",
+    "IntroList": [
+      "Workshop/CrudeWorkbench"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "DRINK_WORKSHOP",
+    "IntroList": [
+      "Workshop/DrinkWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "FOOD_WORKSHOP",
+    "IntroList": [
+      "Workshop/FoodWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "FURNACE_WORKSHOP",
+    "IntroList": [
+      "Workshop/FurnaceWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "GEM_WORKSHOP",
+    "IntroList": [
+      "Workshop/GemWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "LEATHERWORKER_WORKSHOP",
+    "IntroList": [
+      "Workshop/LeatherworkerWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "MARKETSTALL_WORKSHOP",
+    "IntroList": [
+      "Workshop/MarketStallWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "MECHANISM_WORKSHOP",
+    "IntroList": [
+      "Workshop/MechanismWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "STONE_WORKSHOP",
+    "IntroList": [
+      "Workshop/StoneWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "WOOD_WORKSHOP",
+    "IntroList": [
+      "Workshop/WoodWorkshop"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "DODGE",
+    "IntroList": [
+      "Combat/Dodge"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "MISS",
+    "IntroList": [
+      "Combat/Miss"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PARRY",
+    "IntroList": [
+      "Combat/Parry"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLOCK",
+    "IntroList": [
+      "Combat/Block"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "FALL_DOWN",
+    "IntroList": [
+      "Combat/FallDown"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "KNOCK_BACK",
+    "IntroList": [
+      "Combat/KnockBack"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLEEDING",
+    "IntroList": [],
+    "Loop": null,
+    "ShuffeList": [
+      "Combat/Bleeding"
+    ],
+    "missing": []
+  },
+  {
+    "ID": "SEVER_LIMB",
+    "IntroList": [
+      "Combat/SeverLimb"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "DROP_WEAPON",
+    "IntroList": [
+      "Combat/DropWeapon"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "CROSSBOW_FIRE",
+    "IntroList": [
+      "Combat/FireCrossbow"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PISTOL_FIRE",
+    "IntroList": [
+      "Combat/FirePistol"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLUNDERBUSS_FIRE",
+    "IntroList": [
+      "Combat/FireBlunderbuss"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLUNT_FLESH",
+    "IntroList": [
+      "Combat/BluntFlesh"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLUNT_HIDE",
+    "IntroList": [
+      "Combat/BluntFlesh"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLUNT_METAL",
+    "IntroList": [
+      "Combat/BluntMetal"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLUNT_WOOD",
+    "IntroList": [
+      "Combat/BluntWood"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "SLASH_FLESH",
+    "IntroList": [
+      "Combat/SlashFlesh"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "SLASH_HIDE",
+    "IntroList": [
+      "Combat/SlashFlesh"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "SLASH_METAL",
+    "IntroList": [
+      "Combat/SlashMetal"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "SLASH_WOOD",
+    "IntroList": [
+      "Combat/SlashWood"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PIERCE_FLESH",
+    "IntroList": [
+      "Combat/PierceFlesh"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PIERCE_HIDE",
+    "IntroList": [
+      "Combat/PierceFlesh"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PIERCE_METAL",
+    "IntroList": [
+      "Combat/PierceMetal"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PIERCE_WOOD",
+    "IntroList": [
+      "Combat/PierceWood"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "LEVER_PULL",
+    "IntroList": [
+      "Mechanism/Lever"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PRESSURE_PLATE_TRIGGER",
+    "IntroList": [
+      "Mechanism/PressurePlate"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "BLADE_TRAP_TRIGGER",
+    "IntroList": [
+      "Mechanism/BladeTrap"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "HATCH_OPEN",
+    "IntroList": [
+      "Mechanism/HatchOpen"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "HATCH_CLOSE",
+    "IntroList": [
+      "Mechanism/HatchClose"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "MECHANICAL_WALL_OPEN",
+    "IntroList": [
+      "Mechanism/MechanicalWallOpen"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "MECHANICAL_WALL_CLOSE",
+    "IntroList": [
+      "Mechanism/MechanicalWallClose"
+    ],
+    "Loop": null,
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "PUMP_RUNNING",
+    "IntroList": [],
+    "Loop": "Mechanism/Pump",
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "HAND_CRANK_RUNNING",
+    "IntroList": [],
+    "Loop": "Mechanism/HandCrank",
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "WINDMILL_RUNNING",
+    "IntroList": [],
+    "Loop": "Mechanism/WindMill",
+    "ShuffeList": [],
+    "missing": []
+  },
+  {
+    "ID": "STEAM_ENGINE_RUNNING",
+    "IntroList": [],
+    "Loop": "Mechanism/SteamEngineLoop",
+    "ShuffeList": [],
+    "missing": []
+  }
+]

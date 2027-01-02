@@ -1,0 +1,78 @@
+Audio Engine Driver: FNA AudioDevice
+[audio] CreateSFX 'missing' missing file: /home/hatch/workspace/gnomoria-port/validation/audio-a15/artifacts/after/content/Audio/SFX/missing.wav
+PASS next sound missing, camera visible=True
+Audio Engine Driver: FNA AudioDevice
+[audio] CreateSFX 'missing' missing file: /home/hatch/workspace/gnomoria-port/validation/audio-a15/artifacts/after/content/Audio/SFX/missing.wav
+PASS next sound missing, camera visible=False
+Audio Engine Driver: FNA AudioDevice
+[audio] CreateSFX 'present' unavailable: state=2 (0=initializing, 1=ready, 2=disabled)
+PASS next sound unavailable after backend disabled
+Audio Engine Driver: FNA AudioDevice
+PASS intro-only event completes without empty shuffle
+Audio Engine Driver: FNA AudioDevice
+PASS empty event is silent
+Audio Engine Driver: FNA AudioDevice
+PASS empty loop falls through to shuffle
+Audio Engine Driver: FNA AudioDevice
+PASS intro transitions to playing loop
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS engine cleanup before event update
+Audio Engine Driver: FNA AudioDevice
+PASS missing and null event IDs are silent
+Audio Engine Driver: FNA AudioDevice
+PASS catalog exceptions propagate
+Audio Engine Driver: FNA AudioDevice
+[audio] CreateSFX 'late' missing file: /home/hatch/workspace/gnomoria-port/validation/audio-a15/artifacts/after/content/Audio/SFX/late.wav
+PASS missing file reason persisted once, late file retried
+Audio Engine Driver: FNA AudioDevice
+[audio] disabled at CreateSFX 'present': System.InvalidOperationException: backend failure
+   at Microsoft.Xna.Framework.Audio.SoundEffect.FromStream(Stream stream)
+   at IrrKlang.ISoundEngine.Play2D(String path, Boolean loop, Boolean pause)
+   at Game.AudioManager.CreateSFX(String sfxName, Vector3 position)
+PASS backend exception persists stack and disables audio
+Audio Engine Driver: FNA AudioDevice
+[audio] CreateSFX 'present' unavailable: state=0 (0=initializing, 1=ready, 2=disabled)
+PASS unavailable backend reason deduplicated
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS end-of-song fade uses 2.5s after initial fade=0
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS end-of-song fade uses 2.5s after initial fade=0.25
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS end-of-song fade uses 2.5s after initial fade=5
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS fade stops at exact zero
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+[audio] PlaySong day0 length=10000ms
+PASS new song clears old fade
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS zero fade-out stops immediately
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS missing next song leaves null safely
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS missing replacement song on style change
+PASS ISound clamps invalid volumes
+Audio Engine Driver: FNA AudioDevice
+PASS volume configuration normalized
+PASS Dispose and public sound access after cleanup
+PASS stream Dispose idempotent
+PASS zero duration position is zero
+Audio Engine Driver: FNA AudioDevice
+PASS WAV duration includes whole seconds
+Audio Engine Driver: FNA AudioDevice
+PASS 161 queued jobs reserve no voices; only two active
+Audio Engine Driver: FNA AudioDevice
+PASS pause and stop release voice, resume works after engine cleanup
+Audio Engine Driver: FNA AudioDevice
+PASS 400 job pause resume cycles stay below voice limit
+Audio Engine Driver: FNA AudioDevice
+PASS WAV handles do not allocate streaming decoder buffer
+TOTAL failures=0

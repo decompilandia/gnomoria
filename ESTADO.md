@@ -1,3 +1,75 @@
+# Retomada A15 — áudio (2027-01-02) — estado vigente
+
+**Concluído no checkout: correções de áudio e validação prontas para commit/build externo.** Regressão final **31/31 passou**; base `4648ce6` teve 27 falhas/4 passes. Quatro compilações gerenciadas desktop/Android passaram após as últimas mudanças. Nenhum APK novo; teste físico no A15 pendente. Git bloqueado por EROFS; HEAD/índice não alterados. Detalhes e comandos em `validation/audio-a15/README.md` e resultados em `validation/audio-a15/results/summary.json`. As seções numeradas abaixo registram a evolução; esta abertura e o passo final prevalecem sobre resultados intermediários/histórico anterior.
+
+## Passo 1 — evidência lida e investigação em andamento
+
+Usuário testou v0.7.2 no Galaxy A15: primeiro crash após gerar mapa; segundo após jogar. Lidas integralmente as 369 linhas de `validation/freeze-a15-20270102.log`, ESTADO.md e ORQUESTRADOR.md. HEAD inicial `4648ce6`; checkout sem alterações rastreadas; briefing e log do aparelho não rastreados preservados.
+
+O log contém dois crashes: às 01:57:56 `ArgumentOutOfRangeException` em `ISound.Volume <- AudioManager.UpdateSongs`; após novo processo às 01:58:01, às 02:00:39 `NullReferenceException` em `SFXEvent.Update <- Job.UpdateSFX`. Antes disso há saves síncronos de 3240/2500 ms que voltam a progredir. Sem evidência de que esses dois crashes sejam perda de contexto GL.
+
+Confirmado no fonte: `Update` valida mSFX antes de `PlayNext`, que pode substituí-lo por null. `CreateSFX` retorna null com áudio indisponível, arquivo ausente ou erro capturado no backend. Falta verificar eventos reais, nomes de arquivos, extração e listas vazias. Fade final arma timer de 2,5 s sem atualizar mFadeTime, podendo extrapolar volume. Próximo passo: reproduções isoladas e correção de áudio, sem reintroduzir captura global de exceções.
+
+Sem crontab instalado; watchdog próprio desta tarefa será processo local limitado a 1 hora, monitorando atualização deste arquivo e persistindo alerta após 180 s sem progresso. Será encerrado e removido ao final. Sem outro agente iniciado. Builds Release previamente bloqueados não serão repetidos sem evidência de mudança; compilações gerenciadas e regressão focada serão tentadas. Se Git continuar somente leitura, deixar diff/estado prontos para commit externo, conforme autorizado.
+
+## Passo 2 — auditoria dos dados e do backend concluída
+
+Leitura real do XNB com ContentManager/MonoGame, sem render/áudio: 56 eventos; todas as referências WAV existem, com capitalização correta, no conteúdo local. Nenhum Loop vazio; 52 Loops nulos. Muitos eventos são apenas Intro (incluindo oficinas), sem Loop/Shuffle: isso é válido e deve encerrar depois da Intro, não indexar Shuffle vazia. Eventos de mineração/agricultura/corte usam Shuffle não vazia. O log do aparelho não inclui nome do evento nem motivo do retorno null: não é possível afirmar se houve asset ausente na extração privada ou exceção do backend. Vamos registrar esses motivos no freeze.log, sem confundir ausência esperada com exceção fatal. Extração Android já publica arquivos por .part + rename e ocorre em background: arquivo temporariamente ausente é possível; pacote local não prova estado extraído no aparelho.
+
+Auditoria de ISound: Dispose repetido desreferencia sfi nulo; PlayPosition sem duração usa módulo por zero; duração WAV usa Duration.Milliseconds em vez de TotalMilliseconds. No fade final, mFadeTime pode continuar zero (música sem fade inicial), tornando volume infinito; fim exato com timer zero também deixa música continuar. Correções focadas e regressão reproduzível serão preparadas. Tentativa de git add confirmou EROFS no index.lock; não serão repetidas tentativas idênticas de commit.
+
+## Passo 3 — correções aplicadas, validação em preparo
+
+Diff implementado: SFXEvent revalida mSFX depois da troca e encerra Intro sem continuação; Loop vazio é tratado como ausente. AudioManager corrige duração do fade final, encerra no limite exato, limpa fade antigo ao começar música e aceita fade-out imediato. ISound limita volume ao contrato MonoGame, torna Dispose idempotente e protege PlayPosition sem som/duração; engine usa TotalMilliseconds na duração WAV. Configuração de volume também normalizada.
+
+Diagnóstico: CreateSFX registra no freeze.log estado indisponível ou caminho exato ausente (deduplicado); DisableAudio persiste exceção completa no fallback de backend já existente. LoadContent não engole mais falhas de leitura do catálogo. PlaySong, PlaySameSong e efeitos pontuais já revalidam retornos nulos; Job acessa SFXEvent, cujo Paused é protegido. Nenhuma captura global de Update/Draw foi adicionada. Pendente: regressão antes/depois com classes reais e backend simulado, compilação gerenciada desktop/Android e revisão final. Git continua bloqueado; sem APK novo.
+
+## Passo 4 — regressão e compilação em execução
+
+Preparadas verificações que compilam as quatro classes reais de áudio contra backend de reprodução simulado: comparação com `4648ce6`, retomada após null/cleanup, Intro/Shuffle/Loop, fades, configuração/limites de volume, Dispose e duração WAV. Catálogo é lido separadamente com MonoGame real. Iniciada `python3 validation/audio-a15/verify.py --compile` (timeouts por compilação/execução; sem render, OpenAL ou empacotamento).
+
+Inspecionados cabeçalhos dos 64 WAVs locais: PCM 16 bits, 44,1/48 kHz, mono/estéreo; nenhum cabeçalho inválido. Isso não reproduz o decoder/backend no A15. Auditoria dos consumidores (Job, Body, Pump, Handcrank, Powersource, SteamEngine): mantêm referência ao SFXEvent, cuja existência independe do ISound interno; não há outra atribuição Play2D fora de AudioManager/ISoundEngine. Resultados finais ainda pendentes.
+
+## Passo 5 — compilação passou; comparação antes/depois em conclusão
+
+Compilação Roslyn otimizada de gnomorialib/Gnomoria desktop e Android: quatro saídas exit 0, logs sem erros; tamanhos/hashes em `validation/audio-a15/results/managed-compilation.json`. Sem Release/packaging/APK/ADB: bloqueios anteriores não foram repetidos.
+
+A primeira execução da regressão na base reproduziu os dois stacks relevantes e falhas de sequência/fade/Dispose/duração; o driver parou antes da versão atual por contagem esperada errada (28 em vez de 27). Driver corrigido; comparação reiniciada sem recompilar os assemblies completos. Não houve erro de compilação ou falha nova nos fontes do jogo nessa etapa. Resultado atual e auditoria final ainda pendentes. Watchdog local segue ativo.
+
+## Passo 6 — primeira regressão passou; ciclo de vida de vozes reaberto
+
+Regressão inicial concluída: 27/27 passaram após correção; base teve 22 falhas/5 passes. Catálogo real: 56 eventos, 45 apenas Intro, nenhum vazio; referências WAV presentes localmente e no APK entregue. Auditoria final encontrou causa adicional demonstrável: construtores de trabalhos alocam SFX imediatamente, e Play2D(WAV, pause=true) chama Play antes de Pause. O log registra 161 trabalhos, apenas 2 em progresso. Cancel/Complete não liberam os handles de áudio (Cancel só pausa). Isso pode esgotar vozes OpenAL e acionar DisableAudio, mas o log antigo não contém a exceção nativa que confirmaria esse gatilho no aparelho.
+
+Trabalho permanece aberto para corrigir reserva antecipada/liberação e validar novamente. Não considerar a suíte inicial como validação final. Inspeção IL do MonoGame instalado será usada para confirmar momento da reserva antes da mudança. Watchdog permanece ativo.
+
+## Passo 7 — reserva antecipada confirmada no IL e corrigida
+
+`results/audio-framework-il.log` confirma no MonoGame Android instalado: PlatformPlay chama ReserveSource; PlatformPause só pausa/retém; ReserveSource lança InstancePlayLimitException quando a coleção acaba; PlatformStop libera a fonte. Corrigido SFXEvent para iniciar apenas no primeiro Paused=false, liberar em pausa/Stop e recriar ao retomar. Update mantém estado desejado separado do handle, revalida null e não ressuscita evento parado. Job.Complete para o efeito; Body para sangramento antes de descartar referência. Buffer de decoder float[48000] agora só é alocado para streaming OGG, não para cada WAV de trabalho.
+
+A expansão altera a premissa de testes que pressupunham criação no construtor: regressão ajustada para despausar explicitamente, sem remover os casos de null/fade. Acrescentados casos de 161 eventos enfileirados/2 ativos, pausa+cleanup+retomada, 400 ciclos e buffer WAV. Compilação gerenciada e regressão serão repetidas após esta mudança material. Não alterar a entrega/APK antigo. A correlação com esgotamento no A15 ainda depende do novo diagnóstico, mas o consumo antecipado e sua exceção são demonstráveis.
+
+## Passo 8 — validação final ampliada em execução
+
+Nova rodada `verify.py --compile` iniciada após corrigir ciclo de vozes, Job.Complete e Body. Suíte final tem 31 casos; inclui limite simulado de 32 vozes (não medição do A15), 161 eventos e 400 ciclos, mantendo testes anteriores. A passagem intermediária com criação tardia exigiu atualizar os testes para despausar antes de ler o handle; a suíte ajustada de 27 casos passou. Nenhuma falha de teste intermediária foi escondida: resultados correntes serão sobrescritos apenas pela execução final completa.
+
+Comportamento intencional: Paused=true em SFXEvent libera o handle; Paused=false reinicia a sequência. O estado desejado de pausa é separado do handle para não recriar/retentar um evento parado. Eventos ativos podem tentar de novo após falta temporária de arquivo; diagnóstico é deduplicado. O adaptador ISound e Play2D mantêm seu contrato de reprodução anterior; mudança de ciclo fica no SFXEvent/consumidores. Risco funcional a conferir no A15: reinício audível da Intro depois de pausar/retomar, em vez de continuar do mesmo ponto.
+
+## Passo 9 — resultado final
+
+`python3 validation/audio-a15/verify.py --compile` terminou exit 0: assemblies otimizados de gnomorialib/Gnomoria desktop e Android compilados sem erros; hashes de fontes/saídas em managed-compilation.json. Suíte final **31 passes/zero falhas**; mesma suíte na base **27 falhas/4 passes**, incluindo NRE após troca de handle, erro de volume, listas vazias e esgotamento simulado. Limite de 32 vozes é do simulador; 400 ciclos não são gameplay/stress físico. Catálogo real contém 56 eventos (45 apenas Intro), zero eventos vazios e zero WAVs referenciados ausentes tanto no conteúdo local quanto no ZIP do APK entregue.
+
+Arquivos de produção alterados: AudioManager, SFXEvent, Job, Body, ISound e ISoundEngine. Corrigidos null após PlayNext, fim de Intro sem Shuffle, reserva de vozes por trabalhos em espera, retenção ao pausar/concluir/fim de sangramento, fade final/duração antiga, limite de volume, Dispose repetido, duração WAV e buffer de decoder desnecessário em WAV. Fallback opcional de backend já existente agora registra exceção completa; Update/Draw continuam propagando falhas. O motivo preciso do null do A15 não pode ser recuperado retroativamente; estado/arquivo/exceção serão persistidos no próximo diagnóstico. O consumo antecipado de vozes e seu caminho até InstancePlayLimitException foram confirmados no IL instalado, sem comprovar que foram o gatilho exato daquele processo.
+
+`git diff --check` passou. Não repetidos Release/ADB já bloqueados sem mudança ambiental. Sem assinatura, instalação, save/load integrado, OpenAL/render real ou confirmação de correção no A15. Nenhum APK existente foi modificado. Comportamento a conferir no aparelho: SFX reinicia a sequência ao retomar de pausa. Próxima ação externa: incorporar diff em commits pequenos, compilar/identificar APK novo e repetir geração de mapa, trabalhos e fim/troca de música; coletar freeze.log se falhar.
+
+A tentativa única de git add nesta tarefa falhou com `.git/index.lock: Read-only file system`; não há commits desta tarefa. Serão deixados patches separados de fontes e documentação/testes no diretório ignorado `validation/audio-a15/artifacts/`, além do diff já aplicado. Não reaplicar no checkout atual. Log original do aparelho e `.brief-sol.md` permanecem como recebidos. Watchdog local encerrado (processo exit 0); script e marcador de parada removidos de /tmp. Registro preservado em results/watchdog.log. Nenhum cron/agente/processo desta tarefa ficou ativo.
+
+## Passo 10 — preservação final concluída
+
+Patches separados em `validation/audio-a15/artifacts/01-audio-fix.patch` (seis fontes de produção) e `02-validation.patch` (estado, validação e .gitignore), com hashes/metadados em `delivery.json`. Ambos passaram `git apply --reverse --check` no checkout atual, comprovando correspondência com o diff já aplicado; isso não é execução do jogo. Logs/dados originais do aparelho não foram reescritos. Verificação final de whitespace passou. Nenhuma outra execução/build/commit ou watchdog pendente nesta tarefa.
+
+---
+
 # Gnomoria Android — retomada após entrega v0.7.2 (2027-01-02)
 
 ## Estado operacional atual — prevalece sobre o histórico abaixo

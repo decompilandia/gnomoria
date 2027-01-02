@@ -12,6 +12,8 @@ public class SFXEvent
 
 	private ISound mSFX;
 
+	private bool mPaused = true;
+
 	private Vector3 mPosition;
 
 	public Vector3 Position
@@ -30,17 +32,24 @@ public class SFXEvent
 	{
 		get
 		{
-			if (mSFX == null)
-			{
-				return true;
-			}
-			return mSFX.Paused;
+			return mPaused;
 		}
 		set
 		{
-			if (mSFX != null)
+			if (value)
 			{
-				mSFX.Paused = value;
+				// Pause no OpenAL retém a voz. Trabalhos cancelados/em espera
+				// liberam o som e reiniciam a sequência quando voltarem a progredir.
+				Stop();
+			}
+			else if (mPaused)
+			{
+				mPaused = false;
+				PlayNext();
+				if (mSFX != null)
+				{
+					mSFX.Paused = false;
+				}
 			}
 		}
 	}
@@ -56,46 +65,60 @@ public class SFXEvent
 			{
 				mPlayIntro = true;
 			}
-			PlayNext();
+			// Não reservar uma voz por trabalho enfileirado: só ao despausar.
 		}
 	}
 
 	public void Update()
 	{
-		if (mSFX != null)
+		if (mPaused || mEventDef == null)
 		{
-			if (mSFX.Finished)
-			{
-				PlayNext();
-			}
-			Camera camera = GnomanEmpire.Instance.Camera;
-			if (!camera.IsCellVisible(mPosition))
-			{
-				mSFX.Volume = 0f;
-			}
-			else
-			{
-				mSFX.Volume = GnomanEmpire.Instance.AudioManager.ComputeAdjustedSFXVolume(mPosition);
-			}
+			return;
+		}
+		if (mSFX == null || mSFX.Finished)
+		{
+			PlayNext();
+		}
+		// A sequência pode terminar, ou o backend pode não criar o próximo som.
+		if (mSFX == null)
+		{
+			return;
+		}
+		mSFX.Paused = false;
+		Camera camera = GnomanEmpire.Instance.Camera;
+		if (!camera.IsCellVisible(mPosition))
+		{
+			mSFX.Volume = 0f;
+		}
+		else
+		{
+			mSFX.Volume = GnomanEmpire.Instance.AudioManager.ComputeAdjustedSFXVolume(mPosition);
 		}
 	}
 
 	public void Stop()
 	{
+		mPaused = true;
 		if (mSFX != null)
 		{
 			mSFX.Stop();
+			mSFX = null;
 		}
+		mPlayIntro = mEventDef != null && mEventDef.IntroList.Count > 0;
 	}
 
 	private void PlayNext()
 	{
+		if (mEventDef == null)
+		{
+			return;
+		}
 		if (mPlayIntro)
 		{
 			mSFX = GnomanEmpire.Instance.AudioManager.CreateSFX(mEventDef.IntroList[GnomanEmpire.Instance.Rand.Next(mEventDef.IntroList.Count)], mPosition);
-			mPlayIntro = false;
+			mPlayIntro = mSFX == null;
 		}
-		else if (mEventDef.Loop != null)
+		else if (!string.IsNullOrEmpty(mEventDef.Loop))
 		{
 			mSFX = GnomanEmpire.Instance.AudioManager.CreateSFX(mEventDef.Loop, mPosition);
 			if (mSFX != null)
@@ -103,9 +126,14 @@ public class SFXEvent
 				mSFX.Looped = true;
 			}
 		}
-		else
+		else if (mEventDef.ShuffeList.Count > 0)
 		{
 			mSFX = GnomanEmpire.Instance.AudioManager.CreateSFX(mEventDef.ShuffeList[GnomanEmpire.Instance.Rand.Next(mEventDef.ShuffeList.Count)], mPosition);
+		}
+		else
+		{
+			// Eventos só com Intro terminam aqui; não há Shuffle para sortear.
+			mSFX = null;
 		}
 		if (mSFX != null)
 		{

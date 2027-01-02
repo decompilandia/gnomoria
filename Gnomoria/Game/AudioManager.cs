@@ -27,6 +27,8 @@ public class AudioManager
 
 	private Dictionary<string, List<ISound>> mSFXs;
 
+	private readonly HashSet<string> mSFXWarnings = new HashSet<string>();
+
 	private float mFadeTimer;
 
 	private float mFadeTime;
@@ -226,10 +228,9 @@ public class AudioManager
 
 	private void DisableAudio(string where, Exception ex)
 	{
-		if (mAudioEngine != null)
-		{
-			Console.WriteLine($"[audio] disabled at {where}: {ex.GetType().Name}: {ex.Message}");
-		}
+		string message = $"[audio] disabled at {where}: {ex}";
+		Console.WriteLine(message);
+		FreezeWatchdog.Write(message);
 		mAudioState = 2;
 		mAudioEngine = null;
 		mCurrentSong = null;
@@ -259,13 +260,7 @@ public class AudioManager
 
 	public void LoadContent()
 	{
-		try
-		{
-			BuildEventTable();
-		}
-		catch
-		{
-		}
+		BuildEventTable();
 	}
 
 	public void Update(float dt)
@@ -302,25 +297,26 @@ public class AudioManager
 			}
 			if (mFadeTimer > 0f)
 			{
-				mFadeTimer -= dt;
+				mFadeTimer = Math.Max(mFadeTimer - dt, 0f);
 				if (mFadeOut)
 				{
-					if (mFadeTimer < 0f)
+					if (mFadeTimer <= 0f)
 					{
 						mCurrentSong.Stop();
 					}
-					float num = Math.Max(mFadeTimer / mFadeTime, 0f);
+					float num = Math.Clamp(mFadeTimer / mFadeTime, 0f, 1f);
 					mCurrentSong.Volume = mMusicVolume * num;
 				}
 				else
 				{
-					float num = 1f - Math.Max(mFadeTimer / mFadeTime, 0f);
+					float num = 1f - Math.Clamp(mFadeTimer / mFadeTime, 0f, 1f);
 					mCurrentSong.Volume = mMusicVolume * num;
 				}
 			}
 			else if (mCurrentSong.PlayPosition + 2500 >= mCurrentSong.PlayLength)
 			{
 				mFadeTimer = 2.5f;
+				mFadeTime = 2.5f;
 				mFadeOut = true;
 			}
 		}
@@ -365,9 +361,11 @@ public class AudioManager
 			if (mCurrentSong != null)
 			{
 				Console.WriteLine($"[audio] PlaySong {songName} length={mCurrentSong.PlayLength}ms");
+				mFadeOut = false;
+				mFadeTime = 0f;
+				mFadeTimer = 0f;
 				if (fadeIn > 0f)
 				{
-					mFadeOut = false;
 					mFadeTime = fadeIn;
 					mFadeTimer = fadeIn;
 					mCurrentSong.Volume = 0f;
@@ -515,6 +513,12 @@ public class AudioManager
 	{
 		if (mCurrentSong != null && !mCurrentSong.Finished && mCurrentSongName == songName)
 		{
+			if (fadeTime <= 0f)
+			{
+				mCurrentSong.Stop();
+				mFadeTimer = 0f;
+				return;
+			}
 			mFadeOut = true;
 			mFadeTime = fadeTime;
 			mFadeTimer = fadeTime;
@@ -604,6 +608,7 @@ public class AudioManager
 	{
 		if (mAudioState != 1 || mAudioEngine == null)
 		{
+			WarnSFXOnce("state:" + mAudioState, $"[audio] CreateSFX '{sfxName}' unavailable: state={mAudioState} (0=initializing, 1=ready, 2=disabled)");
 			return null;
 		}
 		ISound sound;
@@ -613,7 +618,7 @@ public class AudioManager
 		}
 		catch (Exception ex)
 		{
-			DisableAudio("CreateSFX", ex);
+			DisableAudio("CreateSFX '" + sfxName + "'", ex);
 			return null;
 		}
 		if (sound != null)
@@ -622,9 +627,19 @@ public class AudioManager
 		}
 		else
 		{
-			Console.WriteLine($"ERROR: mAudioEngine.Play2D() returned null");
+			string path = GetSFXPath(sfxName);
+			WarnSFXOnce("file:" + path, $"[audio] CreateSFX '{sfxName}' missing file: {path}");
 		}
 		return sound;
+	}
+
+	private void WarnSFXOnce(string key, string message)
+	{
+		if (mSFXWarnings.Add(key))
+		{
+			Console.WriteLine(message);
+			FreezeWatchdog.Write(message);
+		}
 	}
 
 	public float ComputeAdjustedSFXVolume(Vector3 position)
@@ -645,6 +660,7 @@ public class AudioManager
 
 	public void SetMusicVolume(float volume)
 	{
+		volume = float.IsNaN(volume) ? 0f : Math.Clamp(volume, 0f, 1f);
 		if (volume != mMusicVolume)
 		{
 			mMusicVolume = volume;
@@ -657,6 +673,7 @@ public class AudioManager
 
 	public void SetSFXVolume(float volume)
 	{
+		volume = float.IsNaN(volume) ? 0f : Math.Clamp(volume, 0f, 1f);
 		if (volume != mSFXVolume)
 		{
 			mSFXVolume = volume;
@@ -674,7 +691,7 @@ public class AudioManager
 
 	public SFXEventDef GetSFXEventDef(string id)
 	{
-		if (mSFXEventDefs.TryGetValue(id, out var value))
+		if (id != null && mSFXEventDefs != null && mSFXEventDefs.TryGetValue(id, out var value))
 		{
 			return value;
 		}

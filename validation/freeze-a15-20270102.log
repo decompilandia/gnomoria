@@ -1,0 +1,369 @@
+01:55:13.087 watchdog started gameThread=1 path=/data/user/0/com.robotronic.gnomoria/files/Gnomoria/freeze.log mirror=/storage/emulated/0/Android/data/com.robotronic.gnomoria/files/Gnomoria/freeze.log
+01:55:14.710 [watchdog] slow stage boot -> Update.waitLock 1620ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.Stage(String stage)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:55:16.545 [watchdog] lifecycle background=True
+01:55:16.550 [watchdog] surface destroyed
+01:55:18.204 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=1556ms gap=1620ms endDrawGap=1568ms uiGap=2020ms updates=48 draws=48 endDraws=48 background=True rss=251MB gc=39MB gcCounts=9/3/3 
+01:55:23.218 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=6668ms gap=6732ms endDrawGap=6680ms uiGap=7132ms updates=48 draws=48 endDraws=48 background=True rss=216MB gc=39MB gcCounts=9/3/3 
+01:55:28.358 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=11688ms gap=11752ms endDrawGap=11700ms uiGap=12152ms updates=48 draws=48 endDraws=48 background=True rss=136MB gc=39MB gcCounts=9/3/3 
+01:55:33.374 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=16820ms gap=16884ms endDrawGap=16832ms uiGap=17284ms updates=48 draws=48 endDraws=48 background=True rss=149MB gc=39MB gcCounts=9/3/3 
+01:55:38.395 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=21836ms gap=21900ms endDrawGap=21848ms uiGap=22300ms updates=48 draws=48 endDraws=48 background=True rss=153MB gc=39MB gcCounts=9/3/3 
+01:55:43.414 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=26856ms gap=26920ms endDrawGap=26868ms uiGap=27320ms updates=48 draws=48 endDraws=48 background=True rss=153MB gc=39MB gcCounts=9/3/3 
+01:55:48.436 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=31876ms gap=31940ms endDrawGap=31888ms uiGap=32340ms updates=48 draws=48 endDraws=48 background=True rss=153MB gc=39MB gcCounts=9/3/3 
+01:55:53.460 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=36900ms gap=36964ms endDrawGap=36912ms uiGap=37364ms updates=48 draws=48 endDraws=48 background=True rss=153MB gc=39MB gcCounts=9/3/3 
+01:55:58.476 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=41924ms gap=41988ms endDrawGap=41936ms uiGap=42388ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:03.502 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=46940ms gap=47004ms endDrawGap=46952ms uiGap=47404ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:08.521 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=51968ms gap=52032ms endDrawGap=51980ms uiGap=52432ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:13.545 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=56984ms gap=57048ms endDrawGap=56996ms uiGap=57448ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:18.576 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=62012ms gap=62076ms endDrawGap=62024ms uiGap=62476ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:23.600 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=67040ms gap=67104ms endDrawGap=67052ms uiGap=67504ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:28.634 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=72064ms gap=72128ms endDrawGap=72076ms uiGap=72528ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:33.651 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=77100ms gap=77164ms endDrawGap=77112ms uiGap=77564ms updates=48 draws=48 endDraws=48 background=True rss=154MB gc=39MB gcCounts=9/3/3 
+01:56:36.679 [watchdog] lifecycle background=False
+01:56:36.692 [watchdog] slow stage lifecycle.pause -> lifecycle.resume.wait 80144ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.Stage(String stage)
+   at Game.GnomanEmpire.OnAndroidActivityResumed(Object sender, EventArgs args)
+   at Microsoft.Xna.Framework.EventHelpers.Raise(Object sender, EventHandler handler, EventArgs e)
+   at Microsoft.Xna.Framework.AndroidGameActivity.OnResume()
+   at Gnomoria.Android.MainActivity.OnResume()
+   at Android.App.Activity.n_OnResume(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:56:36.720 [watchdog] surface created valid=True
+01:56:36.721 [watchdog] surface changed valid=True size=1080x2125 format=Rgb565
+01:56:36.793 [watchdog] frame gap 80316ms after Update stage=idle previous=Update.baseUpdate
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.FrameGap(Int64 gapMs, String where)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:56:38.661 [watchdog] heartbeat stage=Draw.map.sort previous=Draw.map.parallel stageAge=4ms gap=4ms endDrawGap=4ms uiGap=356ms updates=120 draws=119 endDraws=119 background=False rss=193MB gc=39MB gcCounts=10/3/3 
+01:56:43.668 [watchdog] heartbeat stage=Draw.mobileUI previous=Draw.guiEnd stageAge=8ms gap=16ms endDrawGap=16ms uiGap=272ms updates=313 draws=312 endDraws=312 background=False rss=191MB gc=39MB gcCounts=11/3/3 
+01:56:48.704 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=28ms endDrawGap=4ms uiGap=192ms updates=590 draws=590 endDraws=590 background=False rss=369MB gc=166MB gcCounts=49/10/10 
+01:56:53.755 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=4ms endDrawGap=8ms uiGap=152ms updates=893 draws=893 endDraws=893 background=False rss=486MB gc=282MB gcCounts=82/12/12 
+01:56:58.808 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=4ms endDrawGap=8ms uiGap=136ms updates=1196 draws=1196 endDraws=1196 background=False rss=536MB gc=330MB gcCounts=100/12/12 
+01:57:03.857 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=4ms endDrawGap=4ms uiGap=104ms updates=1499 draws=1499 endDraws=1499 background=False rss=574MB gc=366MB gcCounts=113/13/13 
+01:57:08.914 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=8ms uiGap=60ms updates=1802 draws=1802 endDraws=1802 background=False rss=609MB gc=402MB gcCounts=125/13/13 
+01:57:13.973 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=16ms endDrawGap=0ms uiGap=52ms updates=2106 draws=2106 endDraws=2106 background=False rss=640MB gc=430MB gcCounts=136/13/13 
+01:57:19.041 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=16ms endDrawGap=16ms uiGap=16ms updates=2409 draws=2409 endDraws=2409 background=False rss=658MB gc=449MB gcCounts=143/13/13 
+01:57:24.105 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=12ms endDrawGap=16ms uiGap=16ms updates=2713 draws=2713 endDraws=2713 background=False rss=662MB gc=451MB gcCounts=144/13/13 
+01:57:29.168 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=0ms endDrawGap=0ms uiGap=0ms updates=3017 draws=3017 endDraws=3017 background=False rss=668MB gc=455MB gcCounts=156/13/13 
+01:57:34.241 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=16ms endDrawGap=16ms uiGap=496ms updates=3321 draws=3321 endDraws=3321 background=False rss=681MB gc=471MB gcCounts=172/14/14 
+01:57:39.301 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=0ms endDrawGap=0ms uiGap=484ms updates=3625 draws=3625 endDraws=3625 background=False rss=681MB gc=471MB gcCounts=173/14/14 
+01:57:44.372 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=4ms endDrawGap=8ms uiGap=468ms updates=3930 draws=3930 endDraws=3930 background=False rss=679MB gc=471MB gcCounts=174/14/14 
+01:57:49.439 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=8ms uiGap=440ms updates=4234 draws=4234 endDraws=4234 background=False rss=679MB gc=472MB gcCounts=175/14/14 
+01:57:54.507 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=0ms endDrawGap=8ms uiGap=424ms updates=4538 draws=4538 endDraws=4538 background=False rss=679MB gc=472MB gcCounts=176/14/14 
+01:57:56.203 [exception] stage=Update.audio previous=Update.gui thread=1
+System.ArgumentOutOfRangeException: Arg_ArgumentOutOfRangeException
+   at Microsoft.Xna.Framework.Audio.SoundEffectInstance.set_Volume(Single value)
+   at IrrKlang.ISound.set_Volume(Single value)
+   at Game.AudioManager.UpdateSongs(Single dt)
+   at Game.AudioManager.Update(Single dt)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+01:57:56.210 [exception] stage=Update.audio previous=Update.gui thread=1
+System.ArgumentOutOfRangeException: Arg_ArgumentOutOfRangeException
+   at Microsoft.Xna.Framework.Audio.SoundEffectInstance.set_Volume(Single value)
+   at IrrKlang.ISound.set_Volume(Single value)
+   at Game.AudioManager.UpdateSongs(Single dt)
+   at Game.AudioManager.Update(Single dt)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:57:56.241 [exception] stage=Update.audio previous=Update.gui thread=1
+System.ArgumentOutOfRangeException: Arg_ArgumentOutOfRangeException
+   at Microsoft.Xna.Framework.Audio.SoundEffectInstance.set_Volume(Single value)
+   at IrrKlang.ISound.set_Volume(Single value)
+   at Game.AudioManager.UpdateSongs(Single dt)
+   at Game.AudioManager.Update(Single dt)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:58:01.843 watchdog started gameThread=1 path=/data/user/0/com.robotronic.gnomoria/files/Gnomoria/freeze.log mirror=/storage/emulated/0/Android/data/com.robotronic.gnomoria/files/Gnomoria/freeze.log
+01:58:02.947 [watchdog] slow stage boot -> Update.waitLock 1100ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.Stage(String stage)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:58:06.920 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=8ms uiGap=472ms updates=160 draws=159 endDraws=159 background=False rss=312MB gc=86MB gcCounts=23/6/6 
+01:58:11.962 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=12ms endDrawGap=16ms uiGap=416ms updates=461 draws=461 endDraws=461 background=False rss=479MB gc=242MB gcCounts=62/10/10 
+01:58:17.008 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=4ms endDrawGap=8ms uiGap=376ms updates=764 draws=764 endDraws=764 background=False rss=553MB gc=317MB gcCounts=86/11/11 
+01:58:22.059 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=12ms uiGap=344ms updates=1067 draws=1067 endDraws=1067 background=False rss=596MB gc=360MB gcCounts=102/11/11 
+01:58:27.139 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=12ms uiGap=328ms updates=1371 draws=1371 endDraws=1371 background=False rss=632MB gc=394MB gcCounts=115/11/11 
+01:58:32.199 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=8ms uiGap=344ms updates=1675 draws=1675 endDraws=1675 background=False rss=664MB gc=426MB gcCounts=126/12/12 
+01:58:37.282 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=4ms endDrawGap=4ms uiGap=340ms updates=1979 draws=1979 endDraws=1979 background=False rss=691MB gc=455MB gcCounts=137/12/12 
+01:58:42.351 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=8ms uiGap=324ms updates=2283 draws=2283 endDraws=2283 background=False rss=702MB gc=463MB gcCounts=140/12/12 
+01:58:47.411 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=12ms gap=12ms endDrawGap=12ms uiGap=308ms updates=2587 draws=2587 endDraws=2587 background=False rss=706MB gc=468MB gcCounts=148/12/12 
+01:58:52.474 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=12ms uiGap=276ms updates=2891 draws=2891 endDraws=2891 background=False rss=720MB gc=484MB gcCounts=158/12/12 
+01:58:57.532 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=12ms uiGap=244ms updates=3194 draws=3194 endDraws=3194 background=False rss=733MB gc=496MB gcCounts=169/12/12 
+01:59:02.597 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=12ms gap=12ms endDrawGap=12ms uiGap=212ms updates=3498 draws=3498 endDraws=3498 background=False rss=733MB gc=496MB gcCounts=170/12/12 
+01:59:07.660 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=8ms endDrawGap=8ms uiGap=208ms updates=3802 draws=3802 endDraws=3802 background=False rss=733MB gc=497MB gcCounts=171/12/12 
+01:59:12.728 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=12ms gap=12ms endDrawGap=12ms uiGap=168ms updates=4106 draws=4106 endDraws=4106 background=False rss=734MB gc=497MB gcCounts=172/12/12 
+01:59:17.791 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=12ms endDrawGap=12ms uiGap=164ms updates=4410 draws=4410 endDraws=4410 background=False rss=734MB gc=497MB gcCounts=173/12/12 
+01:59:22.859 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=12ms endDrawGap=16ms uiGap=132ms updates=4714 draws=4714 endDraws=4714 background=False rss=736MB gc=497MB gcCounts=174/12/12 
+01:59:27.932 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=8ms endDrawGap=0ms uiGap=116ms updates=5018 draws=5018 endDraws=5018 background=False rss=736MB gc=497MB gcCounts=175/12/12 
+01:59:32.999 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=4ms endDrawGap=4ms uiGap=88ms updates=5322 draws=5322 endDraws=5322 background=False rss=734MB gc=497MB gcCounts=175/12/12 
+01:59:38.139 [watchdog] heartbeat stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=544ms gap=592ms endDrawGap=552ms uiGap=1040ms updates=5512 draws=5512 endDraws=5512 background=False rss=743MB gc=531MB gcCounts=178/12/12 day=0 entities=157196 jobs=0 inProgress=0 navNodes=0 gnomes=9
+01:59:39.162 [watchdog] STALL UI updateGap=1752ms endDrawGap=1712ms uiGap=2200ms stage=lifecycle.pause previous=lifecycle.pause.wait stageAge=1704ms day=0 entities=157196 jobs=0 inProgress=0 navNodes=0 gnomes=9
+01:59:40.697 [watchdog] slow SaveGame.snapshot 3240ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.SlowOperation(String name, Int64 elapsedMs)
+   at Game.GnomanEmpire.SaveGame(Boolean fallenKingdom)
+   at Game.GnomanEmpire.OnAndroidActivityPaused(Object sender, EventArgs args)
+   at Microsoft.Xna.Framework.EventHelpers.Raise(Object sender, EventHandler handler, EventArgs e)
+   at Microsoft.Xna.Framework.AndroidGameActivity.OnPause()
+   at Gnomoria.Android.MainActivity.OnPause()
+   at Android.App.Activity.n_OnPause(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:59:40.698 [save] snapshot 3240ms bytes=103222700 /data/user/0/com.robotronic.gnomoria/files/Gnomoria/Worlds/world01.sav
+01:59:40.699 [watchdog] slow stage lifecycle.pause -> lifecycle.pause.done 3240ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.Stage(String stage)
+   at Game.GnomanEmpire.OnAndroidActivityPaused(Object sender, EventArgs args)
+   at Microsoft.Xna.Framework.EventHelpers.Raise(Object sender, EventHandler handler, EventArgs e)
+   at Microsoft.Xna.Framework.AndroidGameActivity.OnPause()
+   at Gnomoria.Android.MainActivity.OnPause()
+   at Android.App.Activity.n_OnPause(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:59:40.719 [watchdog] lifecycle background=True
+01:59:40.728 [watchdog] surface destroyed
+01:59:40.755 [watchdog] lifecycle background=False
+01:59:40.779 [watchdog] surface created valid=True
+01:59:40.780 [watchdog] surface changed valid=True size=1080x2125 format=Rgb565
+01:59:40.855 [watchdog] frame gap 3444ms after Update stage=idle previous=Update.baseUpdate
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.FrameGap(Int64 gapMs, String where)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+01:59:43.216 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=8ms endDrawGap=12ms uiGap=360ms updates=5644 draws=5644 endDraws=5644 background=False rss=855MB gc=646MB gcCounts=181/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+01:59:48.276 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=0ms endDrawGap=4ms uiGap=336ms updates=5947 draws=5947 endDraws=5947 background=False rss=857MB gc=646MB gcCounts=183/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+01:59:53.341 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=8ms endDrawGap=12ms uiGap=292ms updates=6249 draws=6249 endDraws=6249 background=False rss=859MB gc=647MB gcCounts=186/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+01:59:58.397 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=12ms endDrawGap=0ms uiGap=264ms updates=6551 draws=6551 endDraws=6551 background=False rss=859MB gc=647MB gcCounts=188/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+02:00:03.453 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=4ms endDrawGap=8ms uiGap=244ms updates=6852 draws=6852 endDraws=6852 background=False rss=859MB gc=647MB gcCounts=191/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+02:00:08.503 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=4ms endDrawGap=4ms uiGap=260ms updates=7154 draws=7154 endDraws=7154 background=False rss=862MB gc=647MB gcCounts=193/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+02:00:13.549 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=20ms endDrawGap=4ms uiGap=180ms updates=7415 draws=7415 endDraws=7415 background=False rss=864MB gc=650MB gcCounts=196/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+02:00:18.596 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=0ms endDrawGap=4ms uiGap=124ms updates=7654 draws=7654 endDraws=7654 background=False rss=864MB gc=650MB gcCounts=198/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+02:00:23.638 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=0ms gap=4ms endDrawGap=4ms uiGap=76ms updates=7873 draws=7873 endDraws=7873 background=False rss=866MB gc=650MB gcCounts=201/14/14 day=0 entities=157196 jobs=0 inProgress=0 navNodes=30133 gnomes=9
+02:00:28.686 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=12ms gap=12ms endDrawGap=16ms uiGap=56ms updates=8112 draws=8112 endDraws=8112 background=False rss=863MB gc=656MB gcCounts=203/14/14 day=0 entities=157196 jobs=161 inProgress=2 navNodes=30133 gnomes=9
+02:00:32.695 [watchdog] STALL UI updateGap=1996ms endDrawGap=1980ms uiGap=2072ms stage=Update.gui previous=Update.mobileUI stageAge=1980ms day=0 entities=157196 jobs=161 inProgress=2 navNodes=30133 gnomes=9
+02:00:33.217 [watchdog] slow SaveGame.snapshot 2500ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.SlowOperation(String name, Int64 elapsedMs)
+   at Game.GnomanEmpire.SaveGame(Boolean fallenKingdom)
+   at Game.GUI.InGameHUD.Update(Single dt)
+   at Game.GUI.GuiManager.Update(GameTime gameTime)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+02:00:33.263 [save] snapshot 2500ms bytes=103237533 /data/user/0/com.robotronic.gnomoria/files/Gnomoria/Worlds/world01.sav
+02:00:33.264 [watchdog] slow stage Update.gui -> Update.audio 2552ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.Stage(String stage)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+02:00:33.266 [watchdog] frame gap 2568ms after Update stage=idle previous=Update.baseUpdate
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.FrameGap(Int64 gapMs, String where)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+02:00:33.267 [watchdog] slow Update 2552ms
+   at System.Environment.get_StackTrace()
+   at Game.FreezeWatchdog.SlowOperation(String name, Int64 elapsedMs)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+02:00:33.754 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=8ms gap=12ms endDrawGap=16ms uiGap=400ms updates=8230 draws=8230 endDraws=8230 background=False rss=860MB gc=655MB gcCounts=205/15/15 day=0 entities=157196 jobs=161 inProgress=2 navNodes=30133 gnomes=9
+02:00:38.813 [watchdog] heartbeat stage=Draw.present previous=Draw.mobileUI stageAge=4ms gap=8ms endDrawGap=12ms uiGap=292ms updates=8433 draws=8433 endDraws=8433 background=False rss=868MB gc=655MB gcCounts=207/15/15 day=0 entities=157197 jobs=159 inProgress=2 navNodes=30133 gnomes=9
+02:00:39.988 [exception] stage=Update.entityManager previous=Update.state thread=1
+System.NullReferenceException: Object reference not set to an instance of an object
+   at Game.SFXEvent.Update()
+   at Game.Job.UpdateSFX()
+   at Game.Job.Progress(Character character, Single dt)
+   at Game.Character.ProgressJob(Single dt)
+   at Game.Behaviors.PerformJob.ProgressJob(Character character, Single dt)
+   at Game.BehaviorTree.Action`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Sequence`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Sequence`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Selector`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Selector`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.Character.UpdateCore(Single dt)
+   at Game.Character.Update(Single dt)
+   at Game.GameEntityManager.ProcessUpdateList(Single dt)
+   at Game.GameEntityManager.Update(Single dt)
+   at Game.GnomanEmpire.UpdatePlaying(Single dt)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+02:00:40.002 [exception] stage=Update.entityManager previous=Update.state thread=1
+System.NullReferenceException: Object reference not set to an instance of an object
+   at Game.SFXEvent.Update()
+   at Game.Job.UpdateSFX()
+   at Game.Job.Progress(Character character, Single dt)
+   at Game.Character.ProgressJob(Single dt)
+   at Game.Behaviors.PerformJob.ProgressJob(Character character, Single dt)
+   at Game.BehaviorTree.Action`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Sequence`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Sequence`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Selector`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Selector`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.Character.UpdateCore(Single dt)
+   at Game.Character.Update(Single dt)
+   at Game.GameEntityManager.ProcessUpdateList(Single dt)
+   at Game.GameEntityManager.Update(Single dt)
+   at Game.GnomanEmpire.UpdatePlaying(Single dt)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)
+02:00:40.033 [exception] stage=Update.entityManager previous=Update.state thread=1
+System.NullReferenceException: Object reference not set to an instance of an object
+   at Game.SFXEvent.Update()
+   at Game.Job.UpdateSFX()
+   at Game.Job.Progress(Character character, Single dt)
+   at Game.Character.ProgressJob(Single dt)
+   at Game.Behaviors.PerformJob.ProgressJob(Character character, Single dt)
+   at Game.BehaviorTree.Action`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Sequence`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Sequence`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Selector`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.BehaviorTree.Selector`1[[Game.Character, Gnomoria, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].Execute(Character character, Single dt)
+   at Game.Character.UpdateCore(Single dt)
+   at Game.Character.Update(Single dt)
+   at Game.GameEntityManager.ProcessUpdateList(Single dt)
+   at Game.GameEntityManager.Update(Single dt)
+   at Game.GnomanEmpire.UpdatePlaying(Single dt)
+   at Game.GnomanEmpire.UpdateFrame(GameTime gameTime)
+   at Game.GnomanEmpire.Update(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.DoUpdate(GameTime gameTime)
+   at Microsoft.Xna.Framework.Game.Tick()
+   at Microsoft.Xna.Framework.AndroidGameWindow.OnUpdateFrame(Object sender, FrameEventArgs frameEventArgs)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateFrameInternal(FrameEventArgs e)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.UpdateAndRenderFrame()
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.processStateRunning(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.RunIteration(CancellationToken token)
+   at Microsoft.Xna.Framework.MonoGameAndroidGameView.<>c__DisplayClass62_0.<WorkerThreadFrameDispatcher>b__0(Object s)
+   at Android.App.SyncContext.<>c__DisplayClass3_0.<Send>b__0()
+   at Java.Lang.Thread.RunnableImplementor.Run()
+   at Java.Lang.IRunnableInvoker.n_Run(IntPtr jnienv, IntPtr native__this)
+   at Android.Runtime.JNINativeWrapper.Wrap_JniMarshal_PP_V(_JniMarshal_PP_V callback, IntPtr jnienv, IntPtr klazz)

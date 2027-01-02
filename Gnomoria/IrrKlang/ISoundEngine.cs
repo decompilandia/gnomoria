@@ -118,7 +118,7 @@ public class ISoundEngine
 			soundEffectInstance.Pause();
 			stopwatch.Stop();
 		}
-		ISound sound = new ISound(soundEffectInstance, stopwatch, sounds[path].Duration.Milliseconds);
+		ISound sound = new ISound(soundEffectInstance, stopwatch, (int)sounds[path].Duration.TotalMilliseconds);
 		playingSFX.Add(sound);
 		return sound;
 	}

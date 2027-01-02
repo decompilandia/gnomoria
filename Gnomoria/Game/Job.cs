@@ -481,6 +481,7 @@ public class Job
 
 	public virtual void Complete(Character character)
 	{
+		mSFX?.Stop();
 		MapCell cell = GnomanEmpire.Instance.Map.GetCell(Position);
 		if (cell.ProposedJob == this)
 		{

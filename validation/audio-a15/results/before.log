@@ -1,0 +1,77 @@
+Audio Engine Driver: FNA AudioDevice
+ERROR: mAudioEngine.Play2D() returned null
+FAIL next sound missing, camera visible=True: NullReferenceException: Object reference not set to an instance of an object.
+Audio Engine Driver: FNA AudioDevice
+ERROR: mAudioEngine.Play2D() returned null
+FAIL next sound missing, camera visible=False: NullReferenceException: Object reference not set to an instance of an object.
+Audio Engine Driver: FNA AudioDevice
+FAIL next sound unavailable after backend disabled: NullReferenceException: Object reference not set to an instance of an object.
+Audio Engine Driver: FNA AudioDevice
+FAIL intro-only event completes without empty shuffle: ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+Audio Engine Driver: FNA AudioDevice
+FAIL empty event is silent: ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+Audio Engine Driver: FNA AudioDevice
+ERROR: mAudioEngine.Play2D() returned null
+FAIL empty loop falls through to shuffle: Exception: empty loop hid valid shuffle
+Audio Engine Driver: FNA AudioDevice
+FAIL intro transitions to playing loop: Exception: intro->loop state
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS engine cleanup before event update
+Audio Engine Driver: FNA AudioDevice
+FAIL missing and null event IDs are silent: ArgumentNullException: Value cannot be null. (Parameter 'key')
+Audio Engine Driver: FNA AudioDevice
+FAIL catalog exceptions propagate: Exception: catalog error was swallowed
+Audio Engine Driver: FNA AudioDevice
+ERROR: mAudioEngine.Play2D() returned null
+ERROR: mAudioEngine.Play2D() returned null
+FAIL missing file reason persisted once, late file retried: Exception: missing path diagnostic absent or repeated
+Audio Engine Driver: FNA AudioDevice
+[audio] disabled at CreateSFX: InvalidOperationException: backend failure
+FAIL backend exception persists stack and disables audio: Exception: full backend exception not persisted
+Audio Engine Driver: FNA AudioDevice
+FAIL unavailable backend reason deduplicated: Exception: initialization diagnostic absent or repeated
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+FAIL end-of-song fade uses 2.5s after initial fade=0: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'value')
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+FAIL end-of-song fade uses 2.5s after initial fade=0.25: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'value')
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+FAIL end-of-song fade uses 2.5s after initial fade=5: Exception: fade used stale duration
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+FAIL fade stops at exact zero: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'value')
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+[audio] PlaySong day0 length=10000ms
+FAIL new song clears old fade: Exception: old fade leaked into next song
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+FAIL zero fade-out stops immediately: Exception: zero fade did not stop
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS missing next song leaves null safely
+Audio Engine Driver: FNA AudioDevice
+[audio] PlaySong title length=10000ms
+PASS missing replacement song on style change
+FAIL ISound clamps invalid volumes: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'value')
+Audio Engine Driver: FNA AudioDevice
+FAIL volume configuration normalized: Exception: configuration outside range
+FAIL Dispose and public sound access after cleanup: NullReferenceException: Object reference not set to an instance of an object.
+FAIL stream Dispose idempotent: NullReferenceException: Object reference not set to an instance of an object.
+PASS zero duration position is zero
+Audio Engine Driver: FNA AudioDevice
+FAIL WAV duration includes whole seconds: Exception: WAV duration truncated to component
+Audio Engine Driver: FNA AudioDevice
+[audio] disabled at CreateSFX: InstancePlayLimitException: Exception of type 'Microsoft.Xna.Framework.Audio.InstancePlayLimitException' was thrown.
+FAIL 161 queued jobs reserve no voices; only two active: Exception: queued jobs reserve native voices
+Audio Engine Driver: FNA AudioDevice
+FAIL pause and stop release voice, resume works after engine cleanup: Exception: paused event holds a voice
+Audio Engine Driver: FNA AudioDevice
+[audio] disabled at CreateSFX: InstancePlayLimitException: Exception of type 'Microsoft.Xna.Framework.Audio.InstancePlayLimitException' was thrown.
+FAIL 400 job pause resume cycles stay below voice limit: NullReferenceException: Object reference not set to an instance of an object.
+Audio Engine Driver: FNA AudioDevice
+FAIL WAV handles do not allocate streaming decoder buffer: Exception: 192 KB decoder buffer allocated for WAV
+TOTAL failures=27

@@ -1,0 +1,27 @@
+{
+  "wav_files": 64,
+  "formats": [
+    {
+      "tag": 1,
+      "channels": 2,
+      "sample_rate": 48000,
+      "bits": 16,
+      "count": 44
+    },
+    {
+      "tag": 1,
+      "channels": 2,
+      "sample_rate": 44100,
+      "bits": 16,
+      "count": 15
+    },
+    {
+      "tag": 1,
+      "channels": 1,
+      "sample_rate": 44100,
+      "bits": 16,
+      "count": 5
+    }
+  ],
+  "invalid_headers": []
+}

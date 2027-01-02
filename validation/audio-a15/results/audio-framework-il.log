@@ -1,0 +1,298 @@
+
+Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstance::PlatformPlay
+  0000 ldsfld MonoGame.OpenAL.AL::GetError
+  0005 callvirt .d_algeterror::Invoke
+  000a pop
+  000b ldarg.0
+  000c ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0011 ldc.i4 07100000
+  0016 ldc.i4.0
+  0017 call MonoGame.OpenAL.AL::Source
+  001c ldarg.0
+  001d ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0022 call MonoGame.OpenAL.AL::SourcePlay
+  0027 ret
+
+Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstance::PlatformPause
+  0000 ldsfld MonoGame.OpenAL.AL::GetError
+  0005 callvirt .d_algeterror::Invoke
+  000a pop
+  000b ldarg.0
+  000c ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0011 call MonoGame.OpenAL.AL::SourcePause
+  0016 ret
+
+Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstance::PlatformStop
+  0000 ldsfld MonoGame.OpenAL.AL::GetError
+  0005 callvirt .d_algeterror::Invoke
+  000a pop
+  000b ldsfld MonoGame.OpenAL.AL::SourceStop
+  0010 ldarg.0
+  0011 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0016 callvirt .d_alsourcestop::Invoke
+  001b ldarg.0
+  001c ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0021 ldc.i4 09100000
+  0026 ldc.i4.0
+  0027 call MonoGame.OpenAL.AL::Source
+  002c br.s 10
+  002e ldarg.0
+  002f ldfld Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstance::_queuedBuffers
+  0034 callvirt TypeSpecification::Dequeue
+  0039 callvirt Microsoft.Xna.Framework.Audio.OALSoundBuffer::Dispose
+  003e ldarg.0
+  003f ldfld Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstance::_queuedBuffers
+  0044 callvirt TypeSpecification::get_Count
+  0049 ldc.i4.0
+  004a bgt.s E2
+  004c ret
+
+Microsoft.Xna.Framework.Audio.SoundEffect::CreateInstance
+  0000 newobj Microsoft.Xna.Framework.Audio.SoundEffectInstance::.ctor
+  0005 stloc.0
+  0006 ldarg.0
+  0007 ldloc.0
+  0008 call Microsoft.Xna.Framework.Audio.SoundEffect::PlatformSetupInstance
+  000d ldloc.0
+  000e ldc.i4.0
+  000f stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_isPooled
+  0014 ldloc.0
+  0015 ldarg.0
+  0016 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_effect
+  001b ldloc.0
+  001c ret
+
+Microsoft.Xna.Framework.Audio.SoundEffectInstance::PlatformInitialize
+  0000 ldarg.0
+  0001 call Microsoft.Xna.Framework.Audio.SoundEffectInstance::InitializeSound
+  0006 ret
+
+Microsoft.Xna.Framework.Audio.SoundEffectInstance::PlatformPause
+  0000 ldarg.0
+  0001 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::HasSourceId
+  0006 brfalse.s 08
+  0008 ldarg.0
+  0009 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SoundState
+  000e brfalse.s 01
+  0010 ret
+  0011 ldarg.0
+  0012 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::pauseCount
+  0017 brtrue.s 0B
+  0019 ldarg.0
+  001a ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  001f call MonoGame.OpenAL.AL::SourcePause
+  0024 ldarg.0
+  0025 ldarg.0
+  0026 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::pauseCount
+  002b ldc.i4.1
+  002c add
+  002d stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::pauseCount
+  0032 ldarg.0
+  0033 ldc.i4.1
+  0034 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SoundState
+  0039 ret
+
+Microsoft.Xna.Framework.Audio.SoundEffectInstance::PlatformPlay
+  0000 ldarg.0
+  0001 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::HasSourceId
+  0006 brfalse.s 07
+  0008 ldarg.0
+  0009 ldc.i4.1
+  000a call Microsoft.Xna.Framework.Audio.SoundEffectInstance::PlatformStop
+  000f ldarg.0
+  0010 ldarg.0
+  0011 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::controller
+  0016 callvirt Microsoft.Xna.Framework.Audio.OpenALSoundController::ReserveSource
+  001b stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0020 ldarg.0
+  0021 ldc.i4.1
+  0022 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::HasSourceId
+  0027 ldarg.0
+  0028 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_effect
+  002d ldfld Microsoft.Xna.Framework.Audio.SoundEffect::SoundBuffer
+  0032 callvirt Microsoft.Xna.Framework.Audio.OALSoundBuffer::get_OpenALDataBuffer
+  0037 stloc.0
+  0038 ldarg.0
+  0039 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  003e ldc.i4 09100000
+  0043 ldloc.0
+  0044 call MonoGame.OpenAL.AL::Source
+  0049 ldarg.0
+  004a ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::HasSourceId
+  004f brtrue.s 01
+  0051 ret
+  0052 ldarg.0
+  0053 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0058 ldc.i4 02020000
+  005d ldc.i4.1
+  005e call MonoGame.OpenAL.AL::Source
+  0063 ldsfld MonoGame.OpenAL.AL::DistanceModel
+  0068 ldc.i4 02D00000
+  006d callvirt .d_aldistancemodel::Invoke
+  0072 ldarg.0
+  0073 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0078 ldc.i4 04100000
+  007d ldarg.0
+  007e ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_pan
+  0083 ldc.r4 00000000
+  0088 ldc.r4 00000000
+  008d call MonoGame.OpenAL.AL::Source
+  0092 ldarg.0
+  0093 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  0098 ldc.i4 06100000
+  009d ldc.r4 00000000
+  00a2 ldc.r4 00000000
+  00a7 ldc.r4 00000000
+  00ac call MonoGame.OpenAL.AL::Source
+  00b1 ldarg.0
+  00b2 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  00b7 ldc.i4 0A100000
+  00bc ldarg.0
+  00bd ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_alVolume
+  00c2 call MonoGame.OpenAL.AL::Source
+  00c7 ldarg.0
+  00c8 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  00cd ldc.i4 07100000
+  00d2 ldarg.0
+  00d3 callvirt Microsoft.Xna.Framework.Audio.SoundEffectInstance::get_IsLooped
+  00d8 call MonoGame.OpenAL.AL::Source
+  00dd ldarg.0
+  00de ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  00e3 ldc.i4 03100000
+  00e8 ldarg.0
+  00e9 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_pitch
+  00ee call Microsoft.Xna.Framework.Audio.SoundEffectInstance::XnaPitchToAlPitch
+  00f3 call MonoGame.OpenAL.AL::Source
+  00f8 ldarg.0
+  00f9 call Microsoft.Xna.Framework.Audio.SoundEffectInstance::ApplyReverb
+  00fe ldarg.0
+  00ff call Microsoft.Xna.Framework.Audio.SoundEffectInstance::ApplyFilter
+  0104 ldarg.0
+  0105 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SourceId
+  010a call MonoGame.OpenAL.AL::SourcePlay
+  010f ldarg.0
+  0110 ldc.i4.0
+  0111 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SoundState
+  0116 ret
+
+Microsoft.Xna.Framework.Audio.SoundEffectInstance::PlatformStop
+  0000 ldarg.0
+  0001 call Microsoft.Xna.Framework.Audio.SoundEffectInstance::FreeSource
+  0006 ldarg.0
+  0007 ldfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::pauseCount
+  000c ldc.i4.0
+  000d ble.s 07
+  000f ldarg.0
+  0010 ldc.i4.0
+  0011 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::pauseCount
+  0016 ldarg.0
+  0017 ldc.i4.2
+  0018 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::SoundState
+  001d ret
+
+Microsoft.Xna.Framework.Audio.SoundEffectInstancePool::GetInstance
+  0000 ldsfld Microsoft.Xna.Framework.Audio.SoundEffectInstancePool::_locker
+  0005 stloc.0
+  0006 ldc.i4.0
+  0007 stloc.1
+  0008 ldloc.0
+  0009 ldloca.s 01
+  000b call System.Threading.Monitor::Enter
+  0010 ldnull
+  0011 stloc.2
+  0012 ldsfld Microsoft.Xna.Framework.Audio.SoundEffectInstancePool::_pooledInstances
+  0017 callvirt TypeSpecification::get_Count
+  001c stloc.3
+  001d ldloc.3
+  001e ldc.i4.0
+  001f ble.s 64
+  0021 ldsfld Microsoft.Xna.Framework.Audio.SoundEffectInstancePool::_pooledInstances
+  0026 ldloc.3
+  0027 ldc.i4.1
+  0028 sub
+  0029 callvirt TypeSpecification::get_Item
+  002e stloc.2
+  002f ldsfld Microsoft.Xna.Framework.Audio.SoundEffectInstancePool::_pooledInstances
+  0034 ldloc.3
+  0035 ldc.i4.1
+  0036 sub
+  0037 callvirt TypeSpecification::RemoveAt
+  003c ldloc.2
+  003d ldc.i4.1
+  003e stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_isPooled
+  0043 ldloc.2
+  0044 ldarg.0
+  0045 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_isXAct
+  004a ldloc.2
+  004b ldc.r4 0000803F
+  0050 callvirt Microsoft.Xna.Framework.Audio.SoundEffectInstance::set_Volume
+  0055 ldloc.2
+  0056 ldc.r4 00000000
+  005b callvirt Microsoft.Xna.Framework.Audio.SoundEffectInstance::set_Pan
+  0060 ldloc.2
+  0061 ldc.r4 00000000
+  0066 callvirt Microsoft.Xna.Framework.Audio.SoundEffectInstance::set_Pitch
+  006b ldloc.2
+  006c ldc.i4.0
+  006d callvirt Microsoft.Xna.Framework.Audio.SoundEffectInstance::set_IsLooped
+  0072 ldloc.2
+  0073 ldc.r4 00000000
+  0078 callvirt Microsoft.Xna.Framework.Audio.SoundEffectInstance::PlatformSetReverbMix
+  007d ldloc.2
+  007e callvirt Microsoft.Xna.Framework.Audio.SoundEffectInstance::PlatformClearFilter
+  0083 br.s 14
+  0085 newobj Microsoft.Xna.Framework.Audio.SoundEffectInstance::.ctor
+  008a stloc.2
+  008b ldloc.2
+  008c ldc.i4.1
+  008d stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_isPooled
+  0092 ldloc.2
+  0093 ldarg.0
+  0094 stfld Microsoft.Xna.Framework.Audio.SoundEffectInstance::_isXAct
+  0099 ldloc.2
+  009a stloc.s 04
+  009c leave.s 0A
+  009e ldloc.1
+  009f brfalse.s 06
+  00a1 ldloc.0
+  00a2 call System.Threading.Monitor::Exit
+  00a7 endfinally
+  00a8 ldloc.s 04
+  00aa ret
+
+Microsoft.Xna.Framework.Audio.OpenALSoundController::ReserveSource
+  0000 ldarg.0
+  0001 ldfld Microsoft.Xna.Framework.Audio.OpenALSoundController::availableSourcesCollection
+  0006 stloc.1
+  0007 ldc.i4.0
+  0008 stloc.2
+  0009 ldloc.1
+  000a ldloca.s 02
+  000c call System.Threading.Monitor::Enter
+  0011 ldarg.0
+  0012 ldfld Microsoft.Xna.Framework.Audio.OpenALSoundController::availableSourcesCollection
+  0017 callvirt TypeSpecification::get_Count
+  001c brtrue.s 06
+  001e newobj Microsoft.Xna.Framework.Audio.InstancePlayLimitException::.ctor
+  0023 throw
+  0024 ldarg.0
+  0025 ldfld Microsoft.Xna.Framework.Audio.OpenALSoundController::availableSourcesCollection
+  002a call System.Linq.Enumerable::Last<T>
+  002f stloc.0
+  0030 ldarg.0
+  0031 ldfld Microsoft.Xna.Framework.Audio.OpenALSoundController::inUseSourcesCollection
+  0036 ldloc.0
+  0037 callvirt TypeSpecification::Add
+  003c ldarg.0
+  003d ldfld Microsoft.Xna.Framework.Audio.OpenALSoundController::availableSourcesCollection
+  0042 ldloc.0
+  0043 callvirt TypeSpecification::Remove
+  0048 pop
+  0049 leave.s 0A
+  004b ldloc.2
+  004c brfalse.s 06
+  004e ldloc.1
+  004f call System.Threading.Monitor::Exit
+  0054 endfinally
+  0055 ldloc.0
+  0056 ret

@@ -19,7 +19,7 @@ public class ISound
 	private DynamicSoundEffectInstance soundStream;
 
 	private VorbisReader vorbisReader;
-	private float[] floatBuffer = new float[48000];
+	private float[] floatBuffer;
 
 	private static byte[] vorbisBuffer = new byte[192000];
 
@@ -72,6 +72,10 @@ public class ISound
 	{
 		get
 		{
+			if (sfi == null || PlayLength == 0)
+			{
+				return 0;
+			}
 			return (uint)((arbitraryStart.TotalMilliseconds + (double)sfiTime.ElapsedMilliseconds) % (double)PlayLength);
 		}
 		set
@@ -101,7 +105,8 @@ public class ISound
 		{
 			if (sfi != null)
 			{
-				sfi.Volume = value;
+				// MonoGame exige volume finito no intervalo [0, 1].
+				sfi.Volume = float.IsNaN(value) ? 0f : Math.Clamp(value, 0f, 1f);
 			}
 		}
 	}
@@ -126,6 +131,7 @@ public class ISound
 
 	public ISound(string path)
 	{
+		floatBuffer = new float[48000];
 		vorbisReader = new VorbisReader(path); PlayLength = (uint)vorbisReader.TotalTime.TotalMilliseconds;
 		soundStream = new DynamicSoundEffectInstance(vorbisReader.SampleRate, (AudioChannels)vorbisReader.Channels);
 		soundStream.BufferNeeded += QueueBuffer;
@@ -145,7 +151,7 @@ public class ISound
 		}
 		else
 		{
-			sfi.Dispose();
+			sfi?.Dispose();
 		}
 		sfi = null;
 	}

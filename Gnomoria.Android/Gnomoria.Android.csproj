@@ -17,8 +17,8 @@
 
     <ApplicationId>com.robotronic.gnomoria</ApplicationId>
     <ApplicationTitle>Gnomoria</ApplicationTitle>
-    <ApplicationVersion>702</ApplicationVersion>
-    <ApplicationDisplayVersion>0.7.2</ApplicationDisplayVersion>
+    <ApplicationVersion>703</ApplicationVersion>
+    <ApplicationDisplayVersion>0.7.3</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>21</SupportedOSPlatformVersion>
 
     <RuntimeIdentifier>android-arm64</RuntimeIdentifier>

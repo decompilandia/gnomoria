@@ -1472,6 +1472,7 @@ public class Body
 			}
 			else if (num <= 0f && mBleedingSFX != null)
 			{
+				mBleedingSFX.Stop();
 				mBleedingSFX = null;
 			}
 		}

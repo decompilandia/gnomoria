@@ -1,0 +1,37 @@
+{
+  "method": "Roslyn optimized, installed references; no MSBuild or APK packaging",
+  "sources_sha256": {
+    "Gnomoria/Game/AudioManager.cs": "66a7c06a425b8efb05b8b60cf606752f7f62bef4fe75c92c2d4fea68242f59fb",
+    "Gnomoria/Game/SFXEvent.cs": "c70b6ac9e859dd5a36496b0d29e11dc80791c19973c2923bf92489c5eb2e39e6",
+    "Gnomoria/Game/Job.cs": "a81a7fb5c0bd8af2af1c45faf2eb2a7d0fbb66c07e4189a9ab49c9a84f0ae3f4",
+    "Gnomoria/Game/Body.cs": "2e93d3f96847e04f3ea3d340c901640d7bded3f7395279814633993bcf6e692c",
+    "Gnomoria/IrrKlang/ISound.cs": "a6fa27eeb039958836eb1e82e30400af12a9da89db216062aa0791631741a304",
+    "Gnomoria/IrrKlang/ISoundEngine.cs": "ef16ab3bde7a9ad2aeebd73ab6b7202cf4edfe779cb5f885e7bbd02b8430843a"
+  },
+  "assemblies": [
+    {
+      "assembly": "validation/audio-a15/artifacts/desktop/gnomorialib.dll",
+      "exit": 0,
+      "bytes": 175104,
+      "sha256": "8e8fd462ca8865f79fdd911e6494ccfc9346ec8868af3eec3f7c92466aebd146"
+    },
+    {
+      "assembly": "validation/audio-a15/artifacts/desktop/Gnomoria.dll",
+      "exit": 0,
+      "bytes": 1763840,
+      "sha256": "d7eeb4dc0a379d09af4488e2ce79536bcaa24313f77eb4ebe0ef26c71ee87518"
+    },
+    {
+      "assembly": "validation/audio-a15/artifacts/android/gnomorialib.dll",
+      "exit": 0,
+      "bytes": 175104,
+      "sha256": "85abd274c5842da75b448f12558c19d0e624935fc7e5aed240b50948d54565d5"
+    },
+    {
+      "assembly": "validation/audio-a15/artifacts/android/Gnomoria.dll",
+      "exit": 0,
+      "bytes": 1903104,
+      "sha256": "931fabc1bcbd5b2647c4955b398447c7a3388603c756bbe6eea260a30f50776a"
+    }
+  ]
+}
