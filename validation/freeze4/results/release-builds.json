@@ -1,0 +1,76 @@
+[
+  {
+    "name": "prewarm",
+    "command": [
+      "python3",
+      "/home/hatch/workspace/tools/prewarm-ram.py"
+    ],
+    "exit": 0,
+    "seconds": 38.19
+  },
+  {
+    "name": "desktop-release",
+    "command": [
+      "/home/hatch/workspace/tools/dotnet/dotnet",
+      "build",
+      "Gnomoria/Gnomoria.csproj",
+      "-c",
+      "Release",
+      "--no-restore",
+      "-p:UseSharedCompilation=false",
+      "-m:1"
+    ],
+    "exit": -6,
+    "seconds": 1.4
+  },
+  {
+    "name": "desktop-release-msbuild",
+    "command": [
+      "/home/hatch/workspace/tools/dotnet/dotnet",
+      "/home/hatch/workspace/tools/dotnet/sdk/8.0.428/MSBuild.dll",
+      "Gnomoria/Gnomoria.csproj",
+      "-p:Configuration=Release",
+      "-p:UseSharedCompilation=false",
+      "-m:1",
+      "-nr:false",
+      "-t:Build"
+    ],
+    "exit": -6,
+    "seconds": 1.47
+  },
+  {
+    "name": "android-release",
+    "command": [
+      "/home/hatch/workspace/tools/dotnet/dotnet",
+      "build",
+      "Gnomoria.Android/Gnomoria.Android.csproj",
+      "-c",
+      "Release",
+      "--no-restore",
+      "-t:SignAndroidPackage",
+      "-p:UseSharedCompilation=false",
+      "-p:RuntimeIdentifier=android-arm64",
+      "-p:AndroidPackageFormats=apk",
+      "-m:1"
+    ],
+    "exit": -6,
+    "seconds": 0.81
+  },
+  {
+    "name": "android-release-msbuild",
+    "command": [
+      "/home/hatch/workspace/tools/dotnet/dotnet",
+      "/home/hatch/workspace/tools/dotnet/sdk/8.0.428/MSBuild.dll",
+      "Gnomoria.Android/Gnomoria.Android.csproj",
+      "-p:Configuration=Release",
+      "-p:UseSharedCompilation=false",
+      "-m:1",
+      "-nr:false",
+      "-t:SignAndroidPackage",
+      "-p:RuntimeIdentifier=android-arm64",
+      "-p:AndroidPackageFormats=apk"
+    ],
+    "exit": -6,
+    "seconds": 0.72
+  }
+]

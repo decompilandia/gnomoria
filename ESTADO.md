@@ -1,6 +1,28 @@
-# Gnomoria Android — rodada 3 (2027-01-02)
+# Gnomoria Android — retomada após entrega v0.7.2 (2027-01-02)
 
-Base: `57214ec`, v0.7.1. Fonte preparada para v0.7.2 (versionCode 702). **Validação/entrega abertas: sem APK novo e sem confirmação de solução do freeze do Galaxy A15.** O relato do aparelho não foi reproduzido nesta VM. A continuação revisou o diff preservado após o reinício e ampliou a auditoria dos callbacks de reset.
+## Estado operacional atual — prevalece sobre o histórico abaixo
+
+v0.7.2 **entregue ao usuário**, conforme confirmação na retomada atual: APK `/home/hatch/workspace/gnomoria-v0.7.2-arm64.apk`, commit informado `182bd6d`. Arquivo presente (183.933.570 bytes), pacote `com.robotronic.gnomoria`, versão interna `0.7.2/702`, ABI apenas `arm64-v8a`, ZIP íntegro. SHA-256: `04ddb6b2979dccb9c492b109db9324b78c41b6ff57be6cb98ca029bfe59f1ef0`. **Aguardando teste no Galaxy A15 para freeze/tela preta.** Os trechos abaixo que dizem “nenhum APK entregue” descrevem as tentativas dentro do sandbox, não o estado atual da entrega. Não renomear nem substituir o APK existente.
+
+Rodada 4 permanece aplicada como diff local e bundle `c33b2b4` sobre `182bd6d`; não reaplicar. Fontes do jogo sem novas mudanças. Próxima frente: conferir a identidade do APK entregue e alinhar o roteiro de coleta ao teste que falta; sem repetição de Release já bloqueado e sem correção especulativa antes de evidência do A15.
+
+HEAD observado na conferência final: `7e79fa5` (`Makefile targets linux windows mac android`), filho de `182bd6d`. Esse commit apareceu externamente durante esta retomada; esta sessão não conseguiu gravar no `.git` principal. Makefile preservado. A base histórica dos bundles continua `182bd6d`; o APK entregue continua associado pelo usuário a `182bd6d`.
+
+Retomada às 04:55 UTC: sem outro orquestrador ativo deste projeto (uma sessão atual; anterior `notLoaded`), sem marcador de coordenação. `crontab` não existe no sandbox; nenhuma tarefa cron criada. Progresso persistido por etapa; apenas verificações limitadas por timeout e documentação, sem build ou stress longo nesta retomada. Nenhum watchdog/processo persistente foi criado.
+
+### Passo 1 da retomada — identidade da entrega e roteiro alinhados
+
+Conferidos hash, todos os membros do ZIP e metadados com `aapt dump badging` (exit 0). Resultados persistidos em `validation/freeze4/results/delivered-apk/identity.json` e saídas adjacentes. Isso identifica o arquivo entregue; não comprova a origem do build no commit informado nem comportamento no Android. `apksigner verify` não pôde ser concluído: primeira tentativa sem `java` no PATH (127); com JDK 17 no PATH atingiu timeout de 30 s. Assinatura **não verificada nesta rodada**. Nenhum APK foi escrito/renomeado e nenhum aparelho foi acessado.
+
+O README do coletor agora parte do APK já entregue; recompilar deixou de ser pré-requisito do teste no A15. `git diff --check` passou. `git add` foi tentado e novamente bloqueado por `.git/index.lock: Read-only file system`. A rodada 4 e seus 10 testes seguem evidência histórica; não foram repetidos builds nem testes do coletor para mudanças apenas documentais/relatório.
+
+### Preservação e próxima ação
+
+Diff mantido no checkout principal. A preservação Git desta retomada usa repositório temporário gravável, sem push, com pai `c33b2b4` (rodada 4). Hash, caminhos e resultado da verificação ficam em `validation/freeze4/artifacts/posentrega-delivery.json`; patch incremental `gnomoria-posentrega.patch` e bundle consolidado `gnomoria-posentrega.bundle` no mesmo diretório. O bundle consolidado inclui a rodada 4 e esta retomada sobre `182bd6d`; não aplicar no checkout atual, onde os arquivos já estão presentes.
+
+**Situação: aguardando retorno do teste físico no Galaxy A15.** Usar `validation/freeze4/README.md` e, se travar, coletar antes de reiniciar o jogo. Não repetir automaticamente build/regressão sem mudança do ambiente ou nova evidência. A próxima investigação deve partir do relato e dos arquivos do aparelho; ainda não há confirmação de correção do freeze nem de recuperação real do contexto GL.
+
+HEAD atual: `182bd6d` (rodada 3 incorporada, pai `57214ec`). Fonte preparada para v0.7.2 (versionCode 702). Rodada 4 acrescenta coleta ADB/roteiro A15 e rechecagem do ambiente; detalhes ao final. **Validação/entrega abertas: sem APK novo e sem confirmação de solução do freeze do Galaxy A15.** O relato do aparelho não foi reproduzido nesta VM. A continuação revisou o diff preservado após o reinício e ampliou a auditoria dos callbacks de reset.
 
 ## Causa e evidência
 
@@ -61,3 +83,33 @@ O último script faz prewarm, tenta CLI e MSBuild direto, retorna erro se algum 
 O `.git` do checkout principal está montado somente para leitura. `git add` falhou ao criar `.git/index.lock` (`Read-only file system`), portanto HEAD/índice/branch originais não foram alterados. Para cumprir a preservação por rodada, o commit foi preparado num repositório temporário gravável, com pai `57214ec`, branch `rodada3`, autor/committer Palhaço Cosquinha (identidade já configurada), mensagem `Corrige reset grafico e diagnostico de travamentos`, sem push.
 
 Entrega Git local: `validation/freeze3/artifacts/gnomoria-rodada3.bundle`, também disponível como `gnomoria-rodada3.patch` no mesmo diretório. O bundle deve passar `git bundle verify` e conter exatamente um commit após a base. Em um checkout limpo da base, importar com `git fetch /caminho/gnomoria-rodada3.bundle rodada3` e `git cherry-pick FETCH_HEAD`. **No checkout atual o diff já está aplicado; não reaplicar o patch por cima dele.** O hash final do commit e a verificação do bundle ficam em `validation/freeze3/artifacts/delivery.json` e no relatório ao usuário. O arquivo de briefing local foi preservado fora do commit.
+
+## Retomada — rodada 4 (2027-01-02 04:41 UTC)
+
+Checagem de exclusividade concluída antes das alterações: nenhum outro Codex/PTY do Gnomoria encontrado nos cmdlines legíveis; tarefa anterior consta como `notLoaded`; nenhum `.coordenacao*`; arquivos recentes limitados ao briefing/logs do watchdog que abriu esta sessão. `ps` falha nesta VM (`fatal library error, lookup self`), por isso usados `/proc/*/cmdline` e lista de tarefas. Nenhuma frente duplicada.
+
+O HEAD atual é `182bd6db5a204887e6ea28b0b9ec77187418b73a`, commit da rodada 3 incorporado após a entrega temporária. Os fontes estavam limpos; apenas briefing/logs locais não rastreados. O bundle `d707361` é a preservação histórica, não deve ser reaplicado. Nesta retomada: repetir Release com prewarm para verificar o bloqueio atual; preparar coleta reproduzível no A15 se o ambiente continuar sem aparelho/GL. Nenhuma nova correção de gameplay presumida.
+
+Andamento: verificações iniciadas; sem APK novo e sem validação no A15. Watchdog próprio local será mantido durante a rodada, sem iniciar outro agente.
+
+### Passo 1 — rechecagem do Release (04:41 UTC)
+
+Prewarm passou (2048 MB, 38 s). CLI desktop/Android e MSBuild direto novamente abortaram com exit -6 antes da compilação: Process.GetStat/StartTime e DebugUtils/ProcessName. Novos logs preservados em `validation/freeze4/results/`; resultados históricos da rodada 3 mantidos. Sem APK novo. Preparando coletor ADB somente de leitura e roteiro de reprodução para o A15; não haverá alteração especulativa no jogo sem evidência real.
+
+### Passo 2 — coleta preparada (04:44 UTC)
+
+Implementados `validation/freeze4/collect_device.py` e roteiro manual no README: seleção explícita do aparelho, coleta prioritária do freeze.log com fallback privado, logcat/ANR/exit-info, versão instalada, SurfaceFlinger e screenshot; timeout por comando, manifesto persistido após cada saída e recusa de sobrescrever incidentes anteriores. Não altera app/saves nem limpa logcat. Testes com ADB simulado em execução (não contam como Android real).
+
+A tentativa ADB real desta rodada também falhou: daemon não consegue abrir listener (`Operation not permitted`); coletor retornou 2/unavailable e preservou stdout/stderr/manifesto em `results/adb/`. Nenhum dispositivo foi acessado. Próximo passo: concluir testes do coletor e preservar a rodada como commit/bundle local se `.git` continuar somente leitura.
+
+### Passo 3 — verificação e entrega da rodada 4 (04:47 UTC)
+
+Os 10 testes do coletor passaram (46 s, ADB simulado): streams binários preservados, erro de permissão e fallback, log ausente/vazio, timeout com saída parcial, ADB ausente/daemon negado, aparelho offline/não autorizado/ambíguo, serial explícito, screenshot inválido e recusa de sobrescrita. A primeira execução encontrou apenas uma asserção de teste com tipo de exceção incorreto; corrigida para ArgumentTypeError e suíte completa repetida com sucesso. Log final em `validation/freeze4/results/collector-tests.log`. Os fontes do jogo não mudaram; não foram repetidas compilação C# e regressão da rodada 3, cujos resultados continuam históricos.
+
+`.git` principal segue somente leitura: `git add` falhou com EROFS; HEAD/índice originais preservados, sem push. Entrega consolidada em repositório temporário gravável, branch `rodada4`, pai `182bd6d`, autor configurado Palhaço Cosquinha. Artefatos locais: `validation/freeze4/artifacts/gnomoria-rodada4.bundle`, `.patch` e `delivery.json` com hash e verificação. Apenas ESTADO.md, coletor, roteiro, testes e resultados da rodada 4 fazem parte da entrega. A cópia versionada do stderr ADB remove espaços finais; a saída bruta permanece no diretório ignorado de coleta. Briefing/logs do watchdog anterior preservados fora do commit.
+
+Watchdog próprio local encerrado; marcador de coordenação temporário removido ao concluir. Não há crontab disponível neste sandbox: o watchdog desta rodada monitorou ESTADO.md em processo local com alerta persistente e prazo de 1 h, sem criar tarefa/agente concorrente.
+
+**Próximo passo operacional:** gerar o Release em ambiente funcional, confirmar 0.7.2/702 no APK instalado e executar `validation/freeze4/README.md` no A15. Usar o coletor durante a próxima falha, antes de reiniciar o jogo, e correlacionar freeze.log/logcat/ANR com imagem e horário. Se o teste não provocar reset real de contexto GL, mantê-lo como não exercitado. Não há evidência nova de correção do freeze, save/load, stress com render/áudio ou contexto perdido, e nenhum APK novo foi entregue. O bloqueio ambiental está reproduzido e documentado; repetir as mesmas tentativas nesta VM sem mudança de ambiente não valida o jogo.
+
+**Não reaplicar a rodada 3 nem a rodada 4 por cima dos arquivos atuais.** O diff da rodada 4 já está neste checkout; seu bundle serve para incorporar o commit ao histórico em ambiente com Git gravável. Para outro checkout limpo de `182bd6d`, usar `git fetch /caminho/gnomoria-rodada4.bundle rodada4` e `git cherry-pick FETCH_HEAD`.

@@ -1,0 +1,45 @@
+{
+  "checked_utc": "2027-01-02T04:55:55.296940+00:00",
+  "apk": "/home/hatch/workspace/gnomoria-v0.7.2-arm64.apk",
+  "delivery_confirmed_by": "user",
+  "reported_commit": "182bd6d",
+  "modified_apk": false,
+  "android_device_used": false,
+  "gameplay_verified": false,
+  "size_bytes": 183933570,
+  "sha256": "04ddb6b2979dccb9c492b109db9324b78c41b6ff57be6cb98ca029bfe59f1ef0",
+  "zip_bad_member": null,
+  "native_abis": [
+    "arm64-v8a"
+  ],
+  "badging": {
+    "exit": 0,
+    "command": [
+      "/home/hatch/.local/share/esenho-android-tools/android-sdk/build-tools/34.0.0/aapt",
+      "dump",
+      "badging",
+      "/home/hatch/workspace/gnomoria-v0.7.2-arm64.apk"
+    ]
+  },
+  "package_badging": "package: name='com.robotronic.gnomoria' versionCode='702' versionName='0.7.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'",
+  "signature": {
+    "error": "Command '['/home/hatch/.local/share/esenho-android-tools/android-sdk/build-tools/34.0.0/apksigner', 'verify', '--verbose', '--print-certs', '/home/hatch/workspace/gnomoria-v0.7.2-arm64.apk']' timed out after 30 seconds",
+    "command": [
+      "/home/hatch/.local/share/esenho-android-tools/android-sdk/build-tools/34.0.0/apksigner",
+      "verify",
+      "--verbose",
+      "--print-certs",
+      "/home/hatch/workspace/gnomoria-v0.7.2-arm64.apk"
+    ]
+  },
+  "signature_initial_attempt": {
+    "exit": 127,
+    "command": [
+      "/home/hatch/.local/share/esenho-android-tools/android-sdk/build-tools/34.0.0/apksigner",
+      "verify",
+      "--verbose",
+      "--print-certs",
+      "/home/hatch/workspace/gnomoria-v0.7.2-arm64.apk"
+    ]
+  }
+}

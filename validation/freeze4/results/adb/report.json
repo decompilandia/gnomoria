@@ -1,0 +1,24 @@
+{
+  "started_utc": "2027-01-02T04:43:41.893267+00:00",
+  "package": "com.robotronic.gnomoria",
+  "status": "unavailable",
+  "commands": [
+    {
+      "name": "devices",
+      "command": [
+        "/home/hatch/.local/share/esenho-android-tools/android-sdk/platform-tools/adb",
+        "devices",
+        "-l"
+      ],
+      "started_utc": "2027-01-02T04:43:41.893759+00:00",
+      "exit": 1,
+      "timeout": false,
+      "seconds": 0.795,
+      "stdout": "devices.txt",
+      "stderr": "devices.stderr.txt",
+      "bytes": 0
+    }
+  ],
+  "finished_utc": "2027-01-02T04:43:42.692969+00:00",
+  "reason": "ADB n\u00e3o p\u00f4de listar aparelhos; veja devices.stderr.txt"
+}

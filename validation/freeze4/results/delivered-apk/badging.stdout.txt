@@ -1,0 +1,15 @@
+package: name='com.robotronic.gnomoria' versionCode='702' versionName='0.7.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'21'
+targetSdkVersion:'34'
+application: label='' icon=''
+launchable-activity: name='crc6463af6149d9c30f3c.BootActivity'  label='Gnomoria' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+other-activities
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales:
+densities:
+native-code: 'arm64-v8a'

@@ -1,0 +1,1 @@
+/home/hatch/.local/share/esenho-android-tools/android-sdk/build-tools/34.0.0/apksigner: line 97: exec: java: not found

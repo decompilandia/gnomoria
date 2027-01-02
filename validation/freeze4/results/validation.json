@@ -1,0 +1,25 @@
+{
+  "checked_utc": "2027-01-02T04:46:18.307431+00:00",
+  "head": "182bd6db5a204887e6ea28b0b9ec77187418b73a",
+  "source_version": "0.7.2/702",
+  "prewarm_passed": true,
+  "release_desktop_passed": false,
+  "release_android_passed": false,
+  "release_blocker": "CLI: Process.GetStat/StartTime; MSBuild: DebugUtils/ProcessName",
+  "adb_device_accessed": false,
+  "adb_blocker": "daemon listener: Operation not permitted",
+  "game_sources_changed": false,
+  "gameplay_stress_verified": false,
+  "save_load_verified": false,
+  "real_context_loss_verified": false,
+  "galaxy_a15_verified": false,
+  "apk_generated": false,
+  "collector_tests": {
+    "count": 10,
+    "failed": 0,
+    "transport": "fake ADB, not Android",
+    "seconds": 46.022
+  },
+  "main_repo_git_add_error": "Read-only file system",
+  "no_push": true
+}
