@@ -1,0 +1,26 @@
+{
+  "timestamp": "2027-01-02T08:05:02.876715+00:00",
+  "thread": "01a2d56b-8ee4-7042-9450-217a99487c54",
+  "owner_thread": "01a2d56b-8f9e-7962-b966-62fd40781331",
+  "mode": "read-only source audit; no build or tests run; no source changes",
+  "source_sha256": {
+    "Gnomoria/Game.GUI/TileSelectionManager.cs": "b75636d9cc574b9c44d38e98060068e5ad8c6488c478c94cef60bb2906423894",
+    "Gnomoria/Game/Camera.cs": "9380fd9575612ee4599408a00f1c0cf451f7dc47f570a4563e4536ff4a669b5c",
+    "Gnomoria/XnaInput/MouseHelper.cs": "dbe1204c89ea73235263e930941646f2d0b30ee550180b77db1d4e02706cf0c7"
+  },
+  "findings": [
+    "Workshop.CraftItem(CraftableItem,string) inserts at queue head and removes the current CraftItemJob. The List<string> overload appends and preserves active work; use it for manually configured orders.",
+    "CraftableItem.Quantity is output per batch. The UI quantity label should distinguish batches from output units.",
+    "MobileUI.PushPage pauses game while any page stays open; a visible return to map is needed after enqueue so the gnome can execute. Preserve the prior paused state.",
+    "Mechanism controls should call existing jobs: ToggleSwitch.ToggleJob/ToggleReverseJob, Handcrank.ToggleCrank, SteamEngine.CreateToggleEngineJob; do not toggle simulation directly.",
+    "A queued WorkshopJob is not proof of execution. Exercise GetJob with materials and a skilled Character, component claim/consumption, output, JobComplete, and pause/back behavior.",
+    "MapCell embedded wall/floor and composite proxies must resolve to the owning object; loose Objects alone omits completed workshops. Keep character cycling and tool-active precedence."
+  ],
+  "evidence": [
+    "Gnomoria/Game/Workshop.cs:370",
+    "Gnomoria/Game/Workshop.cs:375",
+    "Gnomoria/Game.GUI/Mobile/MobileUI.cs:650",
+    "Gnomoria/Game.GUI/ViewToggleSwitchOverviewUI.cs",
+    "Gnomoria/Game.GUI/ViewMechanismOverviewUI.cs"
+  ]
+}

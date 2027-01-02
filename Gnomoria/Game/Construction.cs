@@ -482,6 +482,9 @@ public class Construction : GameEntity
 
 	public override void ShowDetailsUI()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance?.OpenObjectDetail(this) == true) return;
+#endif
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(new ViewConstructionUI(GnomanEmpire.Instance.GuiManager.Manager, this));
 	}
 

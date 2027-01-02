@@ -280,8 +280,21 @@ public class TileSelectionManager
 	private void HandleTouchInput(float dt)
 	{
 		InputManager input = GnomanEmpire.Instance.InputManager;
-		if (XnaInput.MouseHelper.MultiTouchActive || XnaInput.MouseHelper.WorldTouchCanceled
-			|| (Mobile.MobileUI.Instance?.MapInputBlocked ?? false))
+		if (XnaInput.MouseHelper.MultiTouchActive || XnaInput.MouseHelper.WorldTouchCanceled)
+		{
+			// Navigation freezes the last valid world-space preview. The synthetic
+			// release and the remaining finger must neither move nor confirm it.
+			if (mTouchPointerDown)
+			{
+				mTouchPointerDown = false;
+				mDragging = false;
+				RefreshTouchCount();
+			}
+			mTouchTapStarted = false;
+			ClearHoveredCell();
+			return;
+		}
+		if (Mobile.MobileUI.Instance?.MapInputBlocked ?? false)
 		{
 			if (mTouchPointerDown) ClearSelection();
 			mTouchTapStarted = false;

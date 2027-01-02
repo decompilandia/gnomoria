@@ -1,0 +1,14 @@
+started: object-panels, deadline 3h, stale threshold 180s
+2027-01-02 07:46:17 UTC ESTADO stale 180s; resume from ESTADO.md
+2027-01-02 07:46:47 UTC ESTADO stale 210s; resume from ESTADO.md
+2027-01-02 07:47:17 UTC ESTADO stale 240s; resume from ESTADO.md
+2027-01-02 07:47:47 UTC ESTADO stale 270s; resume from ESTADO.md
+2027-01-02 07:48:17 UTC ESTADO stale 300s; resume from ESTADO.md
+2027-01-02 07:48:47 UTC ESTADO stale 330s; resume from ESTADO.md
+2027-01-02 07:49:17 UTC ESTADO stale 360s; resume from ESTADO.md
+2027-01-02 07:49:47 UTC ESTADO stale 390s; resume from ESTADO.md
+2027-01-02 07:50:17 UTC ESTADO stale 420s; resume from ESTADO.md
+resumed watchdog: object-panels, deadline 3h
+2027-01-02 05:11:32 UTC ESTADO stale 195s; resume from ESTADO.md
+2027-01-02 05:12:02 UTC ESTADO stale 225s; resume from ESTADO.md
+watchdog stopped

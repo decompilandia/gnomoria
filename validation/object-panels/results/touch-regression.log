@@ -1,0 +1,56 @@
+PASS drag retains inclusive rectangle; no jobs before Confirm
+PASS reverse drag shrinks rectangle
+PASS tap selects one tile without second endpoint
+PASS pinch freezes live rectangle and release creates no jobs
+PASS Cancel clears preview and tool
+PASS camera cannot edge scroll a frozen preview
+PASS tree designation creates actual jobs only on Confirm
+PASS mining uses same drag and confirmation path
+PASS workshop picker survives and transitions to placement
+PASS blocked workshop footprint cannot confirm; reposition succeeds
+PASS furniture chooser creates actual construction job
+PASS stockpile creates inclusive zone and opens mobile settings
+PASS surface farm and underground farm retain their type
+PASS UI page cannot start map selection
+PASS pan release cannot open character sheet
+PASS deconstruction drag creates jobs only after confirmation
+PASS storage container creates job inside stockpile
+PASS mechanism positioning carries materials and rotation to JobBoard
+PASS Cancel in construction picker leaves no ghost or job
+PASS level change clears stale placement and keeps selected tool
+PASS removing designation uses inclusive preview before mutation
+PASS grove and pasture open touch settings after creation
+PASS patrol waypoints and explicit repeated point finish a route
+PASS character wins over tile within generous radius and cycles
+PASS actual MouseHelper preserves one finger pan and suppresses its tap
+PASS actual MouseHelper routes one finger drag to active tool
+PASS actual MouseHelper keeps two finger pan and pinch with active tool
+PASS actual MouseHelper suppresses remaining finger after pinch
+PASS actual MouseHelper blocks chrome touch until lift
+PASS actual MouseHelper ignores tap jitter and resets cancellation on next press
+PASS plant trees material chooser creates planting job
+PASS well preview at bottom of map is invalid without throwing
+PASS air mechanism at bottom is invalid without throwing
+PASS two finger entry and shared drag preserve zoom in all directions
+PASS small pinch is continuous and anchored away from screen center
+PASS combined pan and pinch tracks the same world point over 80 frames
+PASS pinch supports changing angle and touch enumeration order
+PASS zoom limits preserve anchor and pan with immediate reversal
+PASS fractional negative pan uses display to backbuffer scale without truncation
+PASS stationary pair and post-release updates keep exact fractional zoom
+PASS continuous zoom survives save load and discrete zoom remains available
+PASS replacement touch rebases without jumping and resumes next frame
+PASS extra third finger cannot change tracked pair or zoom
+PASS coincident fingers rebase to a finite pinch without jumps
+PASS lifting finger 1 suppresses residual input until all lift
+PASS lifting finger 2 suppresses residual input until all lift
+PASS one finger pan enters two finger navigation without entry jump
+PASS real two finger transition freezes active designation through release
+PASS frozen preview survives navigation and a new drag replaces it
+PASS construction ghost and materials survive combined navigation
+PASS fresh real tap after pinch still selects gnome with jitter
+PASS fresh press immediately after pair ends; Released snapshot=False
+PASS fresh press immediately after pair ends; Released snapshot=True
+PASS fresh press immediately after remaining finger releases
+PASS UI finger cannot join map gesture or zoom
+RESULT 55 passed, 0 failed; managed production code, no rendering/device.

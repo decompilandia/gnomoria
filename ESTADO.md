@@ -1,3 +1,201 @@
+# Oficinas e objetos prontos na UI Android — 2027-01-02 — frente vigente
+
+## Resultado vigente — implementação concluída no checkout; APK e aceitação física externos
+
+**28/28 regressões específicas**, **55/55 touch/pan+pinch** e **4/4 assemblies gerenciados reais desktop/Android passaram**. O fluxo agora expõe produção ao tocar oficina pronta (incluindo tiles compostos/sobrepostos e acesso pela ficha do gnomo), configura receita/materiais/lotes com confirmação, anexa sem interromper trabalho ativo e oferece Run production visível. Fila gerenciável e painéis móveis equivalentes de containers/mecanismos/cochos/sino implementados. Rolagem de páginas corrigida. Watchdog próprio terminou exit 0; script/stop e coordenação temporária removidos; log preservado. Nenhum processo/cron/agente próprio desta frente permanece.
+
+Pan+pinch preexistente preservado byte a byte em MouseHelper/Camera/TileSelectionManager. Não reaplicar patches touch/pan. Git continua montado ro: sem commit/push; diff pronto em fontes e ESTADO.md, com unidades pequenas para incorporação externa e cópias locais em validation/object-panels/artifacts/01-mobile-objects-production.patch e 02-object-panels-validation.patch (base/hashes/verificação em delivery.json). Patches são cópias do que já está aplicado; não usar sobre este checkout. Segundo patch é incremental sobre documentação/ignore da entrega pan+pinch já preparada. Briefing local preservado e fora da entrega.
+
+Sem APK novo, alteração de versão/manifesto, empacotamento/assinatura, render, teste Android físico ou execução de IA autônoma/pathfinding. No harness, materiais são posicionados pela fixture e Character com habilidade executa claim/progresso/conclusão reais. **Aceitação “usuário acha e usa sem instrução” ainda exige observação no A15 com o APK novo**; roteiro em validation/object-panels/README.md, incluindo navegação, materiais/quantidades, trabalho do gnomo, objetos equivalentes e regressão de gestos/construção. Usuário compila/commita/entrega APK externamente com pan+pinch junto. Demais entradas abaixo são histórico desta implementação.
+
+## Passo 12 — validação encerrada: 28/28 painéis, 55/55 touch, 4/4 assemblies
+
+28/28 específicos finais passaram: hit targets/layout, tap footprint e sobreposição/gnomo, materiais e quantidade, pedidos sem interrupção, fila, claim/progresso/conclusão com saída real, containers, placa/alavanca/manivela/motor e rotas Android. 55/55 touch finais e quatro assemblies reais também passaram; diff --check sem erros. Nenhum fonte de produção alterado após essas compilações. Sem teste gráfico, Android físico, IA autônoma/pathfinding ou APK; aceitação sem instrução no A15 continua pendente. Marcador stop enviado ao watchdog; aguardar saída e remover script/stop/coordenação antes de entregar patches.
+
+## Passo 11 — 55/55 touch finais e quatro compilações reais passaram
+
+Touch final recompilou sem --reuse e passou 55/55; cópias em object-panels/results/touch-summary.json e touch-regression.log. Quatro assemblies finais reais exit 0, metadata/hashes registrados. Nenhum fonte de produção mudou após as compilações. Suíte específica final com fixture corrigida em execução; sem repetir checks já aprovados além desta execução necessária. Próximo passo: resultado específico, patches incrementais e limpeza final do watchdog/coordenação.
+
+## Passo 10 — quatro assemblies reais passaram; 27/28 específicos
+
+desktop/gnomorialib, desktop/Gnomoria, Android/gnomorialib e Android/Gnomoria compilaram otimizados, todos exit 0; hashes/tamanhos em results/managed-compilation.json. 27/28 específicos passaram, incluindo placa/manivela/motor e lotes de receita multi-output. Última fixture de personagem corrigida novamente: Profession construtor exige outras partes do jogo; usada instância headless com título em vez de inicialização de UI/militar. Fontes de produção continuam inalterados desde compilação. Próximo passo: reexecutar fixture, coletar touch final e limpar/entregar.
+
+## Passo 9 — 24/25 finais; única falha restante da fixture de personagem
+
+24/25 passaram contra fontes finais, incluindo scroll real, botão +, confirmação no formulário rolado, status de material reservado e Prospector/mecanismos. Caso gnomo sobre oficina falhou depois de desenhar ação por fixture sem Mind/Profession (Character.Title); inicializados sem alterar produção. Acrescentados controles de placa/manivela/motor e receita com saída múltipla. Reexecução usa --reuse pois fontes de produção não mudaram. Compilação real: desktop library/jogo e Android library passaram; Android jogo ainda em execução. Touch final recompilando. Próximo passo: consolidar os resultados finais.
+
+## Passo 8 — revisão e entrega preparadas; validação final em execução
+
+Confirmado SHA-256 de MouseHelper/Camera/TileSelectionManager igual ao início desta frente (pan+pinch preservado byte a byte). Roteiro de aceitação sem instrução e limites do harness registrados em validation/object-panels/README.md. Compilação específica final e quatro assemblies com referências reais em execução. Primeira library desktop passou; aguardar resultados antes de fechar. Git diff --check passou. Próximo passo: corrigir eventual falha final, registrar hashes/resultados, repetir touch após fontes finais e encerrar watchdog próprio.
+
+## Passo 7 — 20/20 específicos passaram; fechamento de descoberta/scroll em validação
+
+20/20 passaram incluindo claim real de componentes, Progress e CompleteJob produzindo item via StockManager e retirando a ordem. Não houve execução de IA/pathfinding/render; Character e mapa são fixtures com catálogo real. Ajustadas fixtures, sem mudar simulação por falhas de teste. Acrescentado acesso à produção no topo da ficha do gnomo quando ele está sobre a oficina, mantendo prioridade/ciclo de tap de personagem. Removido ramo morto antigo de oficina em cell.Objects. Novos casos cobrem este acesso, +/confirmação por hit, scroll/reset/reentrada e status de material já reservado. Próximo passo: recompilar suíte específica contra fontes finais, executar testes e quatro variantes reais; depois entregar diff/patches pequenos e limpar watchdog/coordenação.
+
+## Passo 6 — 18/20 específicos passaram; correções da fixture e de rolagem
+
+18/20 passaram: descoberta, footprint, form/hits, materiais, lotes, append, fila, retorno/despausa, bloqueios, containers, alavanca e rotas existentes. Duas falhas de fixture: workbench básica não tem receita com >1 componente (agora usa catálogo completo) e Character headless não tinha Body para HasItem (inicializado). Revisão revelou bug real de scroll: PushPage/PopPage usavam page.Key, enquanto DrawPage e gestos usam "page:" + Key; alinhadas chaves e reset ao mudar receita para não abrir formulário fora da área visível. Produção alterada após compilação específica: precisa recompilação final. Próximo passo: concluir fixture de execução e acrescentar regressão de rolagem.
+
+## Passo 5 — compilação específica passou; fixture em ajuste
+
+Jogo/headless com canvas gravador compilou. Fixture usou nomes de API inexistentes (Size/ConstructionDefs/MechanismDefs/IsStorage); corrigida para Bounds e catálogos privados reais via reflexão já usada no harness. Sem alterar produção por esses erros. Próximo passo: executar a suíte e corrigir somente falhas demonstradas.
+
+## Passo 4 — 55/55 regressões touch passaram; suíte específica iniciada
+
+55/55 touch/pan-pinch/designação/construção passaram contra fontes atuais (primeira rodada desta frente; status/ficha de produção ainda recebeu ajuste posterior). Suíte object-panels adicionada: compila jogo Android real com apenas primitivas GPU do canvas substituídas por gravador; preserva layout, clipping, hit testing, páginas, callbacks, catálogo, Map, StockManager, Workshop, JobBoard e CraftItemJob. Objetivo inclui toque em footprint, descoberta no primeiro viewport, componentes/lotes, append sem cancelar ativo, fila, conteúdo e controles, claim/progresso/conclusão real. Sem render/aparelho/IA autônoma alegados. Primeira compilação específica em execução; corrigir eventuais problemas de fixture demonstrados. Próximo passo: resultados específicos e revisão de diff antes da compilação real das quatro variantes.
+
+## Passo 3 — painéis equivalentes concluídos; primeira compilação passou
+
+ObjectPage adicionada: containers construídos/soltos e cochos mostram conteúdo navegável; mecanismos mostram potência/estado e ações de manivela, motor, alavanca/placa; armadilha e sino mantêm controles/estado equivalentes ao desktop. Overrides Android encaminham antes de construir janela desktop, incluindo Prospector. Ficha oferece retorno explícito ao mapa. Compilação gerenciada headless do jogo Android passou; suíte touch anterior em execução. Próximo passo: regressão específica de hit targets/layout/navegação/produção real, seguida de compilação das quatro variantes. Sem render/aparelho nesta VM.
+
+## Passo 2 — entrada e produção implementadas; painéis equivalentes em andamento
+
+Resolução unificada de embedded wall/floor/axle + objetos soltos com deduplicação. Tap em objeto pronto único abre ficha móvel; tile com sobreposição mostra ação antes dos metadados. Oficina abre produção com Add production order no topo, fila antes das configurações, escolha de receita/componentes/quantidade em lotes e confirmação explícita. Corrigido overload: agora anexa pela API desktop com lista de materiais por componente, preservando pedido em execução; overload antigo inseria no início e cancelava job ativo. Fila permite repetir/cancelar/priorizar e mostra materiais/acesso/skill; Run production volta ao mapa e despausa explicitamente. Rotas Android de containers/mecanismos/construções e subclasses preparadas; ObjectPage ainda será adicionada antes da compilação.
+
+Exclusividade confirmada por .coordenacao-object-panels.json: retomada duplicada está somente observando, sem fontes/builds concorrentes. Watchdog local próprio ativo (crontab indisponível), será removido ao concluir. Próximo passo: finalizar painéis equivalentes e regressões com caminhos reais. Nenhuma compilação/aceitação visual alegada ainda; pan+pinch intacto.
+
+## Passo 1 — auditoria retomada (mesma frente)
+
+Relato v0.8.0: usuário não encontrou como usar oficina pronta/fila. Auditar tap → painel → receita/materiais/quantidade → fila → execução do gnomo, e objetos prontos equivalentes. Pan+pinch já aplicado: preservar, não reaplicar. Lidos ORQUESTRADOR.md, estado anterior e /home/hatch/AGENTS.md. Entrada HEAD 3a53825; diff pan+pinch, validações e .brief-sol.md preexistentes preservados. .git confirmado montado ro; sem tentativa redundante de commit, entrega será diff + patches pequenos para incorporação externa. Sem repetir Release/ADB/render bloqueados sem nova evidência.
+
+MobileUI tem página de oficina, mas janelas desktop são suprimidas no Android. Investigando descoberta pelo toque, resolução de objetos compostos e criação real dos jobs. Watchdog próprio local com prazo limitado será mantido nesta tarefa (crontab indisponível); remover ao final. Retomada: só o registro inicial e log do watchdog estavam presentes; nenhum fonte desta frente havia mudado. Confirmado que a ficha procura oficina em cell.Objects, mas oficinas são embedded e compostas; Craft/Queue ficam após cinco linhas administrativas e o toque na receita enfileira sem configurar quantidade/componentes. Containers/mecanismos também caem em UI desktop suprimida. Próximo passo: corrigir resolução/entrada e tornar produção a primeira ação, com configuração e fila gerenciável.
+
+---
+
+# Pan + pinch simultâneos — 2027-01-02 — frente vigente
+
+## Resultado vigente — concluído no checkout; APK/teste físico externos
+
+Implementado pan+pinch contínuo simultâneo com âncora no centro dos dedos; corrigidos pan negativo/subpixel, troca de par e supressão na saída. Designação/construção fica congelada com ferramenta/materiais preservados e exige confirmação explícita. **55/55 regressões passaram**, com TouchCollection real; **4/4 assemblies desktop/Android compilaram**, fontes finais. Git diff --check passou.
+
+Sem commit porque .git segue montado somente leitura; diff aplicado pronto, patches de produção e validação/documentação em validation/pan-pinch/artifacts/01-pan-pinch.patch e 02-validation-state.patch, com hashes/base em delivery.json. Patches incluem notas ESTADO preexistentes preservadas; não reaplicar sobre este checkout. .brief-sol.md preservado e fora dos patches. Nenhum push, APK novo, mudança de versão, empacotamento ou assinatura. Usuário compila/commita/entrega externamente. Aceitação de fluidez no aparelho/render permanece pendente; roteiro em validation/pan-pinch/README.md.
+
+Watchdog próprio encerrado com exit 0 (ambas sessões) e temporários/stop removidos; log em validation/pan-pinch/results/watchdog.log. Nenhum cron/agente/processo desta tarefa permanece. Sem repetição de bloqueios de Release/render/ADB nem mudanças de áudio/simulação/freeze. Próxima ação: incorporar em dois commits pequenos, compilar APK e validar roteiro no A15. Os passos seguintes são histórico desta implementação.
+
+## Passo 8 — validação final 55/55 e quatro assemblies passaram
+
+Rodada completa sem --reuse: 55/55 passaram com a correção adicional de desbloqueio; três casos novos confirmam Pressed imediatamente após liberação simultânea/sequencial ou desaparecimento do par. Recompilados os quatro assemblies reais desktop/Android, todos exit 0; hashes atuais em validation/pan-pinch/results/managed-compilation.json. Relatório final copiado para results/summary.json e regression.log. Nenhuma produção alterada após esses resultados. Próximo passo: encerrar/remover watchdog e preservar entrega documental/patches.
+
+## Passo 7 — borda adicional de saída corrigida; revalidação necessária
+
+Revisão final identificou que a supressão antiga exigia snapshot vazio extra quando o par desaparecia sem Released: podia engolir o próximo toque legítimo. Ajustado desbloqueio por presença de dedos realmente pressionados, incluindo último snapshot Released. Acrescentados três casos reais: desaparecimento do par, release simultâneo e release sequencial seguidos imediatamente de novo Pressed. Esta alteração posterior exige recompilar harness e jogo desktop/Android; resultado 52/52 e hashes anteriores passam a ser intermediários. Watchdog foi encerrado e reiniciado durante esta revisão, com log preservado; remover ao concluir.
+
+## Passo 6 — revisão concluída; quatro assemblies passaram
+
+Compilação otimizada com Roslyn e referências reais: desktop/gnomorialib, desktop/Gnomoria, Android/gnomorialib e Android/Gnomoria, todos exit 0. Hashes/tamanhos em validation/pan-pinch/results/managed-compilation.json. Regressão final 52/52 em results/summary.json e regression.log (cópia em validation/touch/results). Fontes de produção não mudaram depois da compilação inicial do harness; segunda execução usou --reuse exclusivamente para correção da fixture, sem repetir testes sem motivo.
+
+Revisão de diff/whitespace passou. Nenhum build Release/APK/render/ADB ou teste físico alegado; limites de posição do mapa continuam prevalecendo sobre a âncora nas bordas. Sem mudança de manifesto/versão, áudio, simulação ou freeze. Git ro confirmado; sem tentativa redundante de commit nem workaround. Próximo passo: encerrar watchdog, preservar patches e registrar encerramento/pendência física.
+
+## Passo 5 — regressão 52/52 passou; compilação real em andamento
+
+52/52 passaram após corrigir somente a fixture de catálogo da construção. Cobre 33 casos anteriores (atualizando a expectativa do drag no pinch para preservação) e 19 novos casos, com TouchCollection real; transformação conjunta mantém âncora em 80 frames e pan funciona nas quatro direções. Construção com catálogo/material real cria Job após confirmação explícita; tap gnomo volta a funcionar após liberar todos.
+
+Compilação das quatro variantes com referências reais iniciada em validation/pan-pinch/artifacts/full; resultado e hashes serão registrados em results/managed-compilation.json. Roteiro físico e incorporação em dois commits externos em validation/pan-pinch/README.md. Sem teste físico/render/APK nesta rodada. Próximo passo: revisão final, registrar compilação e encerrar/remover watchdog.
+
+## Passo 4 — primeira regressão 51/52; fixture de construção corrigida
+
+51/52 passaram, incluindo todas as verificações de transformação/âncora/transições, designação viva, tap gnomo e regressões anteriores. A única falha ocorreu antes do gesto de construção: o novo teste consultava ConstructionIDs de BuildWorkshop (vazio), em vez do catálogo real WorkshopDefs e seletor com materiais já usado pela suíte. Fixture corrigida para esse caminho existente; fontes de produção inalterados. Reexecutar harness com --reuse apenas para verificar fixture; depois compilar quatro assemblies reais. Não equivale a teste físico/render.
+
+## Passo 3 — regressões ampliadas em execução
+
+Harness ampliado para exercitar MouseHelper + TileSelectionManager + Camera com TouchCollection real: pan assinado nas duas direções, âncora fora do centro, variação menor que 18%, combinação ao longo de 80 frames, rotação/reordenação, limites e reversão, escala de display/subpixel, persistência/save, troca/terceiro dedo, coincidência, saída dos dois dedos, transição de pan, designação viva/prévia, construção, tap gnomo e chrome. Corrigida também quantização da posição no zoom 1 durante navegação contínua para não introduzir salto de subpixel. Fixture reinicia câmera entre casos.
+
+Primeira compilação do harness iniciada sem --reuse; gnomorialib exit 0, jogo em compilação. Sem crontab instalado; watchdog em sessão própria confirmado por log. Próximo passo: verificar resultados e corrigir apenas falhas demonstradas; depois compilar referências reais de desktop/Android.
+
+## Passo 2 — implementação aplicada; regressões em preparo
+
+MouseHelper agora publica razão contínua das distâncias e centro em pixels fracionários do backbuffer. Corrigido pan negativo (o método anterior reutilizava clamp de posição, perdendo esquerda/cima) e rebase quando muda o par de IDs. Camera aplica pan e zoom no mesmo frame com âncora no centro atual; limites 1–4 preservados e zoom fracionário retido após soltar e carregar save, sem alterar formato. Comandos discretos continuam disponíveis. TileSelectionManager congela prévia/ferramenta em vez de apagar drag vivo ao entrar em navegação; sem confirmar jobs.
+
+Próximo passo: ampliar e executar regressões reais de gestos/câmera/transições/seleção, compilar variantes gerenciadas. Ainda não validado; sem build/APK. Git ro, implementação pronta no diff como primeira unidade de commit externo.
+
+## Passo 1 — início e diagnóstico
+
+Usuário aprovou a v0.8.0 (“cada vez melhor, muito bom”) e pediu navegação de mapa com dois dedos: translação do centro = pan, razão das distâncias = zoom contínuo ancorado. Preservar designação em andamento, impedir tap residual e saltos nas transições; verificar pan de um dedo, gnomo e construção com TouchCollection real.
+
+Lidos ESTADO.md, ORQUESTRADOR.md e /home/hatch/AGENTS.md. Entrada: HEAD 3a53825; ESTADO.md já modificado e .brief-sol.md não rastreado, preservados. Git confirmado somente leitura em mountinfo: deixar diff/estado prontos para commits externos, sem repetir git add bloqueado. Sem nova tentativa de Release/APK/render por enquanto; aproveitar harness gerenciado existente. Watchdog próprio local com prazo de 2 h, alerta após 180 s sem atualização deste arquivo; encerrar/remover ao final. Sem novo agente.
+
+Próximo passo: auditar MouseHelper/Camera/TileSelectionManager e regressões touch, implementar transformação conjunta e transições preservando a ferramenta.
+
+---
+
+# Retomada do watchdog — 2027-01-02 07:24 UTC (04:24 -03) — histórico
+
+Conferência curta após o aviso das 04:23 -03. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. **Nenhum gatilho novo identificado:** HEAD `3a538255d5492cd324acf1e8d839a1fe6b5eec08` inalterado; somente ESTADO.md modificado na entrada. Nenhum arquivo novo/alterado desde 07:14 UTC em `validation/` ou `design/screenshots/`, excluindo caches Python; na raiz, apenas ESTADO.md. Nenhum relato/coleta novo do A15 encontrado nesses locais.
+
+Conferência somente leitura: `.git` segue montado `ro` em `/proc/self/mountinfo`; DISPLAY/WAYLAND_DISPLAY/XDG_RUNTIME_DIR ausentes e nenhum socket X11. APK externo v0.8.0 mantém 183.966.338 bytes e mtime 06:34:05 UTC. Nenhuma evidência nova de ambiente funcional para build/render. Não repetidos git add, hash/ZIP, Release, prewarm, ADB, render, regressões ou entregas; nenhum fonte de produção/APK alterado.
+
+**Próxima ação inalterada:** aguardar relato/logs do A15 sobre a v0.8.0, ambiente comprovadamente funcional para build/render ou Git gravável. Permanecem pendentes capturas/revisão visual, teste físico do gameplay touch, validação adicional de áudio/reset GL e assinatura. Com Git gravável, incorporar apenas notas documentais pendentes; implementação já commitada. Esta rodada acrescenta somente esta nota e reclassifica a anterior como histórica. Sem tarefa longa/watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push. Verificação documental final: `git diff --check`.
+
+---
+
+# Retomada do watchdog — 2027-01-02 07:14 UTC (04:14 -03) — registro anterior
+
+Conferência curta após o aviso das 04:13 -03. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. **Nenhum gatilho novo identificado:** HEAD `3a538255d5492cd324acf1e8d839a1fe6b5eec08` inalterado; somente ESTADO.md modificado na entrada. Nenhum arquivo novo/alterado desde 07:04 UTC em `validation/` ou `design/screenshots/`, excluindo caches Python; na raiz, apenas a nota anterior de ESTADO.md. Nenhum relato/coleta novo do A15 encontrado nesses locais.
+
+Conferência somente leitura: `.git` segue montado `ro` em `/proc/self/mountinfo`; DISPLAY/WAYLAND_DISPLAY/XDG_RUNTIME_DIR ausentes e nenhum socket X11. APK externo v0.8.0 mantém 183.966.338 bytes e mtime 06:34:05 UTC. Nenhuma evidência nova de ambiente funcional para build/render. Não repetidos git add, hash/ZIP, Release, prewarm, ADB, render, regressões ou entregas; nenhum fonte de produção/APK alterado.
+
+**Próxima ação inalterada:** aguardar relato/logs do A15 sobre a v0.8.0, ambiente comprovadamente funcional para build/render ou Git gravável. Permanecem pendentes capturas/revisão visual, teste físico do gameplay touch, validação adicional de áudio/reset GL e assinatura. Com Git gravável, incorporar apenas notas documentais pendentes; implementação já commitada. Esta rodada acrescenta somente esta nota. Sem tarefa longa/watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push. Verificação documental final: `git diff --check`.
+
+---
+
+# Retomada do watchdog — 2027-01-02 07:04 UTC (04:04 -03) — registro anterior
+
+Conferência curta após o aviso das 04:03 -03. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. **Nenhum gatilho novo identificado:** HEAD `3a538255d5492cd324acf1e8d839a1fe6b5eec08` inalterado; somente ESTADO.md modificado na entrada. Nenhum arquivo novo/alterado desde 06:55 UTC em `validation/` ou `design/screenshots/`, excluindo caches Python; na raiz, apenas a nota anterior de ESTADO.md. Nenhum relato/coleta novo do A15 encontrado nesses locais.
+
+Conferência somente leitura: `.git` segue montado `ro` em `/proc/self/mountinfo`; DISPLAY/WAYLAND_DISPLAY/XDG_RUNTIME_DIR ausentes e nenhum socket X11. APK externo v0.8.0 mantém 183.966.338 bytes e mtime 06:34:05 UTC. Nenhuma evidência nova de ambiente funcional para build/render. Não repetidos git add, hash/ZIP, Release, prewarm, ADB, render, regressões ou entregas; nenhum fonte de produção/APK alterado.
+
+**Próxima ação inalterada:** aguardar relato/logs do A15 sobre a v0.8.0, ambiente comprovadamente funcional para build/render ou Git gravável. Permanecem pendentes capturas/revisão visual, teste físico do gameplay touch, validação adicional de áudio/reset GL e assinatura. Com Git gravável, incorporar apenas notas documentais pendentes; implementação já commitada. Esta rodada acrescenta somente esta nota. Sem tarefa longa/watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push. Verificação documental final: `git diff --check`.
+
+---
+
+# Conferência complementar — 2027-01-02 06:55 UTC (03:55 -03) — registro anterior
+
+Retomada pelo aviso das 03:53 -03; o checkout já continha o registro das 06:54 UTC abaixo. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. **Nenhum gatilho novo:** HEAD `3a538255d5492cd324acf1e8d839a1fe6b5eec08` inalterado; apenas ESTADO.md modificado na entrada. Nenhum arquivo novo/alterado desde 06:54 UTC em `validation/` ou `design/screenshots/`, excluindo caches Python, nem nova coleta do A15 nesses diretórios.
+
+Conferência somente leitura confirma `.git` montado `ro`, DISPLAY/WAYLAND_DISPLAY ausentes e nenhum socket X11. APK externo v0.8.0 mantém 183.966.338 bytes e mtime 06:34:05 UTC. Nenhuma evidência nova de ambiente funcional; não repetidos hash/ZIP, git add, Release, prewarm, ADB, render, regressões ou entregas. Nenhum fonte de produção/APK alterado. Esta rodada acrescenta somente esta nota; verificação documental final com `git diff --check`.
+
+**Próxima ação inalterada:** aguardar relato/logs do A15 sobre a v0.8.0, ambiente comprovadamente funcional para build/render ou Git gravável. Permanecem pendentes capturas/revisão visual, teste físico do gameplay touch, validação adicional de áudio/reset GL e assinatura. Com Git gravável, incorporar apenas notas documentais pendentes; implementação já commitada. Conferência curta, sem tarefa longa/watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push.
+
+---
+
+# Retomada do watchdog — 2027-01-02 06:54 UTC (03:54 -03) — registro anterior
+
+Conferência curta após o aviso das 03:53 -03. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. **Nenhum gatilho novo identificado.** HEAD permanece `3a538255d5492cd324acf1e8d839a1fe6b5eec08` (gameplay touch v0.8.0 já incorporado); somente ESTADO.md estava modificado na entrada. Nenhum arquivo novo/alterado desde 06:44 UTC em `validation/` ou `design/screenshots/`, desconsiderando caches Python; nenhum relato/coleta novo do A15 encontrado nesses diretórios.
+
+`.git` continua montado `ro`, confirmado em `/proc/self/mountinfo`; não repetido `git add`. Sem evidência nova de ambiente funcional para build/render: DISPLAY/WAYLAND_DISPLAY ausentes e nenhum socket X11 em `/tmp/.X11-unix`. APK externo v0.8.0 com tamanho e mtime inalterados (183.966.338 bytes; 06:34:05 UTC); hash/ZIP não repetidos. Não executados Release, prewarm, ADB, render, regressões ou nova entrega. Nenhum fonte de produção/APK alterado e nenhum patch reaplicado.
+
+**Próxima ação permanece condicionada a relato/logs do A15 sobre a v0.8.0, ambiente comprovadamente funcional para build/render ou Git gravável.** Capturas/revisão visual dos fluxos e teste físico do gameplay touch continuam pendentes, assim como validação adicional de áudio/reset GL e assinatura. Com Git gravável, incorporar apenas as notas documentais pendentes; implementação já commitada.
+
+Esta rodada altera somente ESTADO.md. Sem tarefa longa, watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push. Verificação documental final: `git diff --check`.
+
+---
+
+# Retomada do watchdog — 2027-01-02 06:44 UTC (03:44 -03) — registro anterior
+
+Conferência curta após o aviso das 03:43 -03. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. **Nenhum gatilho novo identificado.** HEAD permanece `3a53825` (gameplay touch v0.8.0 já incorporado); somente ESTADO.md estava modificado na entrada, com a nota da rodada anterior. Nenhum arquivo novo/alterado desde 06:35 UTC em `validation/` ou `design/screenshots/`, desconsiderando caches Python. Nenhum relato/coleta novo do A15 encontrado nesses diretórios.
+
+`.git` continua montado `ro`, conferido em `/proc/self/mountinfo`; não repetido `git add`. Sem evidência nova de ambiente de build/render funcional; DISPLAY/WAYLAND_DISPLAY ausentes e nenhum socket X11 em `/tmp/.X11-unix`. O APK externo v0.8.0 mantém tamanho e mtime registrados às 06:35 UTC (183.966.338 bytes; 06:34:05 UTC); hash/ZIP não foram repetidos. Não executados Release, prewarm, ADB, render, regressões ou nova entrega. Nenhum fonte de produção/APK alterado, nenhum patch reaplicado.
+
+**Próxima ação permanece condicionada a relato/logs do A15 sobre a v0.8.0, ambiente comprovadamente funcional para build/render ou Git gravável.** Continuam pendentes capturas/revisão visual dos fluxos e teste físico do gameplay touch; áudio/reset GL detalhados e assinatura também permanecem sem validação adicional. Com Git gravável, incorporar apenas as notas documentais pendentes; implementação já commitada.
+
+Esta rodada altera somente ESTADO.md. Sem tarefa longa, watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push. Verificação documental final: `git diff --check`.
+
+---
+
+# Retomada do watchdog — 2027-01-02 06:35 UTC (03:35 -03) — registro anterior
+
+Conferência curta após o aviso das 03:33 -03. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. **Gameplay touch já incorporado externamente em `3a538255d5492cd324acf1e8d839a1fe6b5eec08` (`v0.8.0 gameplay touch drag selecao construcao`), sobre `edc7cbf`; checkout inicialmente limpo.** O commit inclui implementação, validação, documentação e atualização de versão para `0.8.0/800` no manifesto/csproj. As notas abaixo sobre diff ainda não incorporado e versão mantida descrevem a rodada anterior. Não reaplicar os patches touch nem refazer a incorporação/entrega.
+
+**APK externo novo encontrado:** `/home/hatch/workspace/gnomoria-v0.8.0-arm64.apk`, 183.966.338 bytes, mtime 06:34:05 UTC; SHA-256 `066bf24b2fb21fc37c54606b096fce4880e6eebd258f1e4a001bcfe445c2b882`. Conferência somente leitura: todos os membros do ZIP íntegros, 146 assets Content, ABI apenas `arm64-v8a`. Versão `0.8.0/800` confirmada nos fontes, sem verificar metadados binários/assinatura do APK, origem do build ou instalação. O arquivo não foi gerado, alterado ou entregue por esta sessão; sua existência não comprova liberação do build neste sandbox.
+
+Nenhum relato/coleta novo do A15 nem captura touch encontrado. Os únicos arquivos de validação posteriores ao estado anterior eram bytecode Python e os patches/metadados finais da própria rodada touch. Permanecem históricas, sem repetição, as 33/33 regressões e quatro compilações gerenciadas. `.git` continua montado `ro` em `/proc/self/mountinfo`; não repetidos `git add`, Release, prewarm, ADB, render ou testes concluídos. Nenhuma evidência nova de ambiente local de build funcional.
+
+**Próxima ação:** aguardar relato/logs do A15 para o gameplay touch da v0.8.0, ambiente comprovadamente funcional para build/render ou Git gravável. Capturas/revisão visual dos fluxos e teste físico do gameplay touch continuam pendentes; áudio/reset GL detalhados e assinatura também não foram validados nesta retomada. A estabilidade já relatada da v0.7.3 permanece confirmada pelo usuário e não valida automaticamente a v0.8.0. Com Git gravável, incorporar somente esta nota documental; implementação já commitada.
+
+Esta rodada altera apenas ESTADO.md. Sem tarefa longa, watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push. Conferência final documental com `git diff --check` registrada ao encerrar.
+
+---
+
 # Gameplay touch — 2027-01-02 — implementação pronta, validação gráfica pendente
 
 **Novo relato confirmado pelo usuário: v0.7.3 não crasha nem trava; simulação e jogo funcionam bem.** A frente vigente agora é gameplay touch. Preservar pan/pinch, UI móvel e correções de freeze/áudio. Relatos antigos de teste físico pendente abaixo são históricos quanto ao crash/travamento geral; reset GL e detalhes de áudio não foram medidos separadamente.
@@ -317,3 +515,19 @@ Watchdog próprio local encerrado; marcador de coordenação temporário removid
 **Próximo passo operacional:** gerar o Release em ambiente funcional, confirmar 0.7.2/702 no APK instalado e executar `validation/freeze4/README.md` no A15. Usar o coletor durante a próxima falha, antes de reiniciar o jogo, e correlacionar freeze.log/logcat/ANR com imagem e horário. Se o teste não provocar reset real de contexto GL, mantê-lo como não exercitado. Não há evidência nova de correção do freeze, save/load, stress com render/áudio ou contexto perdido, e nenhum APK novo foi entregue. O bloqueio ambiental está reproduzido e documentado; repetir as mesmas tentativas nesta VM sem mudança de ambiente não valida o jogo.
 
 **Não reaplicar a rodada 3 nem a rodada 4 por cima dos arquivos atuais.** O diff da rodada 4 já está neste checkout; seu bundle serve para incorporar o commit ao histórico em ambiente com Git gravável. Para outro checkout limpo de `182bd6d`, usar `git fetch /caminho/gnomoria-rodada4.bundle rodada4` e `git cherry-pick FETCH_HEAD`.
+
+---
+
+# Coordenação de retomadas duplicadas — 2027-01-02 08:05 UTC
+
+O watchdog abriu duas sessões para a mesma frente de oficinas. A sessão `01a2d56b-8f9e-7962-b966-62fd40781331` está ativa e já altera a UI móvel; a sessão `01a2d56b-8ee4-7042-9450-217a99487c54` encerra sua duplicação sem alterar fontes ou iniciar builds/testes concorrentes. Auditoria somente leitura preservada em `validation/object-panels/results/observer-audit.json`, incluindo cuidado com o overload de CraftItem que interrompe o trabalho atual, quantidade por lote, pausa/retorno ao mapa e execução real. `git diff --check` passou nesta conferência; Git continua montado ro, sem commit nem push. A implementação, validação e fechamento da frente continuam na sessão ativa; nenhum resultado novo de build/APK/aparelho alegado pela sessão observadora. Nenhum watchdog próprio criado por esta observadora; o watchdog da frente pertence à sessão ativa.
+
+
+## Conferência de sessão duplicada — 2027-01-02 08:07 UTC
+
+Esta sessão (`01a2d56f-828f-7d61-af6e-153d40ba00a6`) confirmou pela lista e leitura de tarefas que a sessão proprietária `01a2d56b-8f9e-7962-b966-62fd40781331` continua ativa nesta mesma frente, implementando painéis e preparando validação. Não houve tomada de controle, alteração de fontes, reaplicação de pan+pinch, build, commit ou watchdog concorrente. Lidos ESTADO.md, ORQUESTRADOR.md e /home/hatch/AGENTS.md; coordenação existente preservada. Implementação, testes, preparação dos patches e remoção do watchdog próprio continuam sob responsabilidade da sessão proprietária; nenhum resultado final/APK/teste físico é alegado por esta conferência.
+
+
+## Conferência de chamada duplicada — 2027-01-02 08:15 UTC
+
+Leitura de ESTADO.md, ORQUESTRADOR.md, /home/hatch/AGENTS.md e coordenação confirmou que a sessão proprietária `01a2d56b-8f9e-7962-b966-62fd40781331` permanece ativa nesta mesma frente (turno inProgress confirmado pela ferramenta de tarefas). Implementação dos painéis já presente; estado vigente no momento da conferência: 55 regressões touch aprovadas, suíte específica de oficinas em validação, sem aceitação visual/aparelho alegada. Esta chamada duplicada não alterou fontes, não reaplicou pan+pinch, não iniciou builds, agentes ou watchdog concorrente e não assumiu a execução. Fechamento, patches e remoção do watchdog da frente seguem sob responsabilidade da sessão proprietária. Apenas esta nota documental foi acrescentada.

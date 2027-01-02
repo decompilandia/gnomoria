@@ -44,6 +44,8 @@ public class Workshop : GameEntity
 
 	public List<WorkshopJob> JobQueue => mJobQueue;
 
+	public WorkshopJob CurrentOrder => mCurrentJob != null && mCurrentJobIndex >= 0 && mCurrentJobIndex < mJobQueue.Count ? mJobQueue[mCurrentJobIndex] : null;
+
 	public bool MouseHover
 	{
 		get

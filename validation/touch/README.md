@@ -1,5 +1,8 @@
 # Gameplay touch Android — 2027-01-02
 
+Atualização incremental sobre v0.8.0: [pan + pinch simultâneos](../pan-pinch/README.md).
+O usuário aprovou a v0.8.0; as ressalvas de teste abaixo descrevem a rodada original.
+
 Base: `edc7cbf`. Novo relato do usuário: v0.7.3 está estável e simulação funciona;
 esta rodada trata de interação touch. Os fontes estão alterados no checkout.
 `.git` está montado somente leitura; nenhum APK foi gerado nesta rodada.
@@ -21,8 +24,8 @@ esta rodada trata de interação touch. Os fontes estão alterados no checkout.
   **Zone settings**. Farm tem cultura, stockpile tem filtros por item, grove tem
   árvore/ações, pasto tem animal/alimento, militares têm esquadrão/turnos/loop.
 - Pan com um dedo continua disponível sem ferramenta, com margem para jitter.
-  Dois dedos mantêm pan/pinch com ferramenta. Pinch aborta o drag vivo; nunca
-  confirma implicitamente. Chrome/páginas não iniciam seleções no mapa.
+  Dois dedos aplicam pan/pinch contínuos e simultâneos com ferramenta. O gesto
+  congela o drag vivo para revisão; nunca confirma implicitamente. Chrome/páginas não iniciam seleções no mapa.
   Trocar nível limpa a prévia e mantém a ferramenta.
 
 ## Causa corrigida
@@ -52,12 +55,13 @@ escolha chamam a mesma transição usada pelo botão Position on map; a composi�
 visual da página não é exercitada pelo harness. `--reuse` só serve para ajustar
 fixtures sem recompilar o jogo; executar sem essa opção após mudar produção.
 
-Última regressão completa: **33/33 passaram**. Resultados em
+Última regressão: **55/55 passaram**, incluindo pan+pinch simultâneos. Resultados em
 `results/summary.json` e `results/regression.log`. As compilações
 Roslyn reais para desktop e Android usam `validation/freeze3/compile.py`; elas
 validam C# e referências de plataforma, sem equivaler a um build Release.
-Última rodada: **4/4 assemblies passaram**; hashes em
-`results/managed-compilation.json`.
+Rodada pan+pinch: **4/4 assemblies passaram**; hashes atuais em
+[`managed-compilation.json`](../pan-pinch/results/managed-compilation.json).
+O arquivo local `results/managed-compilation.json` é histórico da rodada touch.
 
 O probe de render falha nesta VM por falta de EGL Linux x64. Roteiro e lista de
 capturas exigidas em [`design/screenshots/touch/README.md`](../../design/screenshots/touch/README.md).

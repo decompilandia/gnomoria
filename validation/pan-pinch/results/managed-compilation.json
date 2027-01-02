@@ -1,0 +1,29 @@
+{
+  "assemblies": [
+    {
+      "file": "validation/pan-pinch/artifacts/full/android/Gnomoria.dll",
+      "bytes": 1921024,
+      "sha256": "350d4a06320e00b9a9908e79a9c077f6266f59203dc96aaeefb2a5b77a813d37"
+    },
+    {
+      "file": "validation/pan-pinch/artifacts/full/android/gnomorialib.dll",
+      "bytes": 175104,
+      "sha256": "b8a00c5d5519e809c4f26e8e1df1d31d21c6b17d879d27d4316a535bdf4148e8"
+    },
+    {
+      "file": "validation/pan-pinch/artifacts/full/desktop/Gnomoria.dll",
+      "bytes": 1763840,
+      "sha256": "dcf29d9c980f7078af8ef41ca3b19d1e28f158633bec4328102852b0fe840afc"
+    },
+    {
+      "file": "validation/pan-pinch/artifacts/full/desktop/gnomorialib.dll",
+      "bytes": 175104,
+      "sha256": "73b07a3a2f445d84ef611b522adf0d0d19fb757c2ce0133de858f75e19b37a0e"
+    }
+  ],
+  "expected_assemblies": 4,
+  "packaged": false,
+  "rendered": false,
+  "completed": true,
+  "compiler": "Roslyn 8.0.428; optimized; installed desktop/Android references and MonoGame 3.8.2.1105"
+}

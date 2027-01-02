@@ -620,8 +620,39 @@ public sealed class MobileUI
 	{
 		if (workshop != null)
 		{
+			CloseSheet();
+			mEntityCycleUntil = 0;
 			PushPage(new WorkshopPage(this, workshop));
 		}
+	}
+
+	/// <summary>All ready objects use mobile pages, including embedded walls/floors/axles.</summary>
+	public bool OpenObjectDetail(GameEntity entity)
+	{
+		if (entity is Workshop workshop) { OpenWorkshopDetail(workshop); return true; }
+		if (!(entity is Construction) && !(entity is StorageContainer)) return false;
+		CloseSheet();
+		mEntityCycleUntil = 0;
+		PushPage(new ObjectPage(this, entity));
+		return true;
+	}
+
+	public void ReturnToMap()
+	{
+		CloseSheet();
+		while (mPages.Count > 0) PopPage();
+	}
+
+	public static List<GameEntity> CellObjects(MapCell cell)
+	{
+		List<GameEntity> objects = new List<GameEntity>();
+		if (cell == null) return objects;
+		void Add(GameEntity entity) { if (entity != null && !objects.Contains(entity)) objects.Add(entity); }
+		Add(cell.EmbeddedWall);
+		Add(cell.EmbeddedFloor);
+		Add(cell.Axle);
+		if (cell.Objects != null) foreach (GameEntity entity in cell.Objects) Add(entity);
+		return objects;
 	}
 
 	public void StartNewGame(CreateWorldOptions options)
@@ -662,9 +693,11 @@ public sealed class MobileUI
 			mGame.World.Paused.Value = true;
 		}
 		mPages.Add(page);
-		mPageScroll[page.Key] = 0f;
+		mPageScroll["page:" + page.Key] = 0f;
 		page.OnEnter();
 	}
+
+	public void ResetPageScroll(MobilePage page) { mPageScroll["page:" + page.Key] = 0f; }
 
 	public void PopPage()
 	{
@@ -674,7 +707,7 @@ public sealed class MobileUI
 		}
 		MobilePage top = mPages[mPages.Count - 1];
 		mPages.RemoveAt(mPages.Count - 1);
-		mPageScroll.Remove(top.Key);
+		mPageScroll.Remove("page:" + top.Key);
 		if (mMode == Mode.InGame && mPages.Count == 0)
 		{
 			mGame.World.Paused.Value = mPrevPaused;
@@ -1302,6 +1335,9 @@ public sealed class MobileUI
 	private void OpenCellSheetAt(Vector3 pos)
 	{
 		MapCell cell = mGame.Map?.GetCell(pos);
+		List<GameEntity> objects = CellObjects(cell);
+		// A ready object's primary action is available on the first tap on any footprint tile.
+		if ((cell?.Characters == null || cell.Characters.Count == 0) && objects.Count == 1 && OpenObjectDetail(objects[0])) return;
 		if (cell != null && cell.Characters != null && cell.Characters.Count == 1 && cell.Characters[0] != null)
 		{
 			OpenCharacterActions(cell.Characters[0]);
@@ -1340,6 +1376,11 @@ public sealed class MobileUI
 		mMenu = null;
 		mMenuHistory.Clear();
 		ResetSheetScroll();
+	}
+
+	public void OpenItemDetail(Item item)
+	{
+		if (!OpenObjectDetail(item)) OpenItemSheet(item);
 	}
 
 	private void OpenItemSheet(Item item)
@@ -2178,6 +2219,16 @@ public sealed class MobileUI
 			c.TextIn("Nothing here", new Rectangle(content.Left, (int)y, content.Width, c.Ux(88)), c.SizeBodyPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
 			return c.Ux(88);
 		}
+		foreach (GameEntity entity in CellObjects(cell))
+		{
+			if (!(entity is Workshop) && !(entity is Construction) && !(entity is StorageContainer)) continue;
+			GameEntity captured = entity;
+			string action = entity is Workshop ? "Production queue" : entity is StorageContainer || entity is ConstructedContainer ? "Contents" : "Controls & details";
+			Rectangle objectRow = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
+			c.ListRow(objectRow, entity.Name(), action, null, -1, () => OpenObjectDetail(captured), chevron: true);
+			y += SheetRow(c) + RowGap;
+		}
+
 		GameDefs defs = mGame.GameDefs;
 		string wall = null;
 		string floor = null;
@@ -2262,29 +2313,12 @@ public sealed class MobileUI
 			y = DrawSheetSection(c, content, y, "Objects");
 			foreach (GameEntity obj in cell.Objects)
 			{
-				if (obj == null)
+				if (obj == null || obj is Workshop || obj is Construction || obj is StorageContainer)
 				{
 					continue;
 				}
 				Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
-				if (obj is Workshop workshop)
-				{
-					Workshop w = workshop;
-					Action openWorkshop = delegate
-					{
-						CloseSheet();
-						PushPage(new WorkshopPage(this, w));
-					};
-					if (TryWorkshopSprite(w.WorkshopID, out Rectangle wsrc))
-					{
-						c.ListRow(row, w.Name(), "Workshop", null, -1, openWorkshop, chevron: true, spriteAtlas: SpriteAtlas, spriteSource: wsrc);
-					}
-					else
-					{
-						c.ListRow(row, w.Name(), "Workshop", null, MobileGlyphs.Workshop, openWorkshop, chevron: true);
-					}
-				}
-				else if (obj is Item item)
+				if (obj is Item item)
 				{
 					Item it = item;
 					Action openItem = delegate
@@ -2351,6 +2385,15 @@ public sealed class MobileUI
 			return 0f;
 		}
 		float y = startY;
+		// Character picking keeps its cycling priority. A worker standing in the
+		// workshop must still leave production reachable from the first sheet.
+		foreach (GameEntity entity in CellObjects(character.Cell()))
+		{
+			if (!(entity is Workshop) && !(entity is Construction) && !(entity is StorageContainer)) continue;
+			GameEntity captured = entity;
+			y = DrawActionRow(c, content, y, entity is Workshop ? "Production: " + entity.Name() : "Open " + entity.Name(), -1, () => OpenObjectDetail(captured));
+		}
+
 		Rectangle info = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
 		string subtitle = character.Title();
 		if (string.IsNullOrEmpty(subtitle))

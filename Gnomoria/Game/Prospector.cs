@@ -46,6 +46,9 @@ public class Prospector : Workshop
 
 	public override void ShowBuildMenu()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance?.OpenObjectDetail(this) == true) return;
+#endif
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(new WorkshopUI(GnomanEmpire.Instance.GuiManager.Manager, this));
 	}
 

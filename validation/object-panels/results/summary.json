@@ -1,0 +1,10 @@
+{
+  "exit": 0,
+  "passed": 28,
+  "failed": [],
+  "gpu_primitives_replaced": true,
+  "rendered": false,
+  "android_device": false,
+  "autonomous_ai_or_path_execution": false,
+  "apk_built": false
+}

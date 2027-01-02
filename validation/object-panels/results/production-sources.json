@@ -1,0 +1,29 @@
+{
+  "all_source_count": 1020,
+  "all_source_manifest_sha256": "ca3bac4b1716c2c9958c2fa958ef3b62352df4c88a0c4f5753c8057464c3fe28",
+  "note": "Aggregate of sorted path NUL sha256 LF for all C# production inputs excluding bin/obj. Sources unchanged since final compilation.",
+  "selected_sha256": {
+    "Gnomoria/Game/AlarmBell.cs": "139141206bd3b384f306e5d8947ccc0a046c41dc9e759074f8d83f0ef1394dee",
+    "Gnomoria/Game/Camera.cs": "9380fd9575612ee4599408a00f1c0cf451f7dc47f570a4563e4536ff4a669b5c",
+    "Gnomoria/Game/ConstructedContainer.cs": "e2acaab52f458533c75dac5d5d25df070ff70d48a5c01ea84ea95fe76b0d97cd",
+    "Gnomoria/Game/Construction.cs": "eb8d75530c420af959451d0170857561d8858a3d1650a2e048c1e427876b4c39",
+    "Gnomoria/Game/Mechanism.cs": "aa312cc2239f8035baccfa370ae21b3110f0550ab208280768cff53a16c6b7bd",
+    "Gnomoria/Game/Prospector.cs": "8c1eeff0ad21ddcaac7d2b5549b5d9fa3c776a8385a167cd77aca384b7886381",
+    "Gnomoria/Game/StorageContainer.cs": "f477ad05a56015206157d3f83cdb8c03cf1de928b76f122cec87e7db69bdb2ee",
+    "Gnomoria/Game/ToggleSwitch.cs": "af35576f979d074b7c5c2304caabe890c66817a019a3adeab5b1cb8cab3ffdf6",
+    "Gnomoria/Game/Trap.cs": "0a6fd382bfb50406fdca38a162378f02479de088f63403d91a66d6ce589cc8d6",
+    "Gnomoria/Game/Trough.cs": "336cc8c1cefd0f4a9d6de88bdf9e09198cda31b8eea07a11067b7c2000e71267",
+    "Gnomoria/Game/Workshop.cs": "24b537c52d910a3aadfb017a33391acd97978225e3aad4e606dfa5ff160d99f7",
+    "Gnomoria/Game.GUI/Mobile/ConstructionPickerPage.cs": "06c1cadad5ced4ea42a4f9529e0fa12b575efd03336e526167ae2cb88810e75f",
+    "Gnomoria/Game.GUI/Mobile/DesignationPage.cs": "7ef5e9ae0bda73b90e92526344d7c1b18d9b0383005bc1916a8e34daa5d9fcb4",
+    "Gnomoria/Game.GUI/Mobile/MobileCanvas.cs": "fe157295aba4eb9275491c4564e7a297571bb4c313b84f678e1b68f56e44c8f5",
+    "Gnomoria/Game.GUI/Mobile/MobilePages.cs": "2f22b72449d3b376037e23a6198423c072302167abaec46168055e87cd69239c",
+    "Gnomoria/Game.GUI/Mobile/MobileTools.cs": "cbe1ea9a2772c1a9cc4a25daf1e701ca45746018809b81c0182aea34596387c5",
+    "Gnomoria/Game.GUI/Mobile/MobileUI.cs": "7325a25a5b1fe0cfe98ecf060a759c170f54b3a2ec0a3dd33b5929a277381afa",
+    "Gnomoria/Game.GUI/Mobile/NotoFont.cs": "6df54a01ae90d94311e24b73e4c3afb050c7a2535b2e04c66e53b8d01b17beb9",
+    "Gnomoria/Game.GUI/Mobile/ObjectPage.cs": "0e58918a2aaf913c3b1846a48bfed03b43a3e468399b912224a12fd7d8304770",
+    "Gnomoria/Game.GUI/Mobile/WorkshopProductionPage.cs": "128b0ec4d7c683ff5bc0d23b54f9fbdb33050a18276b574fa0629629c02272d4",
+    "Gnomoria/Game.GUI/TileSelectionManager.cs": "b75636d9cc574b9c44d38e98060068e5ad8c6488c478c94cef60bb2906423894",
+    "Gnomoria/XnaInput/MouseHelper.cs": "dbe1204c89ea73235263e930941646f2d0b30ee550180b77db1d4e02706cf0c7"
+  }
+}

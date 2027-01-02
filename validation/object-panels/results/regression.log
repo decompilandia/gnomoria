@@ -1,0 +1,29 @@
+PASS tap any workbench footprint opens production page
+PASS first screen shows add action and empty production queue before settings
+PASS recipe tap opens material and quantity form without queuing
+PASS quantity and per-component material selection append exact independent orders
+PASS multi-component recipe preserves each selected material and existing head
+PASS material picker callback updates selected component
+PASS allowed and restricted materials never leak through Any wildcard
+PASS missing materials still permit a waiting order and show actionable reason
+PASS Back from recipe form cancels without creating orders
+PASS Run production closes pages resumes suspended workshop and unpauses game
+PASS Return to map preserves prior pause state
+PASS gnome can claim progress and complete a job from mobile production queue
+PASS new mobile order does not cancel active production
+PASS queue details support repeat move to front and cancellation
+PASS blocked output and suspension are visible without entering settings
+PASS tile with overlap places production action before terrain and loose items
+PASS embedded floor wall axle and loose lists deduplicate same entity
+PASS built container opens contents and contained item remains navigable
+PASS mechanism controls open on embedded floor and create real lever job
+PASS existing details entrypoints avoid suppressed desktop windows
+PASS long recipe list resets scroll before opening form and after page reentry
+PASS quantity plus and confirmation hit targets work through scrolled form
+PASS claimed active order reports progress instead of missing reserved materials
+PASS worker standing inside workshop keeps production reachable on character sheet
+PASS desktop details for prospector and every mechanism specialization route to mobile
+PASS pressure plate mobile control queues and cancels change setting
+PASS handcrank and engine mobile controls use existing job APIs
+PASS multiple-output recipe quantity is batches not stock target
+RESULT 28 passed, 0 failed; actual layout/hits and simulation, GPU primitives replaced.

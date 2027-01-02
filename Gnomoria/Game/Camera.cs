@@ -20,6 +20,12 @@ public class Camera
 
 	private float mZoom;
 
+#if ANDROID
+	// Zero selects the discrete desktop-style target. Pinch keeps its exact
+	// zoom after release, using the existing serialized mZoom field.
+	private float mTouchZoom;
+#endif
+
 	private float[] mZoomLevels;
 
 	private CameraOrientation mOrientation;
@@ -50,7 +56,10 @@ public class Camera
 		}
 		set
 		{
-			mDesiredZoom = (int)MathHelper.Clamp(value, 0f, mZoomLevels.Length);
+			mDesiredZoom = (int)MathHelper.Clamp(value, 0f, mZoomLevels.Length - 1);
+#if ANDROID
+			mTouchZoom = 0f;
+#endif
 		}
 	}
 
@@ -88,8 +97,11 @@ public class Camera
 		mLevel = new GameProperty<int>(reader.ReadInt32());
 		mTransform = default(Matrix);
 		mZoomLevels = new float[3] { 1f, 2f, 4f };
-		mDesiredZoom = Math.Min(reader.ReadInt32(), mZoomLevels.Length);
+		mDesiredZoom = (int)MathHelper.Clamp(reader.ReadInt32(), 0, mZoomLevels.Length - 1);
 		mZoom = reader.ReadSingle();
+#if ANDROID
+		mTouchZoom = mZoom;
+#endif
 		mOrientation = (CameraOrientation)reader.ReadInt32();
 		mFollowTarget = null;
 	}
@@ -196,11 +208,11 @@ public class Camera
 		}
 		if (inputManager.IsActionFired(KeyboardActions.ZoomIn))
 		{
-			mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom + 1, 0f, mZoomLevels.Length - 1);
+			DesiredZoomIndex = mDesiredZoom + 1;
 		}
 		else if (inputManager.IsActionFired(KeyboardActions.ZoomOut))
 		{
-			mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom - 1, 0f, mZoomLevels.Length - 1);
+			DesiredZoomIndex = mDesiredZoom - 1;
 		}
 		else if (inputManager.IsActionFired(KeyboardActions.IncreaseDepth))
 		{
@@ -216,11 +228,11 @@ public class Camera
 		{
 			if (inputManager.MouseWheelDelta > 0f)
 			{
-				mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom + 1, 0f, mZoomLevels.Length - 1);
+				DesiredZoomIndex = mDesiredZoom + 1;
 			}
 			else if (inputManager.MouseWheelDelta < 0f)
 			{
-				mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom - 1, 0f, mZoomLevels.Length - 1);
+				DesiredZoomIndex = mDesiredZoom - 1;
 			}
 		}
 		else if (inputManager.MouseWheelDelta < 0f)
@@ -255,10 +267,21 @@ public class Camera
 			mPosition -= delta / mZoom;
 			mFollowTarget = null;
 		}
-		int zoomSteps = XnaInput.MouseHelper.ZoomSteps;
-		if (zoomSteps != 0)
+		if (XnaInput.MouseHelper.MultiTouchActive)
 		{
-			mDesiredZoom = (int)MathHelper.Clamp(mDesiredZoom + zoomSteps, 0f, mZoomLevels.Length - 1);
+			Vector2 center = XnaInput.MouseHelper.TouchCentroid;
+			GameSettings settings = GnomanEmpire.Instance.Settings;
+			Vector2 screenCenter = new Vector2(settings.ScreenWidth, settings.ScreenHeight) * 0.5f;
+			float oldZoom = mZoom;
+			mZoom = MathHelper.Clamp(oldZoom * XnaInput.MouseHelper.PinchScale,
+				mZoomLevels[0], mZoomLevels[mZoomLevels.Length - 1]);
+			// Pan above moves the old center onto the new one. Keep that world
+			// point under the new center when applying the actual (clamped) zoom.
+			mPosition += (center - screenCenter) * (1f / oldZoom - 1f / mZoom);
+			mTouchZoom = mZoom;
+			mFollowTarget = null;
+			for (int i = 0; i < mZoomLevels.Length; i++)
+				if (Math.Abs(mZoomLevels[i] - mZoom) < Math.Abs(mZoomLevels[mDesiredZoom] - mZoom)) mDesiredZoom = i;
 		}
 	}
 #endif
@@ -296,7 +319,11 @@ public class Camera
 			mPosition.Y = MathHelper.Clamp(mPosition.Y, 0f, (float)map.mMapHeight * mTileSize.Y);
 			mLevel.Value = (int)MathHelper.Clamp((int)mLevel, 0f, map.mMapDepth - 1);
 		}
-		if (mZoom == 1f)
+		if (mZoom == 1f
+#if ANDROID
+			&& mTouchZoom == 0f
+#endif
+		)
 		{
 			mPosition.X = (int)Position.X;
 			mPosition.Y = (int)Position.Y;
@@ -658,6 +685,9 @@ public class Camera
 
 	private float DesiredZoom()
 	{
+#if ANDROID
+		if (mTouchZoom > 0f) return mTouchZoom;
+#endif
 		return mZoomLevels[mDesiredZoom];
 	}
 

@@ -1,0 +1,34 @@
+{
+  "timestamp_utc": "2027-01-02T08:21:00.957814+00:00",
+  "assemblies": [
+    {
+      "assembly": "validation/object-panels/artifacts/full/android/Gnomoria.dll",
+      "bytes": 1932800,
+      "sha256": "d07bd87bc22daa30c3451eb6ed12e555a25a6ca125b3479c2e8364ba5763e52e",
+      "compile_exit": 0
+    },
+    {
+      "assembly": "validation/object-panels/artifacts/full/android/gnomorialib.dll",
+      "bytes": 175104,
+      "sha256": "d4222b01569d341e9a45f1e363377cb8a7de9273cf084ae8280911dc1cc48dc0",
+      "compile_exit": 0
+    },
+    {
+      "assembly": "validation/object-panels/artifacts/full/desktop/Gnomoria.dll",
+      "bytes": 1763840,
+      "sha256": "f361ff5e84f0ec34875d4765610194a7d11653e82f5dea4ac924a66ad5f6a778",
+      "compile_exit": 0
+    },
+    {
+      "assembly": "validation/object-panels/artifacts/full/desktop/gnomorialib.dll",
+      "bytes": 175104,
+      "sha256": "7abc3542994fee1b973621e24d49521957ba52f1937fbaddbef9043965d9b2a2",
+      "compile_exit": 0
+    }
+  ],
+  "real_desktop_android_references": true,
+  "optimized": true,
+  "release_targets": false,
+  "apk_packaged": false,
+  "rendered": false
+}

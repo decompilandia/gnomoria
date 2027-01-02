@@ -41,6 +41,9 @@ public class AlarmBell : Construction
 
 	public override void ShowDetailsUI()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance?.OpenObjectDetail(this) == true) return;
+#endif
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(new ViewAlarmBellUI(GnomanEmpire.Instance.GuiManager.Manager, this));
 	}
 

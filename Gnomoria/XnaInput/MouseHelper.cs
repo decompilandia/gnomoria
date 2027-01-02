@@ -40,7 +40,7 @@ public class MouseHelper
 
 	private Vector2 _previousCentroid;
 
-	private float _pinchZoomReference;
+	private float _previousPinchDistance;
 
 	private bool _suppressTouchUntilRelease;
 
@@ -76,7 +76,10 @@ public class MouseHelper
 
 	public static Vector2 PanDelta { get; private set; }
 
-	public static int ZoomSteps { get; private set; }
+	public static float PinchScale { get; private set; } = 1f;
+
+	/// <summary>Current two-finger center in backbuffer pixels, without rounding.</summary>
+	public static Vector2 TouchCentroid { get; private set; }
 
 	public static bool MultiTouchActive { get; private set; }
 
@@ -141,7 +144,7 @@ public class MouseHelper
 	private void ProcessTouches(TouchCollection touches)
 	{
 		PanDelta = Vector2.Zero;
-		ZoomSteps = 0;
+		PinchScale = 1f;
 		SingleTouchPan = false;
 		GestureActive = false;
 		MultiTouchActive = _multiTouchGesture;
@@ -156,18 +159,14 @@ public class MouseHelper
 		}
 		if (_suppressTouchUntilRelease)
 		{
-			if (touches.Count == 0)
-			{
-				_suppressTouchUntilRelease = false;
-			}
-			else
-			{
-				_touchDown = false;
-				_singleTouchPanValid = false;
-				PublishState();
-				return;
-			}
+			_suppressTouchUntilRelease = HasDownTouches(touches);
+			_touchDown = false;
+			_singleTouchPanValid = false;
+			PublishState();
+			return;
 		}
+		int previousFirstId = _trackedTouchId;
+		int previousSecondId = _trackedSecondTouchId;
 		TouchLocation? activeTouch = FindTouch(touches, _trackedTouchId);
 		if (activeTouch.HasValue && _blockedTouchIds.Contains(activeTouch.Value.Id))
 		{
@@ -203,11 +202,12 @@ public class MouseHelper
 			Vector2 second = secondTouch.Value.Position;
 			Vector2 centroid = (first + second) * 0.5f;
 			float distance = Vector2.Distance(first, second);
-			if (!_multiTouchGesture)
+			// A replacement finger establishes a new baseline, just like entry.
+			if (!_multiTouchGesture || previousFirstId != _trackedTouchId || previousSecondId != _trackedSecondTouchId)
 			{
 				_multiTouchGesture = true;
 				_previousCentroid = centroid;
-				_pinchZoomReference = distance;
+				_previousPinchDistance = distance;
 				_singleTouchPanValid = false;
 				_touchDown = false;
 			}
@@ -218,6 +218,7 @@ public class MouseHelper
 				_previousCentroid = centroid;
 			}
 			MultiTouchActive = true;
+			TouchCentroid = ScaleGestureDelta(centroid);
 			MapTouchPosition(centroid);
 			GestureActive = true;
 			PublishState();
@@ -226,7 +227,7 @@ public class MouseHelper
 		if (_multiTouchGesture)
 		{
 			ResetGesture();
-			_suppressTouchUntilRelease = true;
+			_suppressTouchUntilRelease = HasDownTouches(touches);
 			MultiTouchActive = false;
 			_touchDown = false;
 			PublishState();
@@ -309,6 +310,13 @@ public class MouseHelper
 		return touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved;
 	}
 
+	private static bool HasDownTouches(TouchCollection touches)
+	{
+		foreach (TouchLocation touch in touches)
+			if (IsDown(touch)) return true;
+		return false;
+	}
+
 	private void PruneBlockedTouches(TouchCollection touches)
 	{
 		if (_blockedTouchIds.Count == 0)
@@ -385,28 +393,19 @@ public class MouseHelper
 
 	private void UpdatePinch(float distance)
 	{
-		if (_pinchZoomReference < 16f)
-		{
-			_pinchZoomReference = distance;
-			return;
-		}
-		const float ZoomThreshold = 1.18f;
-		if (distance > _pinchZoomReference * ZoomThreshold)
-		{
-			ZoomSteps = 1;
-			_pinchZoomReference = distance;
-		}
-		else if (distance < _pinchZoomReference / ZoomThreshold)
-		{
-			ZoomSteps = -1;
-			_pinchZoomReference = distance;
-		}
+		// Rebase at near-coincident fingers; never divide by a tiny distance.
+		if (_previousPinchDistance >= 16f && distance >= 16f)
+			PinchScale = distance / _previousPinchDistance;
+		_previousPinchDistance = distance;
 	}
 
 	private Vector2 ScaleGestureDelta(Vector2 delta)
 	{
 		PresentationParameters presentation = GnomanEmpire.Instance.GraphicsDevice.PresentationParameters;
-		return new Vector2(ScaleToBackBuffer(delta.X, _displayWidth, presentation.BackBufferWidth), ScaleToBackBuffer(delta.Y, _displayHeight, presentation.BackBufferHeight));
+		// Deltas are signed and fractional: position clamping loses left/up pan.
+		if (_displayWidth <= 0 || _displayHeight <= 0) return Vector2.Zero;
+		return new Vector2(delta.X * presentation.BackBufferWidth / _displayWidth,
+			delta.Y * presentation.BackBufferHeight / _displayHeight);
 	}
 
 	private void ResetGesture()

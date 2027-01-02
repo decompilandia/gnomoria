@@ -98,6 +98,9 @@ class Regression : IServiceProvider
 		Set(typeof(MouseHelper), "_displayHeight", 2400);
 		Set((XnaInput.InputManager)Get(game.InputManager,"mXnaInput"),"_mouse",new MouseHelper());
 		MouseHelper.TouchFilter = null;
+		game.Camera = new Camera();
+		Set(ui, "mLastTappedCharacter", null);
+		Set(ui, "mEntityCycleUntil", 0f);
 		Call(ui, "CloseSheet");
 		((List<MobilePage>)Get(ui, "mPages")).Clear();
 		game.World.Paused.Value = false;
@@ -148,6 +151,19 @@ class Regression : IServiceProvider
 		Call(mouse,"ProcessTouches",new TouchCollection(touches));
 	}
 	static TouchLocation Finger(int id, float x, float y, TouchLocationState state=TouchLocationState.Moved) => new TouchLocation(id,state,new Vector2(x,y));
+	static void Near(float actual, float expected, string why = "", float epsilon = .001f) => Check(Math.Abs(actual-expected) < epsilon, $"{why}: {actual} != {expected}");
+	static void Near(Vector2 actual, Vector2 expected, string why = "") => Check(Vector2.Distance(actual,expected) < .002f, $"{why}: {actual} != {expected}");
+	static void GestureFrame(params TouchLocation[] touches)
+	{
+		Snapshot(touches);
+		Set(game.InputManager, "mMousePosition", new Vector2(MouseHelper.AndroidState.X, MouseHelper.AndroidState.Y));
+		selection.HandleInput(.016f);
+		Call(game.Camera, "HandleTouchGestures");
+		Call(game.Camera, "UpdatePosition", .016f);
+	}
+	static Vector2 WorldAt(Vector2 screen) => Vector2.Transform(screen, Matrix.Invert(game.Camera.Transform));
+	static void StartPair(float x1=300, float y1=1200, float x2=500, float y2=1200) =>
+		GestureFrame(Finger(1,x1,y1,TouchLocationState.Pressed),Finger(2,x2,y2,TouchLocationState.Pressed));
 	static void Tool(JobType job, bool area = true) => selection.SetMouseAction(job, null, area, false, false, false);
 	static void Drag(Vector3 from, Vector3 to) { Touch(from, true); Touch(to, true); Touch(to, false); }
 	static void ChooseConstruction(string id)
@@ -174,10 +190,10 @@ class Regression : IServiceProvider
 		Test("tap selects one tile without second endpoint", () => {
 			Tool(JobType.FellTree); Drag(a, a); Check(selection.TouchHasPreview && selection.TouchSelectionStart == selection.TouchSelectionEnd);
 		});
-		Test("pinch aborts live rectangle and release creates no jobs", () => {
+		Test("pinch freezes live rectangle and release creates no jobs", () => {
 			Tool(JobType.FellTree); Touch(a, true); Touch(b, true); Set(typeof(MouseHelper), "<MultiTouchActive>k__BackingField", true);
 			selection.HandleInput(.016f); Set(typeof(MouseHelper), "<MultiTouchActive>k__BackingField", false); Touch(b, false);
-			Check(!selection.TouchHasPreview && game.Fortress.JobBoard.Jobs.Count == 0);
+			Check(selection.TouchHasPreview && selection.TouchSelectionStart==a && selection.TouchSelectionEnd==b && game.Fortress.JobBoard.Jobs.Count == 0);
 		});
 		Test("Cancel clears preview and tool", () => {
 			Tool(JobType.FellTree); Drag(a, b); MobileTools.CancelActiveTool(); Check(!selection.TouchHasPreview && selection.NextJob == JobType.Invalid);
@@ -288,7 +304,8 @@ class Regression : IServiceProvider
 			Tool(JobType.FellTree); Snapshot(Finger(1,100,600,TouchLocationState.Pressed));
 			Snapshot(Finger(1,100,600),Finger(2,200,600,TouchLocationState.Pressed));
 			Snapshot(Finger(1,100,610),Finger(2,250,610));
-			Check(MouseHelper.MultiTouchActive && MouseHelper.PanDelta==new Vector2(25,10) && MouseHelper.ZoomSteps==1 && MouseHelper.WorldTouchCanceled);
+			Check(MouseHelper.MultiTouchActive && MouseHelper.PanDelta==new Vector2(25,10) && MouseHelper.WorldTouchCanceled);
+			Near(MouseHelper.PinchScale,1.5f);
 		});
 		Test("actual MouseHelper suppresses remaining finger after pinch", () => {
 			Snapshot(Finger(1,100,600,TouchLocationState.Pressed)); Snapshot(Finger(1,100,600),Finger(2,200,600,TouchLocationState.Pressed));
@@ -324,6 +341,171 @@ class Regression : IServiceProvider
 			game.Camera.Level.Value=3; Call(game.Camera,"UpdatePosition",0f); var pos=new Vector3(4,4,3);
 			game.Map.GetCell(pos).Floor=game.GameDefs.IndexOfMaterial(game.GameDefs.TerrainSettings.AirMaterialID);
 			Drag(pos,pos); Check(!selection.TouchCanConfirm); selection.ConfirmTouchSelection(); Check(game.Fortress.JobBoard.Jobs.Count==0);
+		});
+		Test("two finger entry and shared drag preserve zoom in all directions", () => {
+			Vector2 start=game.Camera.Position; float zoom=game.Camera.Zoom;
+			StartPair(); Near(game.Camera.Position,start,"entry"); Near(game.Camera.Zoom,zoom);
+			Vector2 world=WorldAt(new Vector2(400,1200));
+			GestureFrame(Finger(1,320,1210),Finger(2,520,1210));
+			Near(MouseHelper.PanDelta,new Vector2(20,10)); Near(game.Camera.Zoom,zoom);
+			Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(420,1210));
+			GestureFrame(Finger(1,280,1190),Finger(2,480,1190));
+			Near(MouseHelper.PanDelta,new Vector2(-40,-20)); Near(game.Camera.Zoom,zoom);
+			Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(380,1190));
+		});
+		Test("small pinch is continuous and anchored away from screen center", () => {
+			StartPair(300,1100,500,1100); Vector2 world=WorldAt(new Vector2(400,1100));
+			GestureFrame(Finger(1,295,1100),Finger(2,505,1100));
+			Near(game.Camera.Zoom,2.1f); Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(400,1100));
+			GestureFrame(Finger(1,297.5f,1100),Finger(2,502.5f,1100));
+			Near(game.Camera.Zoom,2.05f); Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(400,1100));
+		});
+		Test("combined pan and pinch tracks the same world point over 80 frames", () => {
+			StartPair(300,1100,500,1100); Vector2 world=WorldAt(new Vector2(400,1100));
+			for(int i=1;i<=80;i++) {
+				float phase=i<=40?i:80-i, half=100+phase*.75f;
+				Vector2 center=new Vector2(400+phase*.6f,1100-phase*.4f);
+				GestureFrame(Finger(1,center.X-half,center.Y),Finger(2,center.X+half,center.Y));
+				Near(game.Camera.Zoom,2f*half/100,"continuous zoom");
+				Near(Vector2.Transform(world,game.Camera.Transform),center,"combined anchor");
+			}
+			Near(game.Camera.Zoom,2); Near(WorldAt(new Vector2(400,1100)),world);
+		});
+		Test("pinch supports changing angle and touch enumeration order", () => {
+			StartPair(); Vector2 world=WorldAt(new Vector2(400,1200));
+			GestureFrame(Finger(2,460,1290),Finger(1,460,1090));
+			Near(game.Camera.Zoom,2); Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(460,1190));
+			GestureFrame(Finger(1,400,1100),Finger(2,520,1260));
+			Near(game.Camera.Zoom,2); Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(460,1180));
+		});
+		Test("zoom limits preserve anchor and pan with immediate reversal", () => {
+			StartPair(); Vector2 world=WorldAt(new Vector2(400,1200));
+			GestureFrame(Finger(1,100,1200),Finger(2,700,1200)); Near(game.Camera.Zoom,4);
+			Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(400,1200));
+			GestureFrame(Finger(1,60,1210),Finger(2,760,1210)); Near(game.Camera.Zoom,4);
+			Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(410,1210));
+			GestureFrame(Finger(1,70,1210),Finger(2,750,1210)); Near(game.Camera.Zoom,4f*680/700);
+			GestureFrame(Finger(1,380,1210),Finger(2,440,1210)); Near(game.Camera.Zoom,1);
+			Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(410,1210));
+			GestureFrame(Finger(1,389.75f,1209.5f),Finger(2,429.75f,1209.5f)); Near(game.Camera.Zoom,1);
+			Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(409.75f,1209.5f));
+			GestureFrame(Finger(1,388.75f,1209.5f),Finger(2,430.75f,1209.5f)); Near(game.Camera.Zoom,1.05f);
+		});
+		Test("fractional negative pan uses display to backbuffer scale without truncation", () => {
+			Set(typeof(MouseHelper),"_displayWidth",2160); Set(typeof(MouseHelper),"_displayHeight",4800);
+			StartPair(600,2400,1000,2400); Vector2 world=WorldAt(new Vector2(400,1200));
+			GestureFrame(Finger(1,599.5f,2399),Finger(2,999.5f,2399));
+			Near(MouseHelper.PanDelta,new Vector2(-.25f,-.5f)); Near(game.Camera.Zoom,2);
+			Near(MouseHelper.TouchCentroid,new Vector2(399.75f,1199.5f));
+			Near(Vector2.Transform(world,game.Camera.Transform),new Vector2(399.75f,1199.5f));
+		});
+		Test("stationary pair and post-release updates keep exact fractional zoom", () => {
+			StartPair(); GestureFrame(Finger(1,292,1200),Finger(2,508,1200));
+			float zoom=game.Camera.Zoom; Vector2 pos=game.Camera.Position;
+			for(int i=0;i<8;i++) GestureFrame(Finger(1,292,1200),Finger(2,508,1200));
+			GestureFrame(Finger(1,292,1200,TouchLocationState.Released),Finger(2,508,1200,TouchLocationState.Released)); GestureFrame();
+			for(int i=0;i<30;i++) Call(game.Camera,"UpdatePosition",.016f);
+			Near(game.Camera.Zoom,zoom); Near(game.Camera.Position,pos); Near(zoom,2.16f);
+		});
+		Test("continuous zoom survives save load and discrete zoom remains available", () => {
+			StartPair(); GestureFrame(Finger(1,285,1200),Finger(2,515,1200));
+			using var data=new System.IO.MemoryStream(); using(var writer=new System.IO.BinaryWriter(data,System.Text.Encoding.UTF8,true)) game.Camera.Serialize(writer);
+			data.Position=0; game.Camera=new Camera(new System.IO.BinaryReader(data));
+			Call(game.Camera,"UpdatePosition",.016f); Near(game.Camera.Zoom,2.3f);
+			game.Camera.DesiredZoomIndex=2; for(int i=0;i<60;i++) Call(game.Camera,"UpdatePosition",.016f);
+			Near(game.Camera.Zoom,4); game.Camera.DesiredZoomIndex=100; Call(game.Camera,"UpdatePosition",.016f); Near(game.Camera.Zoom,4);
+		});
+		Test("replacement touch rebases without jumping and resumes next frame", () => {
+			StartPair(); GestureFrame(Finger(1,290,1210),Finger(2,530,1210));
+			Vector2 pos=game.Camera.Position; float zoom=game.Camera.Zoom;
+			GestureFrame(Finger(2,530,1210),Finger(3,900,1400,TouchLocationState.Pressed));
+			Near(game.Camera.Position,pos); Near(game.Camera.Zoom,zoom); Near(MouseHelper.PanDelta,Vector2.Zero);
+			GestureFrame(Finger(3,880,1390),Finger(2,510,1200));
+			Near(MouseHelper.PanDelta,new Vector2(-20,-10)); Near(game.Camera.Zoom,zoom);
+		});
+		Test("extra third finger cannot change tracked pair or zoom", () => {
+			StartPair(); Vector2 pos=game.Camera.Position;
+			GestureFrame(Finger(3,900,1400,TouchLocationState.Pressed),Finger(2,500,1200),Finger(1,300,1200));
+			Near(game.Camera.Position,pos); Near(game.Camera.Zoom,2); Near(MouseHelper.PinchScale,1);
+		});
+		Test("coincident fingers rebase to a finite pinch without jumps", () => {
+			StartPair(400,1200,400,1200); Vector2 pos=game.Camera.Position;
+			GestureFrame(Finger(1,395,1200),Finger(2,405,1200)); Near(game.Camera.Zoom,2);
+			GestureFrame(Finger(1,350,1200),Finger(2,450,1200)); Near(game.Camera.Zoom,2);
+			GestureFrame(Finger(1,345,1200),Finger(2,455,1200)); Near(game.Camera.Zoom,2.2f);
+			Near(game.Camera.Position.Y,pos.Y);
+		});
+		foreach(int releasedId in new[]{1,2}) Test("lifting finger "+releasedId+" suppresses residual input until all lift", () => {
+			StartPair(); GestureFrame(Finger(1,290,1200),Finger(2,510,1200));
+			Vector2 pos=game.Camera.Position; float zoom=game.Camera.Zoom;
+			GestureFrame(Finger(1,290,1200,releasedId==1?TouchLocationState.Released:TouchLocationState.Moved),Finger(2,510,1200,releasedId==2?TouchLocationState.Released:TouchLocationState.Moved));
+			GestureFrame(Finger(releasedId==1?2:1,600,1400));
+			Check(!MouseHelper.MultiTouchActive && MouseHelper.WorldTouchCanceled && MouseHelper.AndroidState.LeftButton==ButtonState.Released);
+			Near(game.Camera.Position,pos); Near(game.Camera.Zoom,zoom); Check(!(bool)Get(selection,"mTouchTapStarted"));
+			GestureFrame(); GestureFrame(Finger(7,400,1200,TouchLocationState.Pressed));
+			Check(!MouseHelper.WorldTouchCanceled && MouseHelper.AndroidState.LeftButton==ButtonState.Pressed);
+		});
+		Test("one finger pan enters two finger navigation without entry jump", () => {
+			GestureFrame(Finger(1,100,1200,TouchLocationState.Pressed)); GestureFrame(Finger(1,180,1200)); GestureFrame(Finger(1,210,1200));
+			Vector2 pos=game.Camera.Position;
+			GestureFrame(Finger(1,210,1200),Finger(2,700,1400,TouchLocationState.Pressed));
+			Near(game.Camera.Position,pos); Near(game.Camera.Zoom,2);
+		});
+		Test("real two finger transition freezes active designation through release", () => {
+			Tool(JobType.FellTree); game.Map.GetCell(a).EmbeddedWall=Bare<Tree>();
+			Vector2 sa=Screen(a), sb=Screen(b);
+			GestureFrame(Finger(1,sa.X,sa.Y,TouchLocationState.Pressed)); GestureFrame(Finger(1,sb.X,sb.Y));
+			Vector3 start=selection.TouchSelectionStart,end=selection.TouchSelectionEnd; Check(selection.TouchHasPreview);
+			GestureFrame(Finger(1,sb.X,sb.Y),Finger(2,sb.X+100,sb.Y,TouchLocationState.Pressed));
+			GestureFrame(Finger(1,sb.X-20,sb.Y+10),Finger(2,sb.X+120,sb.Y+10));
+			GestureFrame(Finger(1,sb.X-20,sb.Y+10)); GestureFrame();
+			Check(selection.TouchHasPreview && selection.NextJob==JobType.FellTree && selection.TouchSelectionStart==start && selection.TouchSelectionEnd==end);
+			Check(selection.TouchCanConfirm && game.Fortress.JobBoard.Jobs.Count==0); selection.ConfirmTouchSelection(); Check(game.Fortress.JobBoard.Jobs.Count==1);
+		});
+		Test("frozen preview survives navigation and a new drag replaces it", () => {
+			Tool(JobType.FellTree); Drag(a,b); Vector3 start=selection.TouchSelectionStart,end=selection.TouchSelectionEnd;
+			StartPair(); GestureFrame(Finger(1,310,1190),Finger(2,530,1190)); GestureFrame(); GestureFrame();
+			Check(selection.TouchHasPreview && selection.TouchSelectionStart==start && selection.TouchSelectionEnd==end);
+			Vector2 sa=Screen(a); GestureFrame(Finger(8,sa.X,sa.Y,TouchLocationState.Pressed)); GestureFrame(Finger(8,sa.X,sa.Y,TouchLocationState.Released));
+			Check(selection.TouchHasPreview && selection.TouchSelectionStart==a && selection.TouchSelectionEnd==a);
+		});
+		Test("construction ghost and materials survive combined navigation", () => {
+			var def=game.GameDefs.WorkshopDefs.Values.First();
+			selection.SetMouseAction(JobType.BuildWorkshop,new BuildWorkshopJobData(def.ID),false,true,true); ChooseConstruction(def.ConstructionID);
+			var pos=new Vector3(10,10,0); Vector2 screen=Screen(pos);
+			GestureFrame(Finger(1,screen.X,screen.Y,TouchLocationState.Pressed));
+			GestureFrame(Finger(1,screen.X,screen.Y),Finger(2,screen.X+100,screen.Y,TouchLocationState.Pressed));
+			GestureFrame(Finger(1,screen.X-10,screen.Y-10),Finger(2,screen.X+130,screen.Y-10)); GestureFrame(); GestureFrame();
+			Check(selection.NextJob==JobType.BuildWorkshop && selection.TouchSelectionStart==pos && selection.TouchCanConfirm);
+			Check(game.Fortress.JobBoard.Jobs.Count==0); selection.ConfirmTouchSelection();
+			Check(game.Fortress.JobBoard.Jobs.Single() is BuildWorkshopJob);
+		});
+		Test("fresh real tap after pinch still selects gnome with jitter", () => {
+			StartPair(); GestureFrame(Finger(1,295,1200),Finger(2,505,1200)); GestureFrame(); GestureFrame();
+			var gnome=Bare<TouchCharacter>(); gnome.Position=a; gnome.ID=1; game.EntityManager.Entities.Add(1,gnome);
+			Vector2 screen=Screen(a); GestureFrame(Finger(9,screen.X,screen.Y,TouchLocationState.Pressed));
+			GestureFrame(Finger(9,screen.X+2,screen.Y+2)); GestureFrame(Finger(9,screen.X+2,screen.Y+2,TouchLocationState.Released));
+			Check((Character)Get(ui,"mLastTappedCharacter")==gnome && !MouseHelper.WorldTouchCanceled);
+		});
+		foreach(bool releaseSnapshot in new[]{false,true}) Test("fresh press immediately after pair ends; Released snapshot="+releaseSnapshot, () => {
+			StartPair();
+			if (releaseSnapshot) GestureFrame(Finger(1,300,1200,TouchLocationState.Released),Finger(2,500,1200,TouchLocationState.Released));
+			else GestureFrame();
+			GestureFrame(Finger(9,400,1200,TouchLocationState.Pressed));
+			Check(!MouseHelper.WorldTouchCanceled && !MouseHelper.MultiTouchActive && MouseHelper.AndroidState.LeftButton==ButtonState.Pressed);
+		});
+		Test("fresh press immediately after remaining finger releases", () => {
+			StartPair(); GestureFrame(Finger(1,300,1200),Finger(2,500,1200,TouchLocationState.Released));
+			GestureFrame(Finger(1,300,1200,TouchLocationState.Released));
+			GestureFrame(Finger(9,400,1200,TouchLocationState.Pressed));
+			Check(!MouseHelper.WorldTouchCanceled && MouseHelper.AndroidState.LeftButton==ButtonState.Pressed);
+		});
+		Test("UI finger cannot join map gesture or zoom", () => {
+			MouseHelper.TouchFilter=p=>p.Y<300;
+			GestureFrame(Finger(1,100,1200,TouchLocationState.Pressed));
+			GestureFrame(Finger(1,100,1200),Finger(2,600,100,TouchLocationState.Pressed));
+			GestureFrame(Finger(1,100,1200),Finger(2,800,600));
+			Check(!MouseHelper.MultiTouchActive); Near(game.Camera.Zoom,2); Near(MouseHelper.PinchScale,1);
 		});
 		Console.WriteLine($"RESULT {passed} passed, {failed} failed; managed production code, no rendering/device.");
 		return failed==0?0:1;
