@@ -1,28 +1,31 @@
 # Validação no Galaxy A15
 
-v0.7.2 foi entregue ao usuário: `/home/hatch/workspace/gnomoria-v0.7.2-arm64.apk`,
-commit informado `182bd6d`. O APK foi conferido nesta VM: pacote
-`com.robotronic.gnomoria`, versão `0.7.2/702`, ABI `arm64-v8a` e arquivo ZIP
-íntegro. Relatório e saídas das ferramentas em `results/delivered-apk/`.
-Ainda falta executar os testes abaixo no Galaxy A15. Coletar dados da versão
-0.7.1 ajuda a investigar o relato original, mas não valida a correção 0.7.2.
+v0.7.3 foi entregue ao usuário: `/home/hatch/workspace/gnomoria-v0.7.3-arm64.apk`,
+commit informado `a1cdb2c`. O APK foi conferido nesta VM: pacote
+`com.robotronic.gnomoria`, versão `0.7.3/703`, ABI `arm64-v8a` e arquivo ZIP
+íntegro. Relatório atual em [delivered-apk.json](../android-build/results/delivered-apk.json);
+`results/delivered-apk/` preserva a conferência histórica da v0.7.2.
+Ainda falta executar os testes abaixo no Galaxy A15. Coletar dados de versões
+anteriores ajuda a investigar o relato original, mas não valida a correção 0.7.3.
 O roteiro é manual; o coletor apenas registra evidência, sem aprovar testes.
 
 ## Preparação
 
-1. Usar o APK v0.7.2 já entregue. SHA-256:
-   `04ddb6b2979dccb9c492b109db9324b78c41b6ff57be6cb98ca029bfe59f1ef0`.
+1. Usar o APK v0.7.3 já entregue. SHA-256:
+   `fdda51f6de6d8cc35b8a2a66dcb8b4c26d504c97463301e3fb8a8a92eba7c2be`.
    Caso seja necessário recompilar, em ambiente funcional com .NET 8,
    workload Android, JDK 17 e dependências do projeto, executar
-   `python3 validation/freeze3/build_release.py`. O script faz prewarm,
-   compila Release e só copia o APK após sucesso Android. Os bloqueios
+   `make android CONTENT=/caminho/Content DOTNET=/caminho/dotnet`.
+   O target prepara assets próprios com os overlays móveis e só copia o APK
+   após sucesso do build. Detalhes em [android-build](../android-build/README.md).
+   Os bloqueios
    anteriores desta VM continuam documentados em `results/release-builds.json`.
 2. Se ainda não instalado, preservar os saves e instalar o APK entregue
    com o fluxo habitual de atualização, mantendo os dados do app. Não usar
    os APKs antigos de `bin/Release` como entrega nova.
 3. Com depuração USB autorizada, conferir o serial com `adb devices -l`.
    Executar a coleta abaixo uma vez com o jogo funcionando para obter referência.
-   Conferir `versionName=0.7.2` e `versionCode=702` no `package.txt` coletado.
+   Conferir `versionName=0.7.3` e `versionCode=703` no `package.txt` coletado.
 
 ## Coleta no incidente
 
@@ -69,6 +72,8 @@ Registrar resultado e duração de cada item, com coleta antes/depois:
 | --- | --- |
 | Abrir o app e carregar uma colônia existente | Mundo, HUD, textos e sprites visíveis; câmera e seleção respondem |
 | Jogar por pelo menos 30 min com áudio | Evolução da simulação, comandos e música; coletar se surgir pausa prolongada |
+| Gerar mapa e executar trabalhos de mineração/agricultura/corte/oficinas | SFX reproduz durante trabalho; observar muitos trabalhos enfileirados e poucos ativos |
+| Pausar/retomar durante trabalho, testar volume zero e troca/fim de música | Sem encerramento por null/volume; SFX reinicia a sequência ao retomar |
 | Salvar, sair pelo fluxo do jogo e recarregar | Mesma colônia recuperada; comparar construções e progresso com a referência |
 | Alternar para outro app e voltar 20 vezes | UI e mundo voltam a desenhar; intercalar pausas curtas e de 30 s |
 | Bloquear/desbloquear a tela 10 vezes | Retorno interativo, sem atlas/textos pretos; áudio coerente com pausa |

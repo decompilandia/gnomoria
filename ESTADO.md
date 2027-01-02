@@ -1,3 +1,43 @@
+# Retomada v0.7.3 — entrega e build Android (2027-01-02) — estado vigente
+
+**v0.7.3 entregue ao usuário**, conforme retomada: commit `a1cdb2c`, APK `/home/hatch/workspace/gnomoria-v0.7.3-arm64.apk`. HEAD confirmado em `a1cdb2c`; sem diff rastreado inicial. **Aguardando teste físico no Galaxy A15.** Os registros anteriores abaixo são históricos; não reaplicar patches de áudio nem substituir o APK entregue.
+
+## Passo 1 — conferência e frente escolhida
+
+Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. Briefing `.brief-sol.md` preservado. Sem outro orquestrador Gnomoria identificado além do processo desta sessão. APK existente: 183.933.570 bytes; SHA-256 `fdda51f6de6d8cc35b8a2a66dcb8b4c26d504c97463301e3fb8a8a92eba7c2be`; ZIP íntegro, 146 assets Content. Hash/ZIP identificam o arquivo, sem comprovar compilação/origem ou funcionamento no A15; metadados e assinatura ainda não verificados nesta retomada.
+
+Frente independente do aparelho: corrigir `make android`, que ignora CONTENT e empacota exclusivamente `Gnomoria/bin/Debug/net8.0/Content`. A cópia original tem 141 arquivos; o staging desktop tem 148, incluindo fontes/UI móveis e PartialTint.xnb diferente do original. Portanto é necessário manter os overlays locais, além dos dados do usuário. Sem correção especulativa de gameplay/áudio e sem repetir Release/ADB anteriormente bloqueados sem mudança ambiental. Próximo passo: preparar Content Android reproduzível, verificar sem SDK/render e atualizar roteiro para a versão entregue.
+
+Tarefa com watchdog local limitado a uma hora, alerta após 180 s sem atualização deste arquivo; sem crontab instalado. Será encerrado e removido ao final. Commit pequeno será tentado após cada mudança concreta; se `.git` continuar EROFS, deixar diff e estado prontos conforme autorizado.
+
+## Passo 2 — implementação aplicada
+
+`make android` agora prepara staging próprio em `Gnomoria.Android/obj/make-content`: valida diretórios básicos da cópia original antes de limpar apenas esse staging, copia CONTENT e aplica Fonts/UI/PartialTint locais. Passa o caminho absoluto por `GnomoriaContentDir`; csproj conserva o caminho Debug histórico para builds diretos sem a propriedade. Nenhum arquivo de gameplay alterado. Próximo passo: verificar staging real, caminhos com espaços, substituição dos overlays, remoção de assets obsoletos e interrupção antes do build em Content inválido.
+
+Tentativa de commit de progresso: `git add ESTADO.md` falhou com EROFS em `.git/index.lock`. HEAD/índice intactos; não repetir tentativas idênticas. Watchdog local ativo (sem cron).
+
+## Passo 3 — staging conferido; validação do Makefile em andamento
+
+`make android-content` passou com a cópia real. Comparação SHA-256: os 146 assets Content do APK v0.7.3 entregue coincidem byte a byte com o novo staging. Os únicos dois arquivos adicionais são `.DS_Store` e `Sprites/.DS_Store` da cópia original, normalmente excluídos pelo SDK. Não houve alteração do APK entregue. XML do csproj válido; avaliação efetiva de AndroidAsset pelo MSBuild e empacotamento ainda não executados.
+
+A verificação isolada de orquestração com SDK simulado encontrou caminho do executável DOTNET sem aspas quando a pasta tem espaços. Corrigida a chamada Android; a rodada inicial falhou antes de simular o build. Será repetida a verificação, incluindo falha do SDK e Content inválido. Evidência não equivale a Release/Android real.
+
+## Passo 4 — verificações concluídas; roteiro atualizado
+
+`python3 validation/android-build/verify.py` passou: **12/12** verificações, incluindo staging real, overlays, caminhos com espaços, remoção de arquivos obsoletos, interrupção antes do SDK em Content inválido e preservação da entrega anterior se o SDK falhar. Chamadas SDK simuladas; nenhuma compilação/avaliação MSBuild/assinatura executada. Comparação real confirmou todos os 146 assets do APK entregues idênticos ao staging (dois extras `.DS_Store`). Script reproduzível e resultados em `validation/android-build/`.
+
+`aapt dump badging` e ZIP conferidos: pacote `com.robotronic.gnomoria`, `0.7.3/703`, somente `arm64-v8a`; hash mantido. Assinatura não revalidada. Roteiros de áudio e freeze agora apontam para v0.7.3, com cenários de muitos trabalhos/SFX/pausa/troca e fim de música; coletor preservado. Não repetidos testes gerenciados/gameplay, Release ou ADB sem necessidade. Próximo passo: revisão final, patches separados e encerramento do watchdog; teste físico continua pendente.
+
+## Passo 5 — encerramento e preservação
+
+Revisão final: `git diff --check`, sintaxe Python e whitespace dos novos arquivos passaram. Nenhuma mudança adicional de produção após a rodada 12/12; não há motivo para repetir as verificações. Watchdog encerrou com exit 0; script e marcador removidos de /tmp, log preservado em `validation/android-build/results/watchdog.log`. Nenhum cron, subagente ou processo persistente desta tarefa ficou ativo.
+
+Diff pronto no checkout, sem commit: `.git` somente leitura. Preservação dividida em `validation/android-build/artifacts/01-android-content.patch` (Makefile/csproj) e `02-estado-validacao.patch` (estado, roteiros, script, resultados e .gitignore). Base, hashes, lista de arquivos e resultado de `git apply --reverse --check` registrados em `delivery.json` no mesmo diretório. Não reaplicar no checkout atual. Briefing original preservado fora dos patches; nenhum APK foi alterado/gerado.
+
+**Próxima ação:** em ambiente gravável incorporar a alteração em dois commits pequenos; executar Release com `make android CONTENT=/caminho/Content DOTNET=/caminho/dotnet` para confirmar avaliação/empacotamento pelo SDK. O usuário já pode testar o APK v0.7.3 entregue no A15 com `validation/freeze4/README.md`, incluindo trabalhos, SFX, fade final e pausa/retomada. Se falhar, coletar freeze.log/logcat antes de reiniciar. Correção física do áudio/freeze, assinatura e reset GL continuam sem confirmação nesta retomada.
+
+---
+
 # Retomada A15 — áudio (2027-01-02) — estado vigente
 
 **Concluído no checkout: correções de áudio e validação prontas para commit/build externo.** Regressão final **31/31 passou**; base `4648ce6` teve 27 falhas/4 passes. Quatro compilações gerenciadas desktop/Android passaram após as últimas mudanças. Nenhum APK novo; teste físico no A15 pendente. Git bloqueado por EROFS; HEAD/índice não alterados. Detalhes e comandos em `validation/audio-a15/README.md` e resultados em `validation/audio-a15/results/summary.json`. As seções numeradas abaixo registram a evolução; esta abertura e o passo final prevalecem sobre resultados intermediários/histórico anterior.

@@ -30,6 +30,13 @@ Saídas pequenas em `results/`; assemblies/logs brutos de compilação em `artif
 
 ## Continuação fora do sandbox
 
-O checkout já contém as correções; não reaplicar patches de rodadas anteriores. `.git` principal é somente leitura (`index.lock`: EROFS); nenhum commit foi feito nesta tarefa. Sugestão de divisão: commit dos fontes de áudio, Job e Body; outro de documentação/validação e `.gitignore`.
+As correções já foram incorporadas em `a1cdb2c` e v0.7.3 foi entregue ao usuário
+em `/home/hatch/workspace/gnomoria-v0.7.3-arm64.apk`, conforme retomada.
+Identidade conferida: `com.robotronic.gnomoria`, `0.7.3/703`, somente arm64,
+ZIP íntegro; SHA-256
+`fdda51f6de6d8cc35b8a2a66dcb8b4c26d504c97463301e3fb8a8a92eba7c2be`.
+Relatório em [delivered-apk.json](../android-build/results/delivered-apk.json).
+Não reaplicar patches de rodadas anteriores. O teste físico no A15 continua
+pendente; os resultados 31/31 acima pertencem à validação gerenciada anterior.
 
-Compilar e entregar um APK novo no ambiente funcional, identificando versão/commit/hash antes de instalar. Nenhum APK desta rodada foi gerado, renomeado ou entregue. No A15, repetir geração do mapa, trabalhos de mineração/agricultura/corte/oficinas e troca/fim de música; pausar/retomar durante trabalho e testar também volume zero. Se falhar, preservar freeze.log antes de reiniciar e usar o coletor de [freeze4](../freeze4/README.md). As novas linhas `[audio]` devem identificar o arquivo/estado/exceção que antes faltavam. Uma validação física continua necessária.
+Usar o APK v0.7.3 entregue. No A15, repetir geração do mapa, trabalhos de mineração/agricultura/corte/oficinas e troca/fim de música; pausar/retomar durante trabalho e testar também volume zero. Observar que SFX reinicia a sequência ao retomar. Se falhar, preservar freeze.log antes de reiniciar e usar o coletor de [freeze4](../freeze4/README.md). As novas linhas `[audio]` devem identificar o arquivo/estado/exceção que antes faltavam. Uma validação física continua necessária.

@@ -1,0 +1,16 @@
+{
+  "checked_utc": "2027-01-02T05:39:35.418054+00:00",
+  "apk": "/home/hatch/workspace/gnomoria-v0.7.3-arm64.apk",
+  "reported_commit": "a1cdb2c",
+  "size_bytes": 183933570,
+  "sha256": "fdda51f6de6d8cc35b8a2a66dcb8b4c26d504c97463301e3fb8a8a92eba7c2be",
+  "zip_bad_member": null,
+  "native_abis": [
+    "arm64-v8a"
+  ],
+  "modified_apk": false,
+  "android_device_used": false,
+  "signature_verified": false,
+  "aapt_exit": 0,
+  "package_badging": "package: name='com.robotronic.gnomoria' versionCode='703' versionName='0.7.3' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'"
+}

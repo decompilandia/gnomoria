@@ -1,0 +1,6 @@
+rm -rf "/home/hatch/workspace/gnomoria-port/Gnomoria.Android/obj/make-content"
+mkdir -p "/home/hatch/workspace/gnomoria-port/Gnomoria.Android/obj/make-content"
+cp -R "../gnomoria/game/Content/." "/home/hatch/workspace/gnomoria-port/Gnomoria.Android/obj/make-content/"
+cp -R Gnomoria/Content-src/Fonts "/home/hatch/workspace/gnomoria-port/Gnomoria.Android/obj/make-content/"
+cp -R Gnomoria/Content-src/UI/. "/home/hatch/workspace/gnomoria-port/Gnomoria.Android/obj/make-content/UI/"
+cp Gnomoria/Content-src/PartialTint.xnb "/home/hatch/workspace/gnomoria-port/Gnomoria.Android/obj/make-content/PartialTint.xnb"

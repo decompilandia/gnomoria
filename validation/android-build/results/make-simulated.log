@@ -1,0 +1,8 @@
+rm -rf "/tmp/gnomoria build d4_luoha/Gnomoria.Android/obj/make-content"
+mkdir -p "/tmp/gnomoria build d4_luoha/Gnomoria.Android/obj/make-content"
+cp -R "/tmp/gnomoria build d4_luoha/Original Content/." "/tmp/gnomoria build d4_luoha/Gnomoria.Android/obj/make-content/"
+cp -R Gnomoria/Content-src/Fonts "/tmp/gnomoria build d4_luoha/Gnomoria.Android/obj/make-content/"
+cp -R Gnomoria/Content-src/UI/. "/tmp/gnomoria build d4_luoha/Gnomoria.Android/obj/make-content/UI/"
+cp Gnomoria/Content-src/PartialTint.xnb "/tmp/gnomoria build d4_luoha/Gnomoria.Android/obj/make-content/PartialTint.xnb"
+"/tmp/gnomoria build d4_luoha/dotnet-fake" build Gnomoria.Android/Gnomoria.Android.csproj -c Release --nologo "-p:GnomoriaContentDir=/tmp/gnomoria build d4_luoha/Gnomoria.Android/obj/make-content"
+APK: /tmp/gnomoria build d4_luoha/Output APK/gnomoria-arm64.apk

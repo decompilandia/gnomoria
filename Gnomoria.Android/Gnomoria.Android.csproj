@@ -24,6 +24,9 @@
     <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <!-- make android fornece staging proprio com Content e overlays moveis.
+         Builds diretos conservam o caminho historico quando nao configurado. -->
+    <GnomoriaContentDir Condition="'$(GnomoriaContentDir)' == ''">$(MSBuildProjectDirectory)/../Gnomoria/bin/Debug/net8.0/Content</GnomoriaContentDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -38,6 +41,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AndroidAsset Include="..\Gnomoria\bin\Debug\net8.0\Content\**\*" LogicalName="Content\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="$(GnomoriaContentDir)/**/*" LogicalName="Content/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
