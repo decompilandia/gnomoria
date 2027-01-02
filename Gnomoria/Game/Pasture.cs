@@ -338,6 +338,13 @@ public class Pasture : Designation
 
 	public override void ShowUI()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance != null)
+		{
+			Game.GUI.Mobile.MobileUI.Instance.OpenDesignation(this);
+			return;
+		}
+#endif
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(new PastureUI(GnomanEmpire.Instance.GuiManager.Manager, this));
 	}
 

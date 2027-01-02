@@ -48,8 +48,13 @@ em `../freeze4/results/release-builds.json` continuam sem mudança ambiental.
 
 ## Preservação desta rodada
 
-Commit principal bloqueado por `.git/index.lock: Read-only file system`.
-O diff permanece aplicado no checkout. Patches de fontes e documentação/validação
-ficam no diretório ignorado `artifacts/`, com hashes em `delivery.json`.
-Não reaplicar no checkout atual. O script e os resultados pequenos fazem parte
-da alteração proposta; os assets do jogo e o APK não são adicionados ao Git.
+A alteração foi incorporada em `edc7cbf` (`make android prepara Content com
+overlays locais`), confirmado na retomada seguinte ao aviso do watchdog das
+02:43 de 2027-01-02. Não há incorporação desta alteração pendente no checkout.
+
+Durante a implementação, o commit principal estava bloqueado por
+`.git/index.lock: Read-only file system`. Os patches históricos de fontes e
+documentação/validação ficam no diretório ignorado `artifacts/`, com hashes em
+`delivery.json`; não reaplicá-los sobre os arquivos atuais. O script e os
+resultados pequenos estão no Git; os assets do jogo e o APK não são adicionados.
+A validação com SDK real e o teste físico no A15 continuam pendentes.

@@ -1,4 +1,96 @@
-# Retomada v0.7.3 — entrega e build Android (2027-01-02) — estado vigente
+# Gameplay touch — 2027-01-02 — implementação pronta, validação gráfica pendente
+
+**Novo relato confirmado pelo usuário: v0.7.3 não crasha nem trava; simulação e jogo funcionam bem.** A frente vigente agora é gameplay touch. Preservar pan/pinch, UI móvel e correções de freeze/áudio. Relatos antigos de teste físico pendente abaixo são históricos quanto ao crash/travamento geral; reset GL e detalhes de áudio não foram medidos separadamente.
+
+## Resultado vigente — encerramento local
+
+**33/33 regressões passaram; quatro assemblies gerenciados reais (biblioteca/jogo, desktop/Android) compilaram com exit 0.** Resultados em validation/touch/results/summary.json, regression.log e managed-compilation.json (hashes). A suíte compila todos os fontes Android de gameplay contra MonoGame desktop para executar lógica e usa definições XNB reais; as quatro compilações adicionais usam referências reais de cada plataforma. Não é teste com render/áudio nativo/aparelho nem empacotamento/assinatura.
+
+Aplicado no checkout: drag inclusivo com retângulo isométrico e contagem, revisão/Confirm/Cancel; tap com prioridade de personagens visíveis e raio de 28 unidades lógicas, realce/nome imediato e ficha em 350 ms com ciclo rápido; seleção móvel de construção/materiais, fantasma de posicionamento, rotação/validação e criação real de Job. Auditados e cobertos: corte, mineração, plantar árvores, oficina, mobília, containers, mecanismo, stockpile, farms superficial/subterrânea, grove, pasto, demolição, remover designação e patrulha. Configurações de zonas/salas/áreas militares agora abrem páginas móveis. Corrigidos picker sobre página/índice de opção, preview de nível anterior e desreferências na borda inferior do mapa. Sem modificações nos fontes de áudio/simulação/freeze.
+
+**Pendência de aceitação:** nenhuma screenshot nova foi gerada. Probe específico de render falhou antes de criar contexto com `Could not load EGL library`; evidência em validation/touch/results/render-probe.json. A matriz/roteiro e coletor estão em design/screenshots/touch/README.md e validation/touch/capture.py. Revisão visual de cada fluxo e teste físico do novo diff ainda precisam acontecer em ambiente com render/aparelho. Não considerar a confirmação de estabilidade da v0.7.3 como validação automática deste diff.
+
+**Entrega:** nenhum APK novo/Release/assinatura; versão/manifesto mantidos. `.git` confirmado somente leitura em mountinfo, portanto sem commits/push nem repetição de git add bloqueado. Diff pronto no checkout e preservação em validation/touch/artifacts/01-gameplay-touch.patch (produção) e 02-validation-state.patch (regressões/roteiros/estado), com delivery.json/hashes. Patches finais são cópias do diff já aplicado; não reaplicar. Diffs documentais anteriores e .brief-sol.md preservados. Após Git/build externos: incorporar em commits pequenos, make android com Content do usuário, capturar os fluxos e executar roteiro físico antes de fechar aceitação.
+
+Watchdog próprio em sessão local encerrado com exit 0; log registra início/alerta/stop em validation/touch/results/watchdog.log. Script, PID antigo e marcador de stop removidos de /tmp após o término. Nenhum cron ou processo/subagente desta tarefa ficou ativo. Git diff --check e sintaxe Python passaram. Os passos abaixo são histórico da implementação; este resultado prevalece.
+
+## Passo 9 — revisão local encerrada; empacotamento/capturas externos
+
+Git diff --check e sintaxe dos três scripts Python passaram. Matriz de 27 capturas/fluxos em design/screenshots/touch pronta, sem PNG novo. Roteiro explica controles e limitações e separa teste gerenciado de físico. Compilação final já confirmou desktop/gnomorialib, desktop/Gnomoria e Android/gnomorialib (exit 0); aguardando último assembly Android. Nenhum fonte alterado após a rodada 33/33. Sem crontab instalado; watchdog local continua em sessão da ferramenta até fechar a entrega. Preparar patches finais de produção e validação/estado, mantendo README Android e briefing anteriores fora da nova frente.
+
+## Passo 8 — regressão final 33/33 passou; compilação final em andamento
+
+Rodada completa sem --reuse: 33/33 passaram, incluindo plantar árvores via seletor real e poço/mecanismo no último nível inválidos sem exceção. Fixtures carregam definições XNB reais; oficinas e demais construções criam Jobs reais com componentes e orientação na fila. Não equivale a teste gráfico/nativo/Android físico. Produção revisada e sem alteração adicional prevista; compilação final das quatro variantes gerenciadas com referências desktop/Android reais em execução. Não repetir regressões sem nova alteração/falha.
+
+Matriz de capturas em design/screenshots/touch/README.md e capture.py prontos; não há PNG novo, conforme bloqueio comprovado em render-probe.json. Nenhum APK/assinatura/Release/ADB executado. Próximos passos locais: registrar compilação, preservar patches finais e hashes, encerrar/remover watchdog e atualizar este estado com as pendências externas. Fontes antigos de áudio/freeze/simulação preservados.
+
+## Passo 7 — gestos reais gerenciados passaram (30/30); bordas finais
+
+30/30 passaram. Os seis novos casos alimentam TouchCollection ao método privado real do MouseHelper (somente GraphicsDevice/Preset de display não renderizado na fixture): pan de um dedo, drag da ferramenta sem pan, pan/pinch de dois dedos com ferramenta, supressão do dedo restante, bloqueio de chrome até soltar e jitter. Nenhum poll extra de TouchPanel introduzido. Roteiro e coletor PNG somente leitura preparados em design/screenshots/touch e validation/touch/capture.py.
+
+Revisão encontrou desreferências de tile abaixo do limite do mapa no preview de escada e validação de poço/mecanismo; protegidas sem captura global de exceções. Acrescentar casos dessas bordas e plantar árvores, depois executar rodada final e compilar desktop/Android com referências reais. Waypoints de patrulha agora permanecem desenhados entre colocações. Watchdog em sessão própria está ativo com log. Pendências externas inalteradas: render/capturas, empacotamento/APK e teste físico do diff novo; Git ro.
+
+## Passo 6 — regressão ampliada 24/24; revisão de gestos
+
+24/24 passaram com fontes reais: acrescentados demolição, 12 containers em stockpile, mecanismo com materiais/rotação, cancelamento no seletor, troca de nível, remover designação, grove/pasture e conclusão de rota de patrulha. Todos são testes gerenciados; render/toques físicos ainda pendentes. Extraída apenas a aplicação do snapshot touch em método privado para testar pan/pinch reais do MouseHelper com TouchCollection, mantendo exatamente uma leitura TouchPanel por frame. Cobertura adicional de gestos em preparo. Probe render reproduzível gravou `Could not load EGL library` em validation/touch/results/render-probe.json.
+
+Conferência do watchdog encontrou que o primeiro processo em background não sobreviveu à sessão da ferramenta e não criou log. Corrigido: watchdog agora executa como sessão longa própria da ferramenta, com script/prazo/stop locais; conferir log e encerrar/remover ao final. Estado persistiu em disco durante toda a rodada. Git continua ro; sem build Release/APK.
+
+## Passo 5 — regressão inicial passou (16/16); revisão ampliada
+
+Harness real passou 16/16 após completar fixtures de catálogo de oficinas/AudioManager (primeira rodada 13/16 falhou por fixture incompleta, não por fonte de produção). Cobre drag inclusivo, reversão/encolhimento, tile única, cancelamento por pinch, confirmação única, corte/mineração criando Jobs reais, oficina com materiais/rotação/footprint bloqueado/reposicionamento, mobília, stockpile com 12 tiles, farms superficial/subterrânea, bloqueio por página, pan sem tap e personagens com prioridade/ciclo. Resultado ainda intermediário: melhorar cobertura de demolição/containers/mecanismos e validar novas alterações pequenas de revisão. Refatorado callback PositionOnMap para o teste chamar exatamente a transição usada pelo botão móvel. Invalidar preview ao trocar nível, e impedir autoscroll/seguimento da câmera enquanto posiciona. Sem screenshot real por EGL ausente, sem APK/commit (Git ro).
+
+## Passo 4 — compilação Android passou; regressão em preparo/execução
+
+Gnomoria Android compilou com Roslyn (exit 0), com referências reais do MonoGame/SDK instaladas; não é empacotamento/APK. Página móvel de configurações de zonas aplicada (cultura, filtros de estoque, bosque, pasto e dados de salas). Novo harness compila todos os fontes Android de gameplay contra MonoGame desktop, com somente constantes de display/eventos Activity simulados, e exercita Map/TileSelectionManager/JobBoard/dados reais sem render. Primeira execução em andamento; ainda não considerar aceitação validada.
+
+Capturas: tentativa nova e específica de render offscreen por SDL encontrou `Could not load EGL library` antes de criar contexto; libEGL Linux x64 ausente (NDK contém apenas stubs Android). Não gerar screenshots falsos nem apresentar imagens antigas como novas. Capturas reais dos fluxos alterados permanecem pendentes; preparar hooks/roteiro para execução externa se o bloqueio persistir. Nenhum build Release/ADB repetido. Próximo passo: corrigir eventuais falhas do harness e revisar fluxo completo.
+
+## Passo 3 — auditoria de zonas e primeira compilação
+
+Compilação desktop de gnomorialib/Gnomoria passou. Android gnomorialib passou; Gnomoria encontrou CS0136 (nome local count no dock), corrigido. Compilação será repetida após revisão atual. Identificado outro fluxo oculto: ShowUI de farm/stockpile/grove/pasture e salas. Redirecionamento Android e página de configurações de zona em implementação, com cultura, filtros e opções principais. Corrigidos também picker móvel que não era desenhado sobre páginas e captura incorreta do índice em callbacks. Patches intermediários preservados em validation/touch/artifacts (não reaplicar). Próximo passo: compilar fontes completos e executar regressão com classes reais, antes/depois, sem depender de render.
+
+## Passo 2 — implementação inicial no checkout, ainda não validada
+
+Confirmada causa de construção: ShowWindow Android chama HandleWindow (retorna true sem apresentar formulário), fecha/descarta BuildConstructionUI e dispara BuildUIClosing que cancela ferramenta. Interceptado CreateComponentSelector antes de criar janela desktop; nova ConstructionPickerPage móvel para construção e materiais, com transição para mapa. Touch TileSelectionManager agora separa drag/preview de confirmação; inclui zonas/demolição e contagem elegível; pan/pinch cancela gesto vivo e não cria ordens. Retângulo isométrico desenhado na MobileUI e fantasma existente reaproveitado. Tap busca personagens visíveis na tela com raio lógico e ciclo rápido entre sobrepostos. Primeira compilação/regressão ainda pendente. Git mount confirmado ro: deixar diff em etapas pequenas, sem repetir git add EROFS. Nenhum APK/captura novo.
+
+## Passo 1 — leitura e diagnóstico inicial
+
+Lidos ESTADO.md, ORQUESTRADOR.md e /home/hatch/AGENTS.md. Base `edc7cbf`; alterações documentais anteriores em ESTADO.md e validation/android-build/README.md e briefing local preservados. Seleção Android ainda entra em AddJobs no press de mouse; interface MobileUI oculta janelas desktop (inclusive seletor de construção). Investigação dos pontos de integração em curso. Objetivo: drag com área/contagem, prioridade de personagens, construção com preview/confirmar/cancelar e auditoria de zonas/demolição.
+
+Watchdog próprio local desta tarefa: prazo de 2 h, alerta após 180 s sem atualização de ESTADO.md, log em validation/touch/results/watchdog.log; será encerrado e removido ao final. Sem cron disponível nas rodadas anteriores, usar processo local. Git .git previamente EROFS: conferir mount antes de tentar commit. Sem build/APK/screenshots novos ainda; não repetir bloqueios ambientais sem necessidade.
+
+---
+
+# Retomada do watchdog (2027-01-02, aviso das 02:53 -03) — estado vigente
+
+Conferência curta concluída às 05:55 UTC (02:55 -03): **nenhum gatilho novo identificado**. Lidos ESTADO.md, ORQUESTRADOR.md e `/home/hatch/AGENTS.md`. HEAD permanece `edc7cbf`; já estavam modificados apenas ESTADO.md e `validation/android-build/README.md`, da retomada anterior. Nenhum relato/coleta novo no diretório de validação; o único arquivo posterior ao estado anterior era o patch documental `03-retomada-watchdog.patch`. Nenhuma evidência nova de ambiente de build funcional. O mount de `.git` continua `ro`, confirmado em `/proc/self/mountinfo`, sem repetir `git add`.
+
+Esta rodada altera somente este registro. Não repetidos build, prewarm, ADB, smoke, testes concluídos ou entrega; nenhum fonte de produção/APK alterado. Conferência documental com `git diff --check` sem erros. Sem tarefa longa, watchdog próprio, cron ou subagente; sem commit por Git somente leitura e sem push. O patch 03 preserva a rodada anterior; esta nota adicional fica no checkout.
+
+**Próxima ação permanece condicionada a relato/logs da v0.7.3 no A15, ambiente de build comprovadamente funcional ou Git gravável.** Teste físico de áudio/freeze/reset GL e validação real de MSBuild/empacotamento/assinatura continuam pendentes. Com Git gravável, incorporar o diff documental atual, incluindo esta nota; não reaplicar patches históricos nem refazer entregas.
+
+---
+
+# Retomada do watchdog (2027-01-02, após aviso das 02:43) — histórico
+
+**Aguardando teste físico da v0.7.3 no Galaxy A15 ou mudança comprovada do ambiente de build.** A alteração de Content Android já foi incorporada em `edc7cbf0170930c883c350c1106521c153084e2b` (`make android prepara Content com overlays locais`), sucessor de `a1cdb2c`. O checkout estava limpo nesta retomada. Não reaplicar os patches históricos nem tentar incorporar novamente essa alteração.
+
+Conferidos ESTADO.md, ORQUESTRADOR.md, `/home/hatch/AGENTS.md`, histórico Git, roteiro físico e resultados existentes. O briefing `.brief-sol.md` mencionado no histórico não está presente nesta retomada. Nenhum relato/coleta novo da v0.7.3 foi encontrado nos arquivos de validação. As verificações anteriores de staging (12/12) e áudio (31/31) continuam evidência histórica; não foram repetidas e não equivalem ao teste físico.
+
+O mount atual de `.git` continua somente leitura, confirmado em `/proc/self/mountinfo`; não foi repetida a tentativa de `git add` já bloqueada. Não há evidência de resolução dos bloqueios de Release/ADB, portanto não foram repetidos build, prewarm, assinatura, smoke ou acesso ao aparelho. Nenhum fonte de produção ou APK foi alterado. Esta rodada curta atualiza somente o estado e a nota de incorporação em `validation/android-build/README.md`; `git diff --check` passou. Não iniciou tarefa longa, subagente, watchdog ou cron.
+
+**Gatilhos para a próxima ação:**
+
+- Relato/logs do A15 com a v0.7.3: investigar a evidência nova usando `validation/freeze4/README.md`; não presumir áudio/freeze/reset GL corrigidos. O teste físico é pendência do usuário e permanece aberto.
+- Ambiente de build funcional: executar `make android CONTENT=/caminho/Content DOTNET=/caminho/dotnet` para validar avaliação MSBuild e empacotamento reais. A alteração de Makefile já está no Git; não há incorporação de produção pendente desta frente.
+- Git gravável: incorporar apenas a atualização documental desta retomada. Diff preservado em `validation/android-build/artifacts/03-retomada-watchdog.patch`, já aplicado no checkout atual.
+
+Um novo despertar do watchdog, por si só, não é evidência nova nem motivo para repetir a entrega, os testes concluídos ou os comandos ambientalmente bloqueados. Retomar por um dos gatilhos acima. As seções seguintes são histórico e suas pendências de incorporação foram superadas pelos commits atuais.
+
+---
+
+# Retomada v0.7.3 — entrega e build Android (2027-01-02) — histórico
 
 **v0.7.3 entregue ao usuário**, conforme retomada: commit `a1cdb2c`, APK `/home/hatch/workspace/gnomoria-v0.7.3-arm64.apk`. HEAD confirmado em `a1cdb2c`; sem diff rastreado inicial. **Aguardando teste físico no Galaxy A15.** Os registros anteriores abaixo são históricos; não reaplicar patches de áudio nem substituir o APK entregue.
 

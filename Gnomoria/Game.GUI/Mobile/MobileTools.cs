@@ -413,11 +413,7 @@ public static class MobileTools
 		}
 		if (selection.NextJob != JobType.Invalid)
 		{
-			selection.ClearOrCancel();
-			if (selection.NextJob != JobType.Invalid)
-			{
-				selection.ClearOrCancel();
-			}
+			selection.CancelTouchTool();
 		}
 	}
 }

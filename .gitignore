@@ -6,3 +6,4 @@ validation/freeze3/artifacts/
 validation/audio-a15/artifacts/
 validation/android-build/artifacts/
 __pycache__/
+validation/touch/artifacts/

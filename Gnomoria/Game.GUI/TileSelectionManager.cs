@@ -57,6 +57,23 @@ public class TileSelectionManager
 
 #if ANDROID
 	private const float ClickSlop = 44f;
+	private bool mTouchPointerDown;
+	private bool mTouchHasPreview;
+	private bool mTouchTapStarted;
+	private uint mTouchActionCount;
+	private float mTouchCountAge;
+
+	public bool TouchHasPreview => mTouchHasPreview;
+	public bool TouchRotatable => mRotatable;
+	public bool TouchCanConfirm => mTouchHasPreview && !mTouchPointerDown && mTouchActionCount > 0;
+	public Vector3 TouchSelectionStart => mMultiselect ? mSelectionStartPos : mSelectionClickPoint;
+	public Vector3 TouchSelectionEnd => mMultiselect ? mSelectionEndPos : mSelectionClickPoint;
+	public bool TouchAreaSelection => mMultiselect;
+	public bool TouchPlacementValid => mTouchActionCount > 0;
+	public string TouchStatus => !mTouchHasPreview ? (mNextJob == JobType.CreatePatrolRoute && mWaypoints.Count > 0
+		? $"{mWaypoints.Count} waypoints | repeat one to finish" : mMultiselect ? "Drag to select an area" : "Touch and drag to position")
+		: mMultiselect ? $"{(int)(mSelectionEndPos.X - mSelectionStartPos.X) + 1} x {(int)(mSelectionEndPos.Y - mSelectionStartPos.Y) + 1} tiles | {mTouchActionCount} eligible"
+		: mTouchActionCount > 0 ? "Ready to confirm" : "Blocked here - choose another tile";
 #else
 	private const float ClickSlop = 3f;
 #endif
@@ -132,22 +149,16 @@ public class TileSelectionManager
 
 	public void HandleInput(float dt)
 	{
+#if ANDROID
+		HandleTouchInput(dt);
+#else
 		GuiManager guiManager = GnomanEmpire.Instance.GuiManager;
 		InputManager inputManager = GnomanEmpire.Instance.InputManager;
-#if ANDROID
-		if (XnaInput.MouseHelper.MultiTouchActive)
-		{
-			ClearHoveredCell();
-			return;
-		}
-#endif
-#if !ANDROID
 		if (guiManager.MouseOver)
 		{
 			ClearHoveredCell();
 			return;
 		}
-#endif
 		if (mNextJob == JobType.Invalid)
 		{
 			if (inputManager.IsPressed(MouseButtons.Left))
@@ -262,10 +273,144 @@ public class TileSelectionManager
 		{
 			CancelCreatingJob();
 		}
+#endif
 	}
+
+#if ANDROID
+	private void HandleTouchInput(float dt)
+	{
+		InputManager input = GnomanEmpire.Instance.InputManager;
+		if (XnaInput.MouseHelper.MultiTouchActive || XnaInput.MouseHelper.WorldTouchCanceled
+			|| (Mobile.MobileUI.Instance?.MapInputBlocked ?? false))
+		{
+			if (mTouchPointerDown) ClearSelection();
+			mTouchTapStarted = false;
+			ClearHoveredCell();
+			return;
+		}
+		if (mNextJob == JobType.Invalid)
+		{
+			if (input.IsPressed(MouseButtons.Left))
+			{
+				mTouchTapStarted = true;
+				mLeftClickPos = input.MousePosition;
+			}
+			if (input.IsReleased(MouseButtons.Left))
+			{
+				if (mTouchTapStarted && !mRightClickMenuWasVisible)
+				{
+					Vector3 pos = GnomanEmpire.Instance.Camera.PickCellToGround();
+					if (!(Mobile.MobileUI.Instance?.TrySelectCharacter(input.MousePosition) ?? false))
+						CreateViewTileUI(GnomanEmpire.Instance.Map.GetCell(pos), pos);
+				}
+				mTouchTapStarted = false;
+				mRightClickMenuWasVisible = false;
+			}
+			return;
+		}
+		ClearHoveredCell();
+		if (input.IsPressed(MouseButtons.Left))
+		{
+			ClearSelection();
+			Vector3 point = PickCell();
+			if (!GnomanEmpire.Instance.Map.InBounds(point)) return;
+			mSelectionClickPoint = point;
+			mSelectionStartPos = mSelectionEndPos = point;
+			mSelecting = mMultiselect;
+			mTouchHasPreview = mTouchPointerDown = true;
+			GnomanEmpire.Instance.Camera.FollowTarget = null;
+			RefreshTouchCount();
+		}
+		if (mTouchPointerDown)
+		{
+			Vector3 oldStart = mSelectionStartPos;
+			Vector3 oldEnd = mSelectionEndPos;
+			Vector3 point = PickCell();
+			if (GnomanEmpire.Instance.Map.InBounds(point))
+			{
+				if (mMultiselect)
+				{
+					// Recompute both ends so reversing a drag also shrinks the rectangle.
+					mSelectionStartPos = new Vector3(Math.Min(point.X, mSelectionClickPoint.X), Math.Min(point.Y, mSelectionClickPoint.Y), mSelectionClickPoint.Z);
+					mSelectionEndPos = new Vector3(Math.Max(point.X, mSelectionClickPoint.X), Math.Max(point.Y, mSelectionClickPoint.Y), mSelectionClickPoint.Z);
+				}
+				else mSelectionStartPos = mSelectionEndPos = mSelectionClickPoint = point;
+			}
+			if (oldStart != mSelectionStartPos || oldEnd != mSelectionEndPos || (mTouchCountAge += dt) >= 0.25f
+				|| input.IsReleased(MouseButtons.Left)) RefreshTouchCount();
+			if (input.IsReleased(MouseButtons.Left) || input.IsUp(MouseButtons.Left)) mTouchPointerDown = false;
+		}
+		else if (mTouchHasPreview && (mTouchCountAge += dt) >= 0.25f) RefreshTouchCount();
+	}
+
+	private void RefreshTouchCount()
+	{
+		mTouchCountAge = 0f;
+		mTouchActionCount = 0;
+		if (!mTouchHasPreview) return;
+		if (mNextJob == JobType.BuildWorkshop)
+		{
+			WorkshopDef def = GnomanEmpire.Instance.GameDefs.WorkshopDef(((BuildWorkshopJobData)mNextJobData).WorkshopID);
+			Rectangle bounds = GnomanEmpire.Instance.Camera.GetRotatedRect(def.Bounds, mOrientation);
+			for (int y = bounds.Left; y <= bounds.Right; y++)
+				for (int x = bounds.Top; x <= bounds.Bottom; x++)
+					if (!CanPerformAction(mSelectionClickPoint + new Vector3(x, y, 0))) return;
+			mTouchActionCount = 1;
+			return;
+		}
+		for (int y = (int)mSelectionStartPos.Y; y <= (int)mSelectionEndPos.Y; y++)
+			for (int x = (int)mSelectionStartPos.X; x <= (int)mSelectionEndPos.X; x++)
+			{
+				Vector3 point = new Vector3(x, y, mSelectionStartPos.Z);
+				if (mGroundSelect) point = FindGround(new Vector3(x, y, (int)GnomanEmpire.Instance.Camera.Level));
+				if (CanPerformAction(point)) mTouchActionCount++;
+			}
+	}
+
+	public void RotateTouchPreview()
+	{
+		if (!mRotatable) return;
+		mOrientation = (CameraOrientation)((int)(mOrientation + 1) % 4);
+		RefreshTouchCount();
+	}
+
+	public void ConfirmTouchSelection()
+	{
+		RefreshTouchCount();
+		if (!TouchCanConfirm) return;
+		mNextActionPos = mSelectionStartPos;
+		AddJobsFromSelection();
+		Mobile.MobileUI.Instance?.Toast(mNextJob == JobType.CreatePatrolRoute
+			? mWaypoints.Count > 0 ? "Waypoint added; repeat a point to finish route" : "Patrol route created" : "Order confirmed");
+	}
+
+	public void CancelTouchTool() => CancelCreatingJob();
+	public void ClearTouchPreview() => ClearSelection();
+
+	public Vector3[] TouchPreviewCorners()
+	{
+		Vector3 start = TouchSelectionStart;
+		Vector3 end = TouchSelectionEnd;
+		if (mNextJob == JobType.BuildWorkshop)
+		{
+			WorkshopDef def = GnomanEmpire.Instance.GameDefs.WorkshopDef(((BuildWorkshopJobData)mNextJobData).WorkshopID);
+			Rectangle bounds = GnomanEmpire.Instance.Camera.GetRotatedRect(def.Bounds, mOrientation);
+			start += new Vector3(bounds.Top, bounds.Left, 0);
+			end += new Vector3(bounds.Bottom, bounds.Right, 0);
+		}
+		return new[] { new Vector3(start.X - 0.5f, start.Y - 0.5f, start.Z),
+			new Vector3(end.X + 0.5f, start.Y - 0.5f, start.Z),
+			new Vector3(end.X + 0.5f, end.Y + 0.5f, start.Z),
+			new Vector3(start.X - 0.5f, end.Y + 0.5f, start.Z) };
+	}
+#endif
 
 	public bool AutoScrollWindow()
 	{
+#if ANDROID
+		// Two fingers pan at any time; frozen previews must not cause edge scroll.
+		return false;
+#else
 		bool flag = false;
 		if (mDragging)
 		{
@@ -273,6 +418,7 @@ public class TileSelectionManager
 			flag = vector == mSelectionClickPoint;
 		}
 		return HasFocus && mSelecting && (!mDragging || !flag);
+#endif
 	}
 
 	private void AddJobsFromSelection()
@@ -987,7 +1133,11 @@ public class TileSelectionManager
 
 	public void ClearOrCancel()
 	{
+#if ANDROID
+		if (mTouchHasPreview)
+#else
 		if (mSelecting)
+#endif
 		{
 			ClearSelection();
 		}
@@ -1001,10 +1151,16 @@ public class TileSelectionManager
 	{
 		mDragging = false;
 		mSelecting = false;
+#if ANDROID
+		mTouchPointerDown = false;
+		mTouchHasPreview = false;
+		mTouchActionCount = 0;
+#endif
 	}
 
 	private void CancelCreatingJob()
 	{
+		ClearSelection();
 		mDragging = false;
 		mSelecting = false;
 		mMultiselect = false;
@@ -1061,6 +1217,9 @@ public class TileSelectionManager
 	{
 		GnomanEmpire.Instance.IsMouseVisible = true;
 		mDimensionsLabel.Visible = false;
+#if ANDROID
+		if ((!mTouchHasPreview && (mNextJob != JobType.CreatePatrolRoute || mWaypoints.Count == 0)) || (Mobile.MobileUI.Instance?.MapInputBlocked ?? false)) return;
+#endif
 		if ((!mAlwaysShowTile && mNextJob == JobType.Invalid) || GnomanEmpire.Instance.GuiManager.HUD.ActiveWindow != null
 #if !ANDROID
 			|| GnomanEmpire.Instance.GuiManager.MouseOver
@@ -1155,6 +1314,7 @@ public class TileSelectionManager
 			{
 				Vector3 pos2 = new Vector3(vector.X, vector.Y, vector.Z + 1f);
 				MapCell cell = map.GetCell(pos2);
+				if (cell == null) return;
 				string text2 = gameDefs.TerrainSettings.MaterialToStairID(gameDefs.MaterialFromIndex(cell.Wall));
 				SpriteDesc[] array3 = null;
 				if (mNextJob == JobType.BuildInclineDown || mNextJob == JobType.BuildStairsDown)
@@ -1360,6 +1520,7 @@ public class TileSelectionManager
 		Designation designation = null;
 		int num = (int)(mSelectionEndPos.X - mSelectionStartPos.X) + 1;
 		int num2 = (int)(mSelectionEndPos.Y - mSelectionStartPos.Y) + 1;
+#if !ANDROID
 		if (num > 1 || num2 > 1)
 		{
 			mDimensionsLabel.Visible = true;
@@ -1367,6 +1528,7 @@ public class TileSelectionManager
 			mDimensionsLabel.Left = (int)inputManager.MousePosition.X + 16;
 			mDimensionsLabel.Top = (int)inputManager.MousePosition.Y - 16;
 		}
+#endif
 		if (mNextJob == JobType.CreateStockpile)
 		{
 			Rectangle area = new Rectangle((int)mSelectionStartPos.X, (int)mSelectionStartPos.Y, (int)(mSelectionEndPos.X - mSelectionStartPos.X), (int)(mSelectionEndPos.Y - mSelectionStartPos.Y));
@@ -1813,7 +1975,7 @@ public class TileSelectionManager
 			if (cell.IsAir())
 			{
 				MapCell cell2 = map.GetCell((int)pos.Z + 1, (int)pos.Y, (int)pos.X);
-				return !cell2.HasWall();
+				return cell2 != null && !cell2.HasWall();
 			}
 			break;
 		case JobType.BuildConstruction:
@@ -1857,7 +2019,7 @@ public class TileSelectionManager
 			if (mechanismDef.RequiresAir())
 			{
 				MapCell cell2 = map.GetCell((int)pos.Z + 1, (int)pos.Y, (int)pos.X);
-				if (cell.HasFloor() || cell2.HasRamp() || (gameDefs.MechanismSettings.IsPump(buildMechanismJobData.MechanismID) && cell2.HasWall()))
+				if (cell2 == null || cell.HasFloor() || cell2.HasRamp() || (gameDefs.MechanismSettings.IsPump(buildMechanismJobData.MechanismID) && cell2.HasWall()))
 				{
 					break;
 				}
@@ -1865,7 +2027,7 @@ public class TileSelectionManager
 			else if (!mechanismDef.RequiresFloor)
 			{
 				MapCell cell2 = map.GetCell((int)pos.Z + 1, (int)pos.Y, (int)pos.X);
-				if (cell2.HasRamp())
+				if (cell2 == null || cell2.HasRamp())
 				{
 					break;
 				}
@@ -2119,6 +2281,9 @@ public class TileSelectionManager
 
 	public void SetMouseAction(JobType job, JobData data, bool multiselect, bool rotatable, bool groundSelect, bool snapToGround)
 	{
+#if ANDROID
+		CancelCreatingJob();
+#endif
 		mNextJob = job;
 		mNextJobData = data;
 		mMultiselect = multiselect;
@@ -2278,6 +2443,7 @@ public class TileSelectionManager
 		switch (mNextJob)
 		{
 		case JobType.BuildConstruction:
+		case JobType.BuildTrough:
 		{
 			BuildConstructionJobData buildConstructionJobData = mNextJobData as BuildConstructionJobData;
 			List<string> list = new List<string>();
@@ -2352,6 +2518,13 @@ public class TileSelectionManager
 
 	private void CreateComponentSelector(List<string> constructionIDs)
 	{
+#if ANDROID
+		if (Mobile.MobileUI.Instance != null)
+		{
+			Mobile.MobileUI.Instance.OpenConstructionPicker(constructionIDs);
+			return;
+		}
+#endif
 		BuildConstructionUI buildConstructionUI = new BuildConstructionUI(GnomanEmpire.Instance.GuiManager.Manager, constructionIDs, 1u);
 		buildConstructionUI.Closing += BuildUIClosing;
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(buildConstructionUI);

@@ -766,6 +766,13 @@ public class Stockpile : Designation
 
 	public override void ShowUI()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance != null)
+		{
+			Game.GUI.Mobile.MobileUI.Instance.OpenDesignation(this);
+			return;
+		}
+#endif
 		StockpileUI stockpileUI = new StockpileUI(GnomanEmpire.Instance.GuiManager.Manager, this);
 		stockpileUI.Closing += Closing;
 		mMouseHovered = true;

@@ -1,0 +1,8 @@
+{
+  "driver": "offscreen",
+  "software_gl": true,
+  "game_started": false,
+  "sdl_init": 0,
+  "window_created": false,
+  "error": "Could not load EGL library"
+}

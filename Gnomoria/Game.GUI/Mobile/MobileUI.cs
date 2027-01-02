@@ -91,6 +91,14 @@ public sealed class MobileUI
 
 	private float mToastUntil;
 
+	private readonly List<Character> mTapCharacters = new List<Character>();
+	private Character mLastTappedCharacter;
+	private Vector2 mLastCharacterTap;
+	private float mLastCharacterTapTime = -10;
+	private float mEntityCycleUntil;
+
+	public bool MapInputBlocked => mMode != Mode.InGame || mPages.Count > 0 || mSheet != SheetKind.None;
+
 	private bool mShotHookApplied;
 
 	private Task mPendingExit;
@@ -140,7 +148,7 @@ public sealed class MobileUI
 
 	private int DockH => mCanvas != null ? mCanvas.Ux(210) : 56;
 
-	private int ActiveBarH => mCanvas != null ? mCanvas.Ux(104) : 46;
+	private int ActiveBarH => mCanvas != null ? Math.Max(104, mCanvas.Ux(280)) : 104;
 
 	private int HeaderH => mCanvas != null ? mCanvas.Ux(150) : 54;
 
@@ -721,6 +729,13 @@ public sealed class MobileUI
 		mDragZones.Clear();
 		mDragZones.AddRange(mLastZones);
 		UpdateTouch();
+		if (XnaInput.MouseHelper.WorldTouchCanceled || XnaInput.MouseHelper.MultiTouchActive) mEntityCycleUntil = 0;
+		if (mEntityCycleUntil > 0 && mNow >= mEntityCycleUntil && mTouchId == -1)
+		{
+			mEntityCycleUntil = 0;
+			if (!MapInputBlocked && mGame.Region?.TileSelectionManager.NextJob == JobType.Invalid && mLastTappedCharacter != null && !mLastTappedCharacter.IsOffMap)
+				OpenCharacterActions(mLastTappedCharacter);
+		}
 	}
 
 	private void ApplyShotHook()
@@ -928,7 +943,8 @@ public sealed class MobileUI
 		{
 			FloatTouch(pos);
 		}
-		if (!mTouchOnUi && !mTouchMoved && !mLongFired && mMode == Mode.InGame && mPages.Count == 0 && mSheet == SheetKind.None)
+		if (!mTouchOnUi && !mTouchMoved && !mLongFired && !XnaInput.MouseHelper.WorldTouchCanceled && !XnaInput.MouseHelper.MultiTouchActive
+			&& mMode == Mode.InGame && mPages.Count == 0 && mSheet == SheetKind.None && mGame.Region?.TileSelectionManager.NextJob == JobType.Invalid)
 		{
 			double elapsed = (mNow - mTouchStartMs) * 1000.0;
 			if (elapsed >= LongPressMs)
@@ -1234,6 +1250,55 @@ public sealed class MobileUI
 		OpenCellSheetAt(pos);
 	}
 
+	public void OpenConstructionPicker(List<string> ids)
+	{
+		CloseSheet();
+		PushPage(new ConstructionPickerPage(this, ids));
+	}
+
+	public void OpenDesignation(Designation designation)
+	{
+		CloseSheet();
+		PushPage(new DesignationPage(this, designation));
+	}
+
+	/// <summary>Hit test drawn character positions in screen pixels before falling back to terrain.</summary>
+	public bool TrySelectCharacter(Vector2 screen)
+	{
+		Camera camera = mGame.Camera;
+		if (camera == null || mGame.EntityManager == null) return false;
+		float scale = mGame.Settings.UIScale;
+		float radius = 28f * scale;
+		mTapCharacters.Clear();
+		foreach (GameEntity entity in mGame.EntityManager.Entities.Values)
+		{
+			if (!(entity is Character character) || character.IsOffMap || !camera.IsCellVisible(character.Position)) continue;
+			Vector2 center = Vector2.Transform(camera.MapIndexToScreenCoords(character.Position), camera.Transform);
+			center.Y -= mGame.Map.TileSet.mTileSize.Y * camera.Zoom * 0.5f;
+			if (Vector2.DistanceSquared(center, screen) <= radius * radius) mTapCharacters.Add(character);
+		}
+		mTapCharacters.Sort((a, b) =>
+		{
+			Vector2 pa = Vector2.Transform(camera.MapIndexToScreenCoords(a.Position), camera.Transform);
+			Vector2 pb = Vector2.Transform(camera.MapIndexToScreenCoords(b.Position), camera.Transform);
+			float offset = mGame.Map.TileSet.mTileSize.Y * camera.Zoom * 0.5f;
+			pa.Y -= offset; pb.Y -= offset;
+			int comparison = Vector2.DistanceSquared(pa, screen).CompareTo(Vector2.DistanceSquared(pb, screen));
+			return comparison != 0 ? comparison : a.ID.CompareTo(b.ID);
+		});
+		if (mTapCharacters.Count == 0) return false;
+		int index = 0;
+		if (mNow - mLastCharacterTapTime < 1.5f && Vector2.DistanceSquared(screen, mLastCharacterTap) <= radius * radius)
+			index = (mTapCharacters.IndexOf(mLastTappedCharacter) + 1) % mTapCharacters.Count;
+		mLastTappedCharacter = mTapCharacters[index];
+		mLastCharacterTap = screen;
+		mLastCharacterTapTime = mNow;
+		// Leave the map available briefly for repeated taps, then open the character sheet.
+		mEntityCycleUntil = mNow + 0.35f;
+		Toast(mLastTappedCharacter.Name() + (mTapCharacters.Count > 1 ? " | tap again to cycle" : ""));
+		return true;
+	}
+
 	private void OpenCellSheetAt(Vector3 pos)
 	{
 		MapCell cell = mGame.Map?.GetCell(pos);
@@ -1353,10 +1418,17 @@ public sealed class MobileUI
 			if (mPages.Count > 0)
 			{
 				DrawPage(mCanvas);
+				if (mSheet != SheetKind.None)
+				{
+					mCanvas.Hits.Clear();
+					mCanvas.Zones.Clear();
+					DrawSheet(mCanvas);
+				}
 			}
 			else
 			{
 				int hitBase = mCanvas.Hits.Count;
+				DrawTouchPreview(mCanvas);
 				DrawChrome(mCanvas);
 				if (mSheet != SheetKind.None && mCanvas.Hits.Count > hitBase)
 				{
@@ -1397,6 +1469,37 @@ public sealed class MobileUI
 		if (!string.IsNullOrEmpty(percent))
 		{
 			c.TextIn(percent, new Rectangle(20, cy + c.Ux(160), w - 40, c.Ux(60)), c.SizeSmallPx, MobileTextStyle.Regular, MobileColors.Muted, 1);
+		}
+	}
+
+	private void DrawTouchPreview(MobileCanvas c)
+	{
+		TileSelectionManager selection = mGame.Region?.TileSelectionManager;
+		Camera camera = mGame.Camera;
+		if (selection == null || camera == null || MapInputBlocked) return;
+		float sx = (float)c.Width / Math.Max(1, mGame.GraphicsDevice.PresentationParameters.BackBufferWidth);
+		float sy = (float)c.Height / Math.Max(1, mGame.GraphicsDevice.PresentationParameters.BackBufferHeight);
+		if (selection.TouchHasPreview)
+		{
+			Vector3[] corners = selection.TouchPreviewCorners();
+			Vector2[] points = new Vector2[4];
+			for (int i = 0; i < 4; i++)
+			{
+				Vector2 p = Vector2.Transform(camera.MapIndexToScreenCoords(corners[i]), camera.Transform);
+				points[i] = new Vector2(p.X * sx, p.Y * sy);
+			}
+			Color color = selection.TouchPlacementValid ? MobileColors.Accent : new Color(235, 100, 90);
+			for (int i = 0; i < 4; i++) c.Line(points[i], points[(i + 1) % 4], color, Math.Max(2, c.Ux(5)));
+		}
+		if (mEntityCycleUntil > 0 && mLastTappedCharacter != null)
+		{
+			Vector2 p = Vector2.Transform(camera.MapIndexToScreenCoords(mLastTappedCharacter.Position), camera.Transform);
+			p = new Vector2(p.X * sx, p.Y * sy);
+			float r = c.Ux(36);
+			c.Line(p - new Vector2(r, 0), p - new Vector2(0, r / 2), MobileColors.Accent, 2);
+			c.Line(p - new Vector2(0, r / 2), p + new Vector2(r, 0), MobileColors.Accent, 2);
+			c.Line(p + new Vector2(r, 0), p + new Vector2(0, r / 2), MobileColors.Accent, 2);
+			c.Line(p + new Vector2(0, r / 2), p - new Vector2(r, 0), MobileColors.Accent, 2);
 		}
 	}
 
@@ -1710,11 +1813,26 @@ public sealed class MobileUI
 			Rectangle bar = new Rectangle(c.Ux(36), bottom - ActiveBarH + c.Ux(8), w - c.Ux(72), barH);
 			c.Panel(bar, MobileColors.Surface, c.Ux(16));
 			c.Fill(new Rectangle(bar.Left + c.Ux(2), bar.Top + c.Ux(10), Math.Max(2, c.Ux(3)), Math.Max(0, bar.Height - c.Ux(20))), MobileColors.Accent);
-			c.TextIn("Tool: " + activeTool, new Rectangle(bar.Left + c.Ux(24), bar.Top, bar.Width - c.Ux(210), bar.Height), c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.Text);
-			Rectangle cancel = new Rectangle(bar.Right - c.Ux(168) - c.Ux(10), bar.Top + c.Ux(8), c.Ux(168), bar.Height - c.Ux(16));
-			c.Panel(cancel, MobileColors.Accent, c.Ux(16));
-			c.TextIn("Cancel", cancel, c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.DarkText, 1);
-			c.Hit(cancel, MobileTools.CancelActiveTool);
+			TileSelectionManager selection = mGame.Region.TileSelectionManager;
+			c.TextIn("Tool: " + activeTool, new Rectangle(bar.Left + c.Ux(24), bar.Top + c.Ux(6), bar.Width - c.Ux(48), c.Ux(60)), c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.Text);
+			c.TextIn(selection.TouchStatus, new Rectangle(bar.Left + c.Ux(24), bar.Top + c.Ux(66), bar.Width - c.Ux(48), c.Ux(52)), c.SizeSmallPx, MobileTextStyle.Regular, MobileColors.Muted);
+			int actionCount = selection.TouchRotatable ? 3 : 2;
+			int gap = c.Ux(16);
+			int buttonW = (bar.Width - gap * (actionCount + 1)) / actionCount;
+			Rectangle cancel = new Rectangle(bar.Left + gap, bar.Top + c.Ux(126), buttonW, Math.Max(44, c.Ux(124)));
+			c.SecondaryButton(cancel, "Cancel", MobileTools.CancelActiveTool);
+			if (selection.TouchRotatable)
+			{
+				Rectangle rotate = new Rectangle(cancel.Right + gap, cancel.Top, buttonW, cancel.Height);
+				c.SecondaryButton(rotate, "Rotate", selection.RotateTouchPreview);
+			}
+			Rectangle confirm = new Rectangle(bar.Right - gap - buttonW, cancel.Top, buttonW, cancel.Height);
+			if (selection.TouchCanConfirm) c.PrimaryButton(confirm, "Confirm", selection.ConfirmTouchSelection);
+			else
+			{
+				c.Panel(confirm, MobileColors.Surface2, c.Ux(16));
+				c.TextIn("Confirm", confirm, c.SizeBodyPx, MobileTextStyle.Bold, MobileColors.TextDim, 1);
+			}
 		}
 		c.Fill(new Rectangle(0, bottom, w, DockH), new Color(24, 28, 34, 240));
 		c.Fill(new Rectangle(0, bottom, w, Math.Max(1, c.Ux(3))), MobileColors.Edge);
@@ -1829,6 +1947,7 @@ public sealed class MobileUI
 		}
 		camera.FollowTarget = null;
 		int max = Math.Max(0, map.mMapDepth - 1);
+		mGame.Region?.TileSelectionManager.ClearTouchPreview();
 		camera.Level.Value = Math.Max(0, Math.Min(max, camera.Level.Value + delta));
 	}
 
@@ -2100,6 +2219,8 @@ public sealed class MobileUI
 			if (cell.HasDesignation() && cell.Designation != null)
 			{
 				y = DrawInfoRow(c, content, y, "Designation", cell.Designation.GetType().Name);
+				Designation designation = cell.Designation;
+				y = DrawActionRow(c, content, y, "Zone settings", MobileGlyphs.Kingdom, () => OpenDesignation(designation));
 			}
 			if (cell.ProposedJob != null)
 			{
@@ -2351,6 +2472,7 @@ public sealed class MobileUI
 		}
 		for (int i = 0; i < mPickerOptions.Length; i++)
 		{
+			int index = i;
 			string option = mPickerOptions[i];
 			bool selected = i == mPickerSelected;
 			Rectangle row = new Rectangle(content.Left, (int)y, content.Width, SheetRow(c));
@@ -2358,7 +2480,7 @@ public sealed class MobileUI
 			{
 				Action<int> pick = mPickerPick;
 				CloseSheet();
-				pick?.Invoke(i);
+				pick?.Invoke(index);
 			}, chevron: false, selected: selected);
 			y += SheetRow(c) + RowGap;
 		}

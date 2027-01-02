@@ -82,6 +82,13 @@ public class PersonalQuarters : Room
 
 	public override void ShowUI()
 	{
+#if ANDROID
+		if (Game.GUI.Mobile.MobileUI.Instance != null)
+		{
+			Game.GUI.Mobile.MobileUI.Instance.OpenDesignation(this);
+			return;
+		}
+#endif
 		GnomanEmpire.Instance.GuiManager.HUD.ShowWindow(new ViewPersonalQuartersUI(GnomanEmpire.Instance.GuiManager.Manager, this));
 	}
 

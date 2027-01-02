@@ -48,6 +48,13 @@ public class MouseHelper
 
 	private Vector2 _singleTouchPanLast;
 
+	private Vector2 _worldTouchStart;
+
+	private bool _worldTouchMoved;
+
+	/// <summary>Sticky through release: a pan/pinch can never become a world tap.</summary>
+	public static bool WorldTouchCanceled { get; private set; }
+
 	private static MouseState _androidState;
 
 	private static readonly Queue<MouseState> _androidStates = new Queue<MouseState>();
@@ -128,12 +135,16 @@ public class MouseHelper
 	// Um dedo arrasta o mapa sem ferramenta; dois dedos sempre arrastam/pinçam.
 	private void UpdateFromTouch()
 	{
+		ProcessTouches(TouchPanel.GetState());
+	}
+
+	private void ProcessTouches(TouchCollection touches)
+	{
 		PanDelta = Vector2.Zero;
 		ZoomSteps = 0;
 		SingleTouchPan = false;
 		GestureActive = false;
 		MultiTouchActive = _multiTouchGesture;
-		TouchCollection touches = TouchPanel.GetState();
 		CurrentTouches = touches;
 		PruneBlockedTouches(touches);
 		foreach (TouchLocation touch in touches)
@@ -187,6 +198,7 @@ public class MouseHelper
 		}
 		if (activeTouch.HasValue && secondTouch.HasValue && IsDown(activeTouch.Value) && IsDown(secondTouch.Value))
 		{
+			WorldTouchCanceled = true;
 			Vector2 first = activeTouch.Value.Position;
 			Vector2 second = secondTouch.Value.Position;
 			Vector2 centroid = (first + second) * 0.5f;
@@ -226,6 +238,15 @@ public class MouseHelper
 			bool released = touch.State == TouchLocationState.Released || touch.State == TouchLocationState.Invalid;
 			MapTouchPosition(touch.Position);
 			Vector2 mapped = new Vector2(_touchX, _touchY);
+			if (touch.State == TouchLocationState.Pressed)
+			{
+				_worldTouchStart = mapped;
+				_worldTouchMoved = false;
+				WorldTouchCanceled = false;
+			}
+			float slop = 12f * GnomanEmpire.Instance.Settings.UIScale;
+			if (Vector2.DistanceSquared(mapped, _worldTouchStart) > slop * slop) _worldTouchMoved = true;
+			if (_worldTouchMoved && CanPanWithOneFinger()) WorldTouchCanceled = true;
 			GestureActive = !released;
 			if (released)
 			{
@@ -243,7 +264,7 @@ public class MouseHelper
 				return;
 			}
 			_touchDown = true;
-			SingleTouchPan = CanPanWithOneFinger();
+			SingleTouchPan = CanPanWithOneFinger() && _worldTouchMoved;
 			if (SingleTouchPan)
 			{
 				if (_singleTouchPanValid)

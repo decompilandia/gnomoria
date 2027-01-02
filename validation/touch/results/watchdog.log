@@ -1,0 +1,3 @@
+Started gameplay touch watchdog; stale threshold 180 s; lifetime 2 h.
+ESTADO.md stale 239 s; resume gameplay touch from persisted state.
+Stopped.
